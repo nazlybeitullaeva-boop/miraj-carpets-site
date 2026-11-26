@@ -458,6 +458,14 @@
       .home-hero-photo { height: 300px; min-height: 0; object-position: center 62%; }
       #top.home-hero .home-hero-button { padding: 14px 22px; min-height: 48px; }
     }
+
+    /* Restore the requested photographic hero while retaining the simplified logo. */
+    #top .oriental-hero-title { font-family: 'Pattaya', 'Forum', serif !important; }
+    #top .oriental-hero-title span { font-family: inherit !important; }
+    #top .oriental-divider { color: #BFA05E !important; }
+    #top .oriental-divider::before, #top .oriental-divider::after { display: block !important; }
+    #top .gold-shimmer-btn { background: linear-gradient(110deg, #e2c985, #b99a50) !important; color: #17100E !important; box-shadow: 0 6px 22px rgba(191,160,94,.18) !important; }
+    #top .open-page-btn { background: #403125; color: #FCF9F4; }
   </style>
 </head>
 <body class="antialiased selection:bg-crimson-700 selection:text-white">
@@ -574,14 +582,41 @@
   </header>
 
   <!-- Hero Section -->
-  <section id="top" class="home-hero">
-    <div class="home-hero-copy">
-      <h1>Дом начинается<br>с уюта.</h1>
-      <p>Ковры, к которым хочется прикоснуться.<br>Найдите свой — по цвету, размеру и настроению.</p>
-      <a href="#catalog" class="home-hero-button">Выбрать ковёр <span aria-hidden="true">↗</span></a>
-      <div class="home-hero-delivery">Доставка по Крыму и России<br>Самовывоз в Крыму</div>
+  <section id="top" class="relative overflow-hidden bg-[#140E0C]">
+    <img loading="eager" fetchpriority="high" decoding="async"
+      src="assets/carpet-01.jpg"
+      alt="Галерея восточных ковров Узор дома"
+      class="absolute inset-0 w-full h-full object-cover opacity-70 scale-[1.01]"
+    >
+    <div class="absolute inset-0 bg-gradient-to-r from-[#140D0B]/95 via-[#170F0D]/78 to-transparent"></div>
+
+    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-20 sm:py-28 lg:py-36">
+      <div class="max-w-xl">
+        <div class="oriental-divider text-[11px] tracking-[0.28em] uppercase mb-5">Иран · Турция · Восток</div>
+        <h1 class="font-oriental-script oriental-hero-title text-5xl sm:text-6xl lg:text-[68px] text-[#FCF9F4] leading-[1.12] mb-5">
+          Ковры для <span class="oriental-gold-text">тёплых</span> интерьеров
+        </h1>
+        <p class="text-parchment-200/90 text-sm sm:text-base leading-relaxed mb-8 max-w-md">
+          Восточные узоры, мягкая шерсть и переливы шёлка. Найдите ковёр, который объединит интерьер и сделает дом уютнее.
+        </p>
+        <div class="flex flex-wrap items-center gap-3.5">
+          <a
+            href="#catalog"
+            class="gold-shimmer-btn inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl text-[#17100E] font-semibold text-sm transition"
+          >
+            В каталог
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </a>
+          <button
+            type="button"
+            data-open-page="delivery"
+            class="open-page-btn inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.16] backdrop-blur-md border border-gold-400/40 text-[#FCF9F4] font-medium text-sm transition"
+          >
+            Доставка и оплата
+          </button>
+        </div>
+      </div>
     </div>
-    <img src="assets/hero-living-room.png" alt="Светлый ковёр с растительным узором в уютной гостиной" fetchpriority="high" decoding="async" class="home-hero-photo">
   </section>
 
   <!-- Trust & Features Strip -->
