@@ -416,13 +416,52 @@
       html { scroll-behavior: auto; }
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
+
+    /* Restrained shop identity: typography and the carpet carry the design. */
+    body { background: #faf9f6 !important; color: #292b28; }
+    header { background: #faf9f6 !important; border-bottom: 1px solid #dedfd8 !important; box-shadow: none; }
+    header nav, header nav a, header nav button, header button, header .text-gold-200, header .text-gold-100 { color: #30382e !important; }
+    header .font-oriental-script { font: 500 30px/1.1 'Forum', Georgia, serif !important; letter-spacing: 0; }
+    header .oriental-gold-text { background: none; -webkit-text-fill-color: #30382e; filter: none; }
+    header a[href="#top"] .text-\[9px\] { color: #687061; letter-spacing: .15em; }
+    header button, #mobile-menu a { border-color: #d3d6cd !important; }
+    #mobile-menu a { color: #30382e; }
+    #header-search, #mobile-search { background: #eeefe9 !important; color: #30382e !important; border: 1px solid #e0e2d9 !important; }
+    #header-search::placeholder, #mobile-search::placeholder { color: #6c7366 !important; }
+    .home-hero { max-width: 1440px; margin: 0 auto; display: grid; grid-template-columns: .85fr 1.15fr; background: #eeefe9; }
+    .home-hero-copy { padding: 88px 48px 72px max(40px, calc((100vw - 1250px) / 2)); align-self: center; }
+    .home-hero h1 { font: 400 clamp(48px, 5vw, 76px)/1.04 'Forum', Georgia, serif; letter-spacing: -.025em; color: #30382e; margin-bottom: 24px; }
+    .home-hero p { font: 15px/1.8 'Inter', sans-serif; color: #555c50; margin-bottom: 30px; }
+    .home-hero .home-hero-button { display: inline-flex; align-items: center; justify-content: space-between; gap: 36px; background: #3f503d; color: #fff; padding: 16px 24px; border-radius: 6px; font: 500 14px/1.4 'Inter', sans-serif; }
+    .home-hero-delivery { margin-top: 28px; color: #65705e; font: 12px/1.8 'Inter', sans-serif; }
+    .home-hero-photo { width: 100%; height: 100%; min-height: 570px; object-fit: cover; object-position: 55% 55%; }
+    .font-oriental-script { font-family: 'Forum', Georgia, serif !important; }
+    .oriental-divider::before, .oriental-divider::after, .carpet-card-shadow::after { display: none !important; }
+    .oriental-filter-plaque { background: #eef0e9 !important; border: 1px solid #dce0d4 !important; box-shadow: none !important; }
+    .oriental-filter-plaque *, .oriental-divider { color: #45503d !important; text-shadow: none; }
+    .oriental-dark-select { background: #fff !important; border-color: #d3d8cc !important; }
+    .gold-shimmer-btn { background: #e3e7da !important; box-shadow: none !important; color: #30382e !important; }
+    article.carpet-card-shadow { background: #fff !important; border: 1px solid #e2e3dd !important; box-shadow: none !important; }
+    .bg-crimson-800 { background: #3f503d !important; box-shadow: none; }
+    #product-modal > div, #checkout-modal > div, #admin-modal > div, #page-delivery-modal > div, #page-cooperation-modal > div, #info-modal > div { background-image: none !important; }
+    .demo-notice { background: #eeefe9; color: #65705e; border-top: 1px solid #dce0d4; }
+    .demo-notice summary { list-style: none; }
+    .demo-notice summary::-webkit-details-marker { display: none; }
+    .demo-notice summary::after { content: ' · Подробнее'; text-decoration: underline; }
+    @media (max-width: 639px) {
+      header .font-oriental-script { font-size: 27px !important; }
+      .home-hero { display: flex; flex-direction: column; }
+      .home-hero-copy { padding: 32px 24px 28px; align-self: stretch; }
+      .home-hero h1 { font-size: 47px; margin-bottom: 16px; }
+      #top.home-hero p { font-size: 14px; line-height: 1.7; margin-bottom: 20px; }
+      .home-hero-delivery { margin-top: 18px; }
+      .home-hero-photo { height: 300px; min-height: 0; object-position: center 62%; }
+      #top.home-hero .home-hero-button { padding: 14px 22px; min-height: 48px; }
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-crimson-700 selection:text-white">
-  <details class="demo-notice">
-    <summary>Демоверсия · оплата без списания денег</summary>
-    <p>Товары, отзывы и тарифы — примеры. Оплата тестовая. Gemini, Telegram и CRM не подключены. Кабинет владельца открыт для демонстрации; изменения действуют до перезагрузки.</p>
-  </details>
+
   <!-- Shared Eastern Mother-of-Pearl (Sadaf) Animated Gradient for Oriental Icons -->
   <svg width="0" height="0" class="absolute pointer-events-none" aria-hidden="true">
     <defs>
@@ -440,7 +479,7 @@
     </defs>
   </svg>
   <!-- Top Kilim Ornamental Strip -->
-  <div class="kilim-border w-full"></div>
+  
 
 
 
@@ -450,13 +489,7 @@
       <div class="flex items-center justify-between h-16 sm:h-[74px] gap-3">
         <!-- Brand Logo -->
         <a href="#top" class="flex items-center gap-3 shrink-0 group">
-          <div class="w-10 h-10 oriental-medallion flex items-center justify-center group-hover:scale-105 transition">
-            <svg class="w-5 h-5 pearl-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5">
-              <rect x="5" y="5" width="14" height="14" rx="1"/>
-              <rect x="5" y="5" width="14" height="14" rx="1" transform="rotate(45 12 12)"/>
-              <circle cx="12" cy="12" r="2.5" class="pearl-svg-fill" stroke="none"/>
-            </svg>
-          </div>
+          
           <div class="leading-tight">
             <div class="font-oriental-script oriental-gold-text text-2xl sm:text-3xl leading-none">Узор дома</div>
             <div class="text-[9px] uppercase tracking-[0.28em] text-gold-200/75 mt-0.5">Ковры для дома</div>
@@ -466,11 +499,11 @@
         <!-- Desktop Navigation -->
         <nav class="hidden lg:flex items-center gap-6 text-[15px] text-gold-100/90">
           <a href="#catalog" class="hover:text-gold-400 transition">Каталог</a>
-          <span class="text-gold-400/30 text-[10px]">✦</span>
+          <span class="text-gold-400/30 text-[10px]"></span>
           <a href="#reviews-section" class="hover:text-gold-400 transition">Отзывы</a>
-          <span class="text-gold-400/30 text-[10px]">✦</span>
+          <span class="text-gold-400/30 text-[10px]"></span>
           <button type="button" data-open-page="delivery" class="open-page-btn hover:text-gold-400 transition">Доставка и оплата</button>
-          <span class="text-gold-400/30 text-[10px]">✦</span>
+          <span class="text-gold-400/30 text-[10px]"></span>
           <button type="button" data-open-page="cooperation" class="open-page-btn hover:text-gold-400 transition">Сотрудничество</button>
         </nav>
 
@@ -541,41 +574,14 @@
   </header>
 
   <!-- Hero Section -->
-  <section id="top" class="relative overflow-hidden bg-[#140E0C]">
-    <img loading="eager" fetchpriority="high" decoding="async"
-      src="assets/carpet-01.jpg"
-      alt="Галерея восточных ковров Узор дома"
-      class="absolute inset-0 w-full h-full object-cover opacity-70 scale-[1.01]"
-    >
-    <div class="absolute inset-0 bg-gradient-to-r from-[#140D0B]/95 via-[#170F0D]/78 to-transparent"></div>
-
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 py-20 sm:py-28 lg:py-36">
-      <div class="max-w-xl">
-        <div class="oriental-divider text-[11px] tracking-[0.28em] uppercase mb-5">Иран · Турция · Восток</div>
-        <h1 class="font-oriental-script oriental-hero-title text-5xl sm:text-6xl lg:text-[68px] text-[#FCF9F4] leading-[1.12] mb-5">
-          Ковры для <span class="oriental-gold-text">тёплых</span> интерьеров
-        </h1>
-        <p class="text-parchment-200/90 text-sm sm:text-base leading-relaxed mb-8 max-w-md">
-          Восточные узоры, мягкая шерсть и переливы шёлка. Найдите ковёр, который объединит интерьер и сделает дом уютнее.
-        </p>
-        <div class="flex flex-wrap items-center gap-3.5">
-          <a
-            href="#catalog"
-            class="gold-shimmer-btn inline-flex items-center gap-2.5 px-7 py-3.5 rounded-xl text-[#17100E] font-semibold text-sm transition"
-          >
-            В каталог
-            <i data-lucide="arrow-right" class="w-4 h-4"></i>
-          </a>
-          <button
-            type="button"
-            data-open-page="delivery"
-            class="open-page-btn inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.16] backdrop-blur-md border border-gold-400/40 text-[#FCF9F4] font-medium text-sm transition"
-          >
-            Доставка и оплата
-          </button>
-        </div>
-      </div>
+  <section id="top" class="home-hero">
+    <div class="home-hero-copy">
+      <h1>Дом начинается<br>с уюта.</h1>
+      <p>Ковры, к которым хочется прикоснуться.<br>Найдите свой — по цвету, размеру и настроению.</p>
+      <a href="#catalog" class="home-hero-button">Выбрать ковёр <span aria-hidden="true">↗</span></a>
+      <div class="home-hero-delivery">Доставка по Крыму и России<br>Самовывоз в Крыму</div>
     </div>
+    <img src="assets/hero-living-room.png" alt="Светлый ковёр с растительным узором в уютной гостиной" fetchpriority="high" decoding="async" class="home-hero-photo">
   </section>
 
   <!-- Trust & Features Strip -->
@@ -583,52 +589,28 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         <div class="flex items-start gap-3.5">
-          <div class="w-11 h-11 oriental-medallion flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6 pearl-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="8.5"/>
-              <path d="M12 6.5 L14.2 9.8 L17.5 12 L14.2 14.2 L12 17.5 L9.8 14.2 L6.5 12 L9.8 9.8 Z"/>
-              <circle cx="12" cy="12" r="1.4" class="pearl-svg-fill" stroke="none"/>
-            </svg>
-          </div>
+          
           <div>
             <div class="font-semibold text-sm text-ink-900">Онлайн-оплата на сайте</div>
             <div class="text-xs text-ink-500 mt-0.5">Ковёр + доставка или только доставка</div>
           </div>
         </div>
         <div class="flex items-start gap-3.5">
-          <div class="w-11 h-11 oriental-medallion flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6 pearl-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 20 V11 C4 7 8 4 12 3 C16 4 20 7 20 11 V20"/>
-              <path d="M8 20 V13 C8 10.5 10 9 12 8.5 C14 9 16 10.5 16 13 V20"/>
-              <line x1="3" y1="20" x2="21" y2="20"/>
-              <circle cx="12" cy="14" r="1.4" class="pearl-svg-fill" stroke="none"/>
-            </svg>
-          </div>
+          
           <div>
             <div class="font-semibold text-sm text-ink-900">Доставка по всей России</div>
             <div class="text-xs text-ink-500 mt-0.5">Доставка по Крыму и России</div>
           </div>
         </div>
         <div class="flex items-start gap-3.5">
-          <div class="w-11 h-11 oriental-medallion flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6 pearl-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="4" y="6" width="16" height="12" rx="1.5"/>
-              <path d="M12 8.5 L15.5 12 L12 15.5 L8.5 12 Z"/>
-              <path d="M2 8 H4 M2 12 H4 M2 16 H4 M20 8 H22 M20 12 H22 M20 16 H22"/>
-            </svg>
-          </div>
+          
           <div>
             <div class="font-semibold text-sm text-ink-900">Примерка в интерьере</div>
             <div class="text-xs text-ink-500 mt-0.5">Привезём до 3 ковров на выбор</div>
           </div>
         </div>
         <div class="flex items-start gap-3.5">
-          <div class="w-11 h-11 oriental-medallion flex items-center justify-center shrink-0">
-            <svg class="w-6 h-6 pearl-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3 L14.4 6.2 L18.3 6.7 L17.4 10.5 L20 13.5 L16.5 15.5 L16 19.5 L12 18 L8 19.5 L7.5 15.5 L4 13.5 L6.6 10.5 L5.7 6.7 L9.6 6.2 Z"/>
-              <path d="M9.5 12 L11.2 13.7 L14.8 10.2"/>
-            </svg>
-          </div>
+          
           <div>
             <div class="font-semibold text-sm text-ink-900">Сертификат подлинности</div>
             <div class="text-xs text-ink-500 mt-0.5">Прямые поставки из Ирана и Турции</div>
@@ -642,7 +624,7 @@
   <section id="catalog" class="py-14 sm:py-16">
     <div class="max-w-7xl mx-auto px-4 sm:px-6">
       <div class="text-center mb-8">
-        <div class="oriental-divider text-[11px] uppercase tracking-[0.26em] mb-2">✦ Галерея Узор дома ✦</div>
+        <div class="oriental-divider text-[11px] uppercase tracking-[0.26em] mb-2"> Галерея Узор дома </div>
         <h2 class="font-oriental-script oriental-ink-text text-4xl sm:text-5xl">Коллекция ковров</h2>
       </div>
 
@@ -651,11 +633,11 @@
         <!-- Row 1: Ornate Category Medallion Tabs -->
         <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pb-4 border-b border-gold-400/20" id="category-tabs">
           <button type="button" data-cat="all" class="cat-tab px-5 py-2 rounded-full text-sm font-semibold gold-shimmer-btn text-[#17100E] transition">Все ковры</button>
-          <span class="hidden sm:inline text-gold-400/40 text-xs">✦</span>
+          <span class="hidden sm:inline text-gold-400/40 text-xs"></span>
           <button type="button" data-cat="iran" class="cat-tab px-5 py-2 rounded-full text-sm font-medium bg-white/[0.06] border border-gold-400/35 text-gold-100 hover:border-gold-400 hover:text-white transition">Иранские</button>
-          <span class="hidden sm:inline text-gold-400/40 text-xs">✦</span>
+          <span class="hidden sm:inline text-gold-400/40 text-xs"></span>
           <button type="button" data-cat="turkey" class="cat-tab px-5 py-2 rounded-full text-sm font-medium bg-white/[0.06] border border-gold-400/35 text-gold-100 hover:border-gold-400 hover:text-white transition">Турецкие</button>
-          <span class="hidden sm:inline text-gold-400/40 text-xs">✦</span>
+          <span class="hidden sm:inline text-gold-400/40 text-xs"></span>
           <button type="button" data-cat="oriental" class="cat-tab px-5 py-2 rounded-full text-sm font-medium bg-white/[0.06] border border-gold-400/35 text-gold-100 hover:border-gold-400 hover:text-white transition">Восточные</button>
         </div>
 
@@ -700,7 +682,7 @@
     </div>
   </section>
 
-  <div class="kilim-border w-full opacity-90"></div>
+  
   <!-- Customer Reviews Showcase -->
   <section id="reviews-section" class="py-14 sm:py-16 bg-parchment-100/80">
     <div class="max-w-7xl mx-auto px-4 sm:px-6">
@@ -725,19 +707,17 @@
   </section>
 
   <!-- Footer -->
-  <div class="kilim-border w-full"></div>
+  
+  <details class="demo-notice">
+    <summary>Демоверсия · оплата без списания денег</summary>
+    <p>Товары, отзывы и тарифы — примеры. Оплата тестовая. Gemini, Telegram и CRM не подключены. Кабинет владельца открыт для демонстрации; изменения действуют до перезагрузки.</p>
+  </details>
   <footer class="bg-crimson-900 text-parchment-200 pt-9 pb-20">
     <div class="max-w-7xl mx-auto px-4 sm:px-6">
       <div class="flex flex-col md:flex-row items-center justify-between gap-6 pb-7 border-b border-gold-400/20">
         <!-- Brand -->
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 oriental-medallion flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5 pearl-svg" viewBox="0 0 24 24" fill="none" stroke-width="1.5">
-              <rect x="5" y="5" width="14" height="14" rx="1"/>
-              <rect x="5" y="5" width="14" height="14" rx="1" transform="rotate(45 12 12)"/>
-              <circle cx="12" cy="12" r="2.5" class="pearl-svg-fill" stroke="none"/>
-            </svg>
-          </div>
+          
           <div>
             <div class="font-oriental-script oriental-gold-text text-3xl leading-none">Узор дома</div>
             <div class="text-[10px] tracking-[0.22em] uppercase text-gold-200/70 mt-1">МИР · СБП · Visa · MC</div>
@@ -747,11 +727,11 @@
         <!-- Compact Inline Links -->
         <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-parchment-200">
           <button type="button" data-footer-cat="all" class="footer-cat-btn hover:text-gold-400 transition">Каталог</button>
-          <span class="text-gold-400/40 text-xs">✦</span>
+          <span class="text-gold-400/40 text-xs"></span>
           <button type="button" data-open-page="delivery" class="open-page-btn hover:text-gold-400 transition">Доставка и оплата</button>
-          <span class="text-gold-400/40 text-xs">✦</span>
+          <span class="text-gold-400/40 text-xs"></span>
           <button type="button" data-open-page="cooperation" class="open-page-btn hover:text-gold-400 transition">Сотрудничество</button>
-          <span class="text-gold-400/40 text-xs">✦</span>
+          <span class="text-gold-400/40 text-xs"></span>
           <button type="button" data-info-modal="warranty" class="info-modal-btn hover:text-gold-400 transition">Гарантия</button>
         </div>
 
