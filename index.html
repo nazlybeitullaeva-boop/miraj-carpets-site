@@ -360,7 +360,7 @@
   </style>
 </head>
 <body class="antialiased selection:bg-crimson-700 selection:text-white">
-  <div role="status" style="background:#52141C;color:#fff;padding:12px;text-align:center">Демонстрационная версия: товары и отзывы — примеры. Оплата, Gemini, Telegram и CRM не подключены. Кабинет владельца — открытая демонстрация; изменения действуют до перезагрузки.</div>
+  <div role="status" style="background:#52141C;color:#fff;padding:12px;text-align:center">Демонстрационная версия: товары и отзывы — примеры. Оплата и доставка работают в деморежиме. Gemini, Telegram и CRM не подключены. Кабинет владельца — открытая демонстрация; изменения действуют до перезагрузки.</div>
   <!-- Shared Eastern Mother-of-Pearl (Sadaf) Animated Gradient for Oriental Icons -->
   <svg width="0" height="0" class="absolute pointer-events-none" aria-hidden="true">
     <defs>
@@ -543,7 +543,7 @@
           </div>
           <div>
             <div class="font-semibold text-sm text-ink-900">Доставка по всей России</div>
-            <div class="text-xs text-ink-500 mt-0.5">СДЭК, Ozon, Почта РФ и самовывоз</div>
+            <div class="text-xs text-ink-500 mt-0.5">Доставка по Крыму и России</div>
           </div>
         </div>
         <div class="flex items-start gap-3.5">
@@ -756,7 +756,7 @@
         </div>
         <div class="text-xs text-emeraldDeep flex items-center gap-1.5">
           <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
-          <span id="cart-free-delivery-hint">Бесплатная доставка от 80 000 ₽</span>
+          <span id="cart-free-delivery-hint">Самовывоз в Крыму — бесплатно</span>
         </div>
         <button
           id="btn-proceed-checkout"
@@ -774,7 +774,7 @@
     <div class="max-w-4xl mx-auto bg-parchment-50 rounded-2xl border border-gold-400/50 shadow-2xl overflow-hidden my-2 sm:my-6">
       <div class="bg-crimson-900 text-white px-5 sm:px-7 py-4 flex items-center justify-between">
         <div>
-          <div class="text-[11px] uppercase tracking-widest text-gold-400 font-semibold">Защищённое соединение · 54-ФЗ</div>
+          <div class="text-[11px] uppercase tracking-widest text-gold-400 font-semibold">Тестовый режим · без списания денег</div>
           <h3 class="font-display text-2xl font-bold">Оформление доставки и онлайн-оплата</h3>
         </div>
         <button id="checkout-close" type="button" class="p-1.5 rounded-lg hover:bg-white/10 text-white">
@@ -795,7 +795,7 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input id="co-name" type="text" required placeholder="ФИО получателя *" class="w-full text-sm bg-parchment-50 border border-parchment-300 rounded-lg px-3 py-2.5 focus:outline-none focus:border-crimson-700">
                 <input id="co-phone" type="tel" required placeholder="Телефон * (+7 ...)" class="w-full text-sm bg-parchment-50 border border-parchment-300 rounded-lg px-3 py-2.5 focus:outline-none focus:border-crimson-700">
-                <input id="co-email" type="email" required placeholder="Email для электронного чека *" class="sm:col-span-2 w-full text-sm bg-parchment-50 border border-parchment-300 rounded-lg px-3 py-2.5 focus:outline-none focus:border-crimson-700">
+                <input id="co-email" type="email" required placeholder="Email (демо) *" class="sm:col-span-2 w-full text-sm bg-parchment-50 border border-parchment-300 rounded-lg px-3 py-2.5 focus:outline-none focus:border-crimson-700">
               </div>
             </div>
 
@@ -807,32 +807,23 @@
               </h4>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
                 <div>
-                  <label for="co-city" class="block text-xs text-ink-500 mb-1">Город</label>
-                  <select id="co-city" class="w-full text-sm bg-parchment-50 border border-parchment-300 rounded-lg px-3 py-2.5 focus:outline-none focus:border-crimson-700">
-                    <option value="Москва">Москва</option>
-                    <option value="Санкт-Петербург">Санкт-Петербург</option>
-                    <option value="Казань">Казань</option>
-                    <option value="Екатеринбург">Екатеринбург</option>
-                    <option value="Краснодар">Краснодар</option>
-                    <option value="Новосибирск">Новосибирск</option>
+                  <label for="co-city" class="block text-xs text-ink-500 mb-1">Регион доставки</label>
+                  <select id="co-city" class="w-full text-sm bg-parchment-50 border border-parchment-300 rounded-lg px-3 py-2.5">
+                    <option value="Крым">Крым</option><option value="Россия">Россия — другие регионы</option>
                   </select>
                 </div>
                 <div>
                   <label for="co-delivery-method" class="block text-xs text-ink-500 mb-1">Способ доставки</label>
                   <select id="co-delivery-method" class="w-full text-sm bg-parchment-50 border border-parchment-300 rounded-lg px-3 py-2.5 focus:outline-none focus:border-crimson-700">
-                    <option value="courier">Курьер до двери с примеркой</option>
-                    <option value="cdek">СДЭК (курьер / ПВЗ)</option>
-                    <option value="ozon">Ozon Доставка (ПВЗ Ozon)</option>
-                    <option value="pochta">Почта России</option>
-                    <option value="pickup">Самовывоз из шоурума (0 ₽)</option>
+                    <option value="courier">Доставка по адресу (демо)</option>
+                    <option value="pickup">Самовывоз в Крыму (0 ₽)</option>
                   </select>
                 </div>
               </div>
+              <p id="co-delivery-note" class="text-xs text-ink-700 mb-3" aria-live="polite"></p>
+              <input id="co-locality" required type="text" placeholder="Населённый пункт *" class="w-full text-sm bg-parchment-50 border border-parchment-300 rounded-lg px-3 py-2.5 mb-2.5">
               <input id="co-address" type="text" required placeholder="Улица, дом, квартира / подъезд *" class="w-full text-sm bg-parchment-50 border border-parchment-300 rounded-lg px-3 py-2.5 focus:outline-none focus:border-crimson-700 mb-2.5">
-              <label class="inline-flex items-center gap-2 text-xs text-ink-700 cursor-pointer">
-                <input id="co-fitting" type="checkbox" checked class="rounded accent-crimson-700">
-                <span>Нужна примерка в интерьере (курьер подождёт до 20 минут)</span>
-              </label>
+
             </div>
 
             <!-- 3. Online Payment Mode & Method -->
@@ -855,7 +846,7 @@
                   <input type="radio" name="co-pay-scope" value="delivery_only" class="mt-0.5 accent-crimson-700">
                   <div class="text-xs">
                     <div class="font-semibold text-ink-900">Только доставка онлайн</div>
-                    <div class="text-ink-500 mt-0.5">Ковёр оплачивается после примерки дома</div>
+                    <div class="text-ink-500 mt-0.5">Остаток стоимости ковра — при получении</div>
                   </div>
                 </label>
               </div>
@@ -863,58 +854,19 @@
               <!-- Payment Method Tabs -->
               <div class="flex gap-2 mb-4">
                 <button type="button" data-pay-method="card" class="pay-method-btn flex-1 py-2 px-3 rounded-lg text-xs font-semibold border border-crimson-700 bg-crimson-800 text-white transition">Карта МИР / Visa / MC</button>
-                <button type="button" data-pay-method="sbp" class="pay-method-btn flex-1 py-2 px-3 rounded-lg text-xs font-semibold border border-parchment-300 bg-parchment-50 text-ink-700 transition">СБП (QR-код)</button>
-                <button type="button" data-pay-method="split" class="pay-method-btn flex-1 py-2 px-3 rounded-lg text-xs font-semibold border border-parchment-300 bg-parchment-50 text-ink-700 transition">Долями 0%</button>
+                <button type="button" data-pay-method="sbp" class="pay-method-btn flex-1 py-2 px-3 rounded-lg text-xs font-semibold border border-parchment-300 bg-parchment-50 text-ink-700 transition">СБП (демо)</button>
               </div>
 
-              <!-- Card Form -->
-              <div id="pay-panel-card" class="space-y-3 bg-parchment-50 p-3.5 rounded-xl border border-parchment-200">
-                <div>
-                  <label for="co-card-num" class="block text-[11px] text-ink-500 mb-1">Номер карты</label>
-                  <input id="co-card-num" disabled aria-label="Оплата не подключена" type="text" maxlength="19" placeholder="2202 2006 4812 9041" class="w-full text-sm bg-white border border-parchment-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-crimson-700">
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                  <div>
-                    <label for="co-card-exp" class="block text-[11px] text-ink-500 mb-1">Срок (ММ/ГГ)</label>
-                    <input id="co-card-exp" disabled aria-label="Оплата не подключена" type="text" maxlength="5" placeholder="08/29" class="w-full text-sm bg-white border border-parchment-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-crimson-700">
-                  </div>
-                  <div>
-                    <label for="co-card-cvc" class="block text-[11px] text-ink-500 mb-1">CVC / CVV</label>
-                    <input id="co-card-cvc" disabled aria-label="Оплата не подключена" type="password" maxlength="3" placeholder="•••" class="w-full text-sm bg-white border border-parchment-300 rounded-lg px-3 py-2 font-mono focus:outline-none focus:border-crimson-700">
-                  </div>
-                </div>
-              </div>
-
-              <!-- SBP Panel -->
-              <div id="pay-panel-sbp" class="hidden bg-parchment-50 p-4 rounded-xl border border-parchment-200 flex items-center gap-4">
-                <div class="w-24 h-24 bg-white p-2 rounded-lg border border-parchment-300 shrink-0 flex items-center justify-center">
-                  <svg viewBox="0 0 64 64" class="w-full h-full text-ink-900">
-                    <rect x="4" y="4" width="18" height="18" fill="none" stroke="currentColor" stroke-width="4"/>
-                    <rect x="10" y="10" width="6" height="6" fill="currentColor"/>
-                    <rect x="42" y="4" width="18" height="18" fill="none" stroke="currentColor" stroke-width="4"/>
-                    <rect x="48" y="10" width="6" height="6" fill="currentColor"/>
-                    <rect x="4" y="42" width="18" height="18" fill="none" stroke="currentColor" stroke-width="4"/>
-                    <rect x="10" y="48" width="6" height="6" fill="currentColor"/>
-                    <rect x="28" y="8" width="6" height="6" fill="currentColor"/>
-                    <rect x="28" y="20" width="8" height="8" fill="currentColor"/>
-                    <rect x="42" y="28" width="10" height="6" fill="currentColor"/>
-                    <rect x="28" y="36" width="6" height="14" fill="currentColor"/>
-                    <rect x="40" y="42" width="8" height="8" fill="currentColor"/>
-                    <rect x="52" y="50" width="8" height="8" fill="currentColor"/>
-                  </svg>
-                </div>
-                <div class="text-xs space-y-1.5">
-                  <div class="font-semibold text-ink-900">Мгновенная оплата по СБП без комиссии</div>
-                  <p class="text-ink-500">Нажмите «Оплатить онлайн», чтобы подтвердить списание через приложение вашего банка (Сбер, Т-Банк, Альфа, ВТБ).</p>
-                </div>
-              </div>
-
-              <!-- Split Panel -->
-              <div id="pay-panel-split" class="hidden bg-parchment-50 p-4 rounded-xl border border-parchment-200 text-xs space-y-2">
-                <div class="font-semibold text-ink-900">Оплата частями 0% без переплат</div>
-                <p class="text-ink-500">Сумма делится на 4 равных платежа каждые 2 недели. Первый платёж списывается сегодня:</p>
-                <div id="co-split-breakdown" class="font-bold text-crimson-800 text-sm"></div>
-              </div>
+              <div id="pay-panel-card" class="bg-parchment-50 p-4 rounded-xl text-sm">Тестовая оплата картой. Номер карты и CVC не нужны.</div>
+              <div id="pay-panel-sbp" class="hidden bg-parchment-50 p-4 rounded-xl text-sm">Симуляция СБП: банковское приложение не открывается, платёжный QR-код не создаётся.</div>
+              <div id="pay-panel-split" class="hidden"><span id="co-split-breakdown"></span></div>
+              <label for="co-demo-result" class="block text-xs text-ink-700 mt-4 mb-2">Сценарий тестового платежа</label>
+              <select id="co-demo-result" class="w-full border border-parchment-300 rounded-lg p-3 text-sm">
+                <option value="success">Успешная оплата</option>
+                <option value="declined">Платёж отклонён</option>
+                <option value="cancelled">Покупатель отменил оплату</option>
+              </select>
+              <p id="co-payment-status" role="status" aria-live="polite" class="text-sm text-crimson-700 mt-3"></p>
             </div>
           </div>
 
@@ -934,11 +886,11 @@
                   <span id="co-sum-delivery" class="font-medium">0 ₽</span>
                 </div>
                 <div id="co-remainder-row" class="hidden flex justify-between text-xs text-ink-500 pt-1">
-                  <span>К оплате при получении после примерки:</span>
+                  <span>К оплате при получении:</span>
                   <span id="co-sum-remainder" class="font-semibold text-ink-700">0 ₽</span>
                 </div>
                 <div class="flex justify-between items-baseline pt-2.5 border-t border-parchment-200">
-                  <span class="font-semibold text-ink-900">К оплате онлайн сейчас:</span>
+                  <span class="font-semibold text-ink-900">К тестовой оплате:</span>
                   <span id="co-sum-pay-now" class="font-display text-3xl font-bold text-crimson-800">0 ₽</span>
                 </div>
               </div>
@@ -951,7 +903,7 @@
                 <i data-lucide="lock" class="w-4 h-4 text-gold-400"></i>
                 <span id="co-submit-text">Оплатить онлайн</span>
               </button>
-              <p class="text-[11px] text-center text-ink-500">Платёжный сервис не подключён. Ввод банковских реквизитов отключён.</p>
+              <p class="text-[11px] text-center text-ink-500">Это локальный симулятор оплаты. Деньги не списываются, данные не отправляются. Тарифы доставки демонстрационные.</p>
             </div>
           </div>
         </form>
@@ -961,7 +913,7 @@
           <div class="w-16 h-16 rounded-full bg-emeraldDeep/10 text-emeraldDeep flex items-center justify-center mx-auto">
             <i data-lucide="check-circle-2" class="w-9 h-9"></i>
           </div>
-          <h4 class="font-display text-3xl font-bold text-crimson-900">Демонстрация оформления</h4>
+          <h4 class="font-display text-3xl font-bold text-crimson-900">Тестовый заказ оформлен</h4>
           <p id="co-receipt-text" class="text-sm text-ink-700 leading-relaxed"></p>
           <div id="co-receipt-box" class="bg-white rounded-xl border border-parchment-300 p-4 text-left text-xs space-y-1.5"></div>
           <button id="co-done-btn" type="button" class="px-6 py-3 rounded-xl bg-crimson-800 hover:bg-crimson-700 text-white font-semibold text-sm transition">
@@ -982,19 +934,19 @@
       <div class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
         <div class="bg-white rounded-xl border border-parchment-300 p-4 space-y-1.5">
           <div class="font-semibold text-crimson-900">Курьер с примеркой дома</div>
-          <p class="text-xs text-ink-500">Привезём до 3 ковров на выбор, расстелим в интерьере. От 80 000 ₽ — бесплатно.</p>
+          <p class="text-xs text-ink-500">Доставка по Крыму: демонстрационный тариф 700 ₽. Реальные условия и сроки уточняются.</p>
         </div>
         <div class="bg-white rounded-xl border border-parchment-300 p-4 space-y-1.5">
-          <div class="font-semibold text-crimson-900">СДЭК · Ozon · Почта России</div>
-          <p class="text-xs text-ink-500">Отправка по всей РФ в плотном тубусе со страховкой 100% и трек-номером в Telegram.</p>
+          <div class="font-semibold text-crimson-900">Доставка по России</div>
+          <p class="text-xs text-ink-500">Другие регионы России: демонстрационный тариф 1 500 ₽. Перевозчик и срок согласовываются с магазином.</p>
         </div>
         <div class="bg-white rounded-xl border border-parchment-300 p-4 space-y-1.5">
           <div class="font-semibold text-crimson-900">Оплата прямо на сайте</div>
-          <p class="text-xs text-ink-500">Карты МИР, Visa, Mastercard, СБП (QR) и Долями 0%. Можно оплатить ковёр + доставку сразу или только доставку перед примеркой.</p>
+          <p class="text-xs text-ink-500">Демооплата картой или СБП без списания денег. Можно проверить полную оплату или только доставку, отказ и отмену.</p>
         </div>
         <div class="bg-white rounded-xl border border-parchment-300 p-4 space-y-1.5">
-          <div class="font-semibold text-crimson-900">Самовывоз из шоурума</div>
-          <p class="text-xs text-ink-500">Бесплатный резерв на 3 дня в шоурумах Москвы, Санкт-Петербурга и Казани.</p>
+          <div class="font-semibold text-crimson-900">Самовывоз в Крыму</div>
+          <p class="text-xs text-ink-500">Самовывоз только в Крыму — бесплатно. Город, адрес и время выдачи уточняются у магазина.</p>
         </div>
       </div>
     </div>
@@ -1326,6 +1278,7 @@
   <script>
     // ==================== DATA MODEL ====================
     const CITY_DELIVERY = {
+      'Крым': { base: 700, days: 'Срок уточняется', showroom: 'Самовывоз в Крыму, адрес уточняется' },
       'Москва': { base: 890, days: 'Завтра', showroom: 'Шоурум на Кутузовском' },
       'Санкт-Петербург': { base: 990, days: '1–2 дня', showroom: 'Шоурум на Петроградской' },
       'Казань': { base: 890, days: '1–2 дня', showroom: 'Шоурум на Баумана' },
@@ -1520,7 +1473,7 @@
       cart: [],
       activeProductId: null,
       activeSizeIdx: 0,
-      activeCity: 'Москва',
+      activeCity: 'Крым',
       activeTab: 'specs',
       activeReviewFilter: 'all',
       activeGalleryView: 0,
@@ -1574,13 +1527,9 @@
     }
 
     function calcDeliveryPrice(city, method, goodsSum) {
-      if (method === 'pickup') return 0;
-      const base = (CITY_DELIVERY[city] || CITY_DELIVERY['Москва']).base;
-      if (goodsSum >= 80000 && (city === 'Москва' || city === 'Санкт-Петербург' || city === 'Казань') && method === 'courier') {
-        return 0;
-      }
-      const mult = method === 'cdek' ? 0.75 : method === 'ozon' ? 0.65 : method === 'pochta' ? 0.6 : 1;
-      return Math.round((base * mult) / 10) * 10;
+      // Provisional demo rates; no carrier API is called.
+      if (method === 'pickup') return city === 'Крым' ? 0 : null;
+      return city === 'Крым' ? 700 : 1500;
     }
 
     // ==================== RENDER CATALOG ====================
@@ -1937,12 +1886,12 @@
           <div class="bg-white rounded-2xl border border-parchment-300 p-5 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
             <div class="space-y-2">
               <h5 class="font-semibold text-crimson-900">Доставка и примерка</h5>
-              <p class="text-ink-700 text-xs leading-relaxed">Курьерская доставка по Москве, СПб и Казани осуществляется на следующий день. По России отправляем в защитном тубусе с полной страховкой груза.</p>
-              <p class="text-ink-700 text-xs leading-relaxed">Доступна услуга «Примерка дома»: вы можете оценить, как ковёр смотрится при вашем освещении, и принять финальное решение.</p>
+              <p class="text-ink-700 text-xs leading-relaxed">Доставка по Крыму — 700 ₽, по другим регионам России — 1 500 ₽ (демонстрационные тарифы). Самовывоз только в Крыму — бесплатно.</p>
+              <p class="text-ink-700 text-xs leading-relaxed">Адрес самовывоза, реальные тарифы, сроки и возможность примерки уточняются у магазина.</p>
             </div>
             <div class="space-y-2">
               <h5 class="font-semibold text-crimson-900">Прямая онлайн-оплата на сайте</h5>
-              <p class="text-ink-700 text-xs leading-relaxed">На этапе оформления заказа вы можете оплатить сразу <strong>ковёр + доставку</strong> (картой МИР/Visa/MC, СБП или частями 0%) либо оплатить онлайн <strong>только доставку</strong>, а за ковёр рассчитаться после примерки.</p>
+              <p class="text-ink-700 text-xs leading-relaxed">В деморежиме можно проверить оплату <strong>ковра и доставки</strong> или <strong>только доставки</strong> картой либо СБП. Деньги не списываются; остаток стоимости показан в подтверждении.</p>
             </div>
           </div>
         `;
@@ -1991,7 +1940,7 @@
                 <span class="text-sm text-ink-500 line-through">${fmtPrice(sizeObj.oldPrice)}</span>
                 <span class="text-xs font-bold px-2 py-0.5 rounded bg-gold-500 text-crimson-900">-${p.discount}%</span>
               </div>
-              <div class="text-xs text-ink-500 mt-1">или 4 платежа по <strong>${fmtPrice(Math.round(sizeObj.price / 4))}</strong> без переплат</div>
+              <div class="text-xs text-ink-500 mt-1">Доступна тестовая оплата картой или СБП</div>
             </div>
 
             <!-- Size Selector -->
@@ -2177,9 +2126,9 @@
 
       const hint = document.getElementById('cart-free-delivery-hint');
       if (goods >= 80000) {
-        hint.textContent = 'Вам доступна бесплатная курьерская доставка!';
+        hint.textContent = 'Демо: Крым — 700 ₽, Россия — 1 500 ₽, самовывоз в Крыму — бесплатно.';
       } else {
-        hint.textContent = `До бесплатной доставки осталось ${fmtPrice(80000 - goods)}`;
+        hint.textContent = 'Демо: Крым — 700 ₽, Россия — 1 500 ₽, самовывоз в Крыму — бесплатно.';
       }
 
       if (!state.cart.length) {
@@ -2242,7 +2191,7 @@
       document.getElementById('cart-drawer').classList.add('hidden');
       document.getElementById('checkout-form').classList.remove('hidden');
       document.getElementById('checkout-success').classList.add('hidden');
-      document.getElementById('co-city').value = state.activeCity;
+      document.getElementById('co-payment-status').textContent = '';
       updateCheckoutSummary();
       document.getElementById('checkout-modal').classList.remove('hidden');
       document.body.style.overflow = 'hidden';
@@ -2256,7 +2205,19 @@
     function updateCheckoutSummary() {
       const { goods } = getCartTotals();
       const city = document.getElementById('co-city').value;
-      const method = document.getElementById('co-delivery-method').value;
+      const methodSelect = document.getElementById('co-delivery-method');
+      const pickupOption = methodSelect.querySelector('[value="pickup"]');
+      pickupOption.disabled = city !== 'Крым';
+      if (city !== 'Крым' && methodSelect.value === 'pickup') methodSelect.value = 'courier';
+      const method = methodSelect.value;
+      const pickup = method === 'pickup';
+      document.getElementById('co-delivery-note').textContent = pickup
+        ? 'Самовывоз в Крыму бесплатно. Город, адрес и время выдачи уточняются у магазина.'
+        : `Демонстрационный тариф: ${city === 'Крым' ? '700' : '1 500'} ₽. Реальные стоимость и срок доставки уточняются при согласовании заказа.`;
+      const locality = document.getElementById('co-locality');
+      locality.required = !pickup;
+      locality.hidden = pickup;
+      locality.disabled = pickup;
       const delPrice = calcDeliveryPrice(city, method, goods);
       const scope = document.querySelector('input[name="co-pay-scope"]:checked').value;
       state.checkoutPayScope = scope;
@@ -2278,7 +2239,7 @@
       document.getElementById('co-sum-city').textContent = city;
       document.getElementById('co-sum-delivery').textContent = delPrice === 0 ? 'Бесплатно' : fmtPrice(delPrice);
       document.getElementById('co-sum-pay-now').textContent = fmtPrice(payNow);
-      document.getElementById('co-submit-text').textContent = 'Оплата недоступна — демоверсия';
+      document.getElementById('co-submit-text').textContent = payNow === 0 ? 'Подтвердить тестовый самовывоз' : `Оплатить ${fmtPrice(payNow)} — демо`;
 
       const remRow = document.getElementById('co-remainder-row');
       remRow.classList.toggle('hidden', remainder === 0);
@@ -2290,9 +2251,13 @@
       // Toggle address requirement on pickup
       const addrInput = document.getElementById('co-address');
       if (method === 'pickup') {
+        addrInput.hidden = true;
+        addrInput.disabled = true;
         addrInput.required = false;
         addrInput.placeholder = 'Адрес не требуется (самовывоз из шоурума)';
       } else {
+        addrInput.hidden = false;
+        addrInput.disabled = false;
         addrInput.required = true;
         addrInput.placeholder = 'Улица, дом, квартира / подъезд *';
       }
@@ -2491,20 +2456,52 @@
         });
       });
 
-      // Card Number auto-format
-      document.getElementById('co-card-num').addEventListener('input', e => {
-        const digits = e.target.value.replace(/\D/g, '').slice(0, 16);
-        e.target.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
-      });
-      document.getElementById('co-card-exp').addEventListener('input', e => {
-        const digits = e.target.value.replace(/\D/g, '').slice(0, 4);
-        e.target.value = digits.length > 2 ? digits.slice(0, 2) + '/' + digits.slice(2) : digits;
-      });
-
-      // Checkout Submit
+      // Local payment simulator: no card data, network calls or actual charges.
       document.getElementById('checkout-form').addEventListener('submit', e => {
         e.preventDefault();
-        showToast('Оплата не подключена. Деньги не списаны, заказ не отправлен.');
+        if (!e.target.reportValidity()) return;
+        const status = document.getElementById('co-payment-status');
+        if (!state.cart.length) { status.textContent = 'Корзина пуста.'; return; }
+        if (state.cart.some(item => {
+          const size = PRODUCTS.find(p => p.id === item.productId)?.sizes[item.sizeIdx];
+          return !size || item.qty > getTotalStock(size);
+        })) { status.textContent = 'Остатки изменились. Проверьте количество в корзине.'; return; }
+        updateCheckoutSummary();
+        const region = document.getElementById('co-city').value;
+        const method = document.getElementById('co-delivery-method').value;
+        const { goods } = getCartTotals();
+        const delivery = calcDeliveryPrice(region, method, goods);
+        if (delivery === null) { status.textContent = 'Самовывоз доступен только в Крыму.'; return; }
+        const total = state.checkoutPayScope === 'full' ? goods + delivery : delivery;
+        const outcome = document.getElementById('co-demo-result').value;
+        if (total > 0 && outcome !== 'success') {
+          status.textContent = outcome === 'cancelled'
+            ? 'Тестовая оплата отменена. Корзина сохранена, можно повторить попытку.'
+            : 'Тестовый платёж отклонён. Корзина сохранена, выберите другой сценарий и повторите.';
+          return;
+        }
+        const orderId = 'DEMO-' + Date.now();
+        const destination = method === 'pickup' ? 'Самовывоз в Крыму; адрес уточняется'
+          : `${region}, ${document.getElementById('co-locality').value.trim()}, ${document.getElementById('co-address').value.trim()}`;
+        document.getElementById('co-receipt-text').textContent = 'Это тестовое подтверждение. Деньги не списаны, заказ и чек не отправлены. Данные исчезнут после перезагрузки.';
+        const receipt = document.getElementById('co-receipt-box');
+        receipt.replaceChildren();
+        for (const line of [
+          `Номер: ${orderId}`,
+          `Получатель: ${document.getElementById('co-name').value.trim()}`,
+          ...state.cart.map(item => {
+            const p = PRODUCTS.find(p => p.id === item.productId);
+            return `${p.name}, ${p.sizes[item.sizeIdx].label} × ${item.qty}`;
+          }),
+          destination,
+          `Товары: ${fmtPrice(goods)} · Доставка (демо): ${fmtPrice(delivery)}`,
+          `Тестовая оплата: ${fmtPrice(total)} (${total === 0 ? 'без платежа' : state.checkoutPayMethod === 'sbp' ? 'СБП' : 'карта'})`,
+          `Остаток при получении: ${fmtPrice(state.checkoutPayScope === 'delivery_only' ? goods : 0)}`
+        ]) { const row = document.createElement('div'); row.textContent = line; receipt.appendChild(row); }
+        state.cart = [];
+        updateBadges(); renderCart();
+        document.getElementById('checkout-form').classList.add('hidden');
+        document.getElementById('checkout-success').classList.remove('hidden');
       });
 
       // Cooperation Form

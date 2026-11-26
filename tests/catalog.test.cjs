@@ -27,11 +27,12 @@ test('sold out and invalid variants are rejected', () => {
     assert.equal(run(`addToCart(${args})`), false);
   assert.equal(run('state.cart.length'), 0);
 });
-test('free delivery depends on city, method and threshold', () => {
+test('demo delivery rates and Crimea-only pickup', () => {
   const run = app();
-  assert.equal(run("calcDeliveryPrice('Москва','courier',80000)"), 0);
-  assert.equal(run("calcDeliveryPrice('Москва','courier',79999)"), 890);
-  assert.equal(run("calcDeliveryPrice('Новосибирск','courier',80000)"), 1790);
-  assert.equal(run("calcDeliveryPrice('Москва','cdek',80000)"), 670);
-  assert.equal(run("calcDeliveryPrice('Новосибирск','pickup',100)"), 0);
+  assert.equal(run("calcDeliveryPrice('Крым','courier',100)"), 700);
+  assert.equal(run("calcDeliveryPrice('Крым','courier',80000)"), 700);
+  assert.equal(run("calcDeliveryPrice('Россия','courier',100)"), 1500);
+  assert.equal(run("calcDeliveryPrice('Москва','courier',80000)"), 1500);
+  assert.equal(run("calcDeliveryPrice('Крым','pickup',100)"), 0);
+  assert.equal(run("calcDeliveryPrice('Россия','pickup',100)"), null);
 });
