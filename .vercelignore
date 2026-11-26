@@ -1,0 +1,6 @@
+.git
+.playwright-mcp
+tests
+README.txt
+node_modules
+.env*
