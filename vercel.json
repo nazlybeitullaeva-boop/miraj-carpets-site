@@ -18,6 +18,10 @@
         {
           "key": "X-Frame-Options",
           "value": "DENY"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000"
         }
       ]
     },
@@ -33,9 +37,26 @@
           "value": "no-store"
         }
       ]
+    },
+    {
+      "source": "/payment.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
     }
   ],
   "rewrites": [
+    {
+      "source": "/api/yookassa-webhook",
+      "destination": "/api/payment?hook=yookassa"
+    },
     {
       "source": "/catalog/:id/",
       "destination": "/api/product?id=:id"
@@ -45,5 +66,11 @@
       "destination": "/api/product?id=:id"
     }
   ],
-  "installCommand": "npm ci --omit=dev"
+  "installCommand": "npm ci --omit=dev",
+  "crons": [
+    {
+      "path": "/api/finance?cron=1",
+      "schedule": "17 4 * * *"
+    }
+  ]
 }

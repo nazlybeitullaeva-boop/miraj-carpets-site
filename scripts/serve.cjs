@@ -1,0 +1,50 @@
+// Standalone production server for a VPS (Node 22+, behind nginx/Caddy with HTTPS).
+// Serves the static site, the /api functions and the same rewrites as vercel.json; optional built-in scheduler.
+// Usage: node --env-file=.env scripts/serve.cjs   (see docs/PAYMENTS.md)
+const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.css': 'text/css' };
+const STATIC = /^(index\.html|owner\.html|owner-calculator\.html|payment\.html|robots\.txt|sitemap\.xml|assets\/[\w./-]+|catalog\/[\w./-]+|data\/catalog\.json)$/;
+const SECURITY = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': 'max-age=31536000' };
+function createServer({ port = Number(process.env.PORT) || 3000, host = process.env.HOST || '127.0.0.1' } = {}) {
+  const server = http.createServer(async (req, res) => {
+    for (const [k, v] of Object.entries(SECURITY)) res.setHeader(k, v);
+    const u = new URL(req.url, 'http://localhost');
+    try {
+      let route = u.pathname, query = Object.fromEntries(u.searchParams);
+      const product = route.match(/^\/catalog\/([\w-]+)\/?$/);
+      if (product) { route = '/api/product'; query.id = product[1]; }
+      if (route === '/api/yookassa-webhook') { route = '/api/payment'; query.hook = 'yookassa'; }
+      if (route.startsWith('/api/')) {
+        if (!/^\/api\/[a-z-]+$/.test(route) || !fs.existsSync(path.join(root, route + '.js'))) { res.statusCode = 404; return res.end(); }
+        let text = '';
+        for await (const chunk of req) { text += chunk; if (text.length > 200000) { res.statusCode = 413; return res.end(); } }
+        try { req.body = text ? JSON.parse(text) : {}; } catch { res.statusCode = 400; return res.end('Bad JSON'); }
+        req.query = query;
+        res.status = c => { res.statusCode = c; return res; };
+        res.json = x => { res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.end(JSON.stringify(x)); return res; };
+        res.send = x => { res.end(x); return res; };
+        await require(path.join(root, route + '.js'))(req, res); return;
+      }
+      const rel = route === '/' ? 'index.html' : decodeURIComponent(route.slice(1));
+      if (!STATIC.test(rel) || rel.includes('..')) { res.statusCode = 404; return res.end('Not found'); }
+      const file = path.join(root, rel);
+      if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; return res.end('Not found'); }
+      if (rel.startsWith('owner')) { res.setHeader('X-Robots-Tag', 'noindex, nofollow'); res.setHeader('Cache-Control', 'no-store'); }
+      res.setHeader('Content-Type', TYPES[path.extname(rel)] || 'application/octet-stream');
+      fs.createReadStream(file).pipe(res);
+    } catch (e) { console.error('request failed', req.method, u.pathname, e.message); if (!res.headersSent) { res.statusCode = 500; res.end('Server error'); } }
+  });
+  return new Promise(r => server.listen(port, host, () => r(server)));
+}
+// Built-in scheduler (VPS only): reconciliation every 15 minutes; reports once a day after 06:00 UTC.
+function scheduler() {
+  const core = require('../lib/payments/core.cjs'); let lastReport = '';
+  const tick = async () => {
+    try { await core.reconcile(); await core.deliverSafe(); const day = new Date().toISOString().slice(0, 10); if (new Date().getUTCHours() >= 6 && lastReport !== day) { lastReport = day; await core.reminders(); await core.reports(); await core.deliverSafe(); } }
+    catch (e) { console.error('scheduler', e.message); }
+  };
+  setInterval(tick, 15 * 60000).unref(); setTimeout(tick, 10000).unref();
+}
+if (require.main === module) createServer().then(s => { console.log('Listening on', s.address()); if (process.env.SCHEDULER !== 'false') scheduler(); });
+module.exports = { createServer };
