@@ -750,6 +750,14 @@ select option:disabled { color: #71675e !important; }
       catch { const box=document.createElement('textarea');box.value=text;document.body.append(box);box.select();const ok=document.execCommand('copy');box.remove();showToast(ok?'Сообщение скопировано':'Не удалось скопировать. Используйте кнопку Telegram.'); }
     }
     const CONTACTS = { telegram: null, phone: null };
+    // Every request from the site is stored for the owner's cabinet (prices are recalculated on the server).
+    async function sendLead(payload) {
+      try {
+        const r = await fetch('/api/catalog', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'lead', page: location.href.slice(0, 300), ...payload }), signal: AbortSignal.timeout(8000) });
+        const d = await r.json().catch(() => ({}));
+        return r.ok ? d : { error: d.error || 'Не удалось передать заявку' };
+      } catch { return { error: 'Нет связи с сервером' }; }
+    }
     function telegramShare(text) {
       if (CONTACTS.telegram) return 'https://t.me/'+CONTACTS.telegram+'?text='+encodeURIComponent(text);
       return 'https://t.me/share/url?url='+encodeURIComponent(location.origin)+'&text='+encodeURIComponent(text);
@@ -1057,7 +1065,7 @@ select option:disabled { color: #71675e !important; }
         closeProductModal();
         document.getElementById('page-terms-modal').classList.remove('hidden');
       });
-            const tg=document.getElementById('pm-share-telegram'),inq=productInquiry(p,state.activeSizeIdx);tg.href=telegramShare(inq);tg.onclick=()=>{navigator.clipboard?.writeText(inq).catch(()=>{});if(!CONTACTS.telegram)showToast('Текст вопроса скопирован — вставьте его в чат консультанта');};
+            const tg=document.getElementById('pm-share-telegram'),inq=productInquiry(p,state.activeSizeIdx);tg.href=telegramShare(inq);tg.onclick=()=>{navigator.clipboard?.writeText(inq).catch(()=>{});sendLead({kind:'consult',items:[{id:p.id,size:p.sizes[state.activeSizeIdx]?.label,qty:1}]});if(!CONTACTS.telegram)showToast('Текст вопроса скопирован — вставьте его в чат консультанта');};
       document.getElementById('pm-add-cart').addEventListener('click', () => addToCart(p.id, state.activeSizeIdx));
       document.getElementById('pm-buy-now').addEventListener('click', () => {
         addToCart(p.id, state.activeSizeIdx, false);
@@ -1422,6 +1430,13 @@ select option:disabled { color: #71675e !important; }
         const share=document.createElement('a');share.textContent=CONTACTS.telegram?'Написать менеджеру в Telegram':'Отправить в Telegram';share.className='px-4 py-3 rounded-xl mt-3 bg-obsidian-900 text-gold-200 font-semibold inline-block';share.href=telegramShare(lines.join('\n\n'));share.target='_blank';share.rel='noopener noreferrer';box.append(share);
         const hint=document.createElement('p');hint.textContent=CONTACTS.telegram?'Откроется чат с менеджером: текст уже вставлен, останется нажать «Отправить».':'В Telegram выберите получателя и подтвердите отправку.';box.append(hint);
         document.getElementById('checkout-form').classList.add('hidden');document.getElementById('checkout-success').classList.remove('hidden');
+        const v=id=>document.getElementById(id)?.value||'';
+        sendLead({kind:'order',name:v('co-name'),phone:v('co-phone'),email:v('co-email'),region:v('co-region'),delivery:v('co-delivery-method'),address:v('co-address'),
+          items:state.cart.map(item=>{const p=PRODUCTS.find(p=>p.id===item.productId);return p?{id:p.id,size:p.sizes[item.sizeIdx]?.label,qty:item.qty}:null;}).filter(Boolean)}).then(d=>{
+          const t=document.getElementById('co-receipt-text');
+          if(d.number){t.textContent=`Заявка ${d.number} передана владельцу. `+t.textContent;share.href=telegramShare(`Заявка ${d.number}\n\n`+lines.join('\n\n'));}
+          else t.textContent='Заявка не сохранилась на сайте ('+d.error+'). Отправьте список менеджеру через Telegram — он увидит всё выбранное. '+t.textContent;
+        });
       });
 
       // Page Modals
@@ -1438,10 +1453,12 @@ select option:disabled { color: #71675e !important; }
 
       document.getElementById('coop-form').addEventListener('submit', e => {
         e.preventDefault();
-        const box = document.getElementById('coop-success');
-        box.textContent = 'Демонстрационная форма: заявка не отправлена, связь с менеджером не подключена.';
-        box.classList.remove('hidden');
-        e.target.reset();
+        const box = document.getElementById('coop-success'), form = e.target, v = id => document.getElementById(id)?.value || '';
+        const btn = form.querySelector('button[type=submit],button:not([type])'); if (btn) btn.disabled = true;
+        sendLead({ kind: 'coop', name: v('coop-name'), phone: v('coop-phone'), email: v('coop-email'), role: v('coop-role'), comment: v('coop-comment') }).then(d => {
+          box.textContent = d.number ? `Заявка ${d.number} отправлена. Мы свяжемся с вами в ближайшее время.` : 'Не удалось отправить заявку: ' + d.error + '. Напишите нам в Telegram или позвоните.';
+          box.classList.remove('hidden'); if (d.number) form.reset(); if (btn) btn.disabled = false;
+        });
       });
 
       // Privacy Modal

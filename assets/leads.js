@@ -1,0 +1,58 @@
+'use strict';
+// Owner cabinet: requests from the storefront (basket, consultant questions, partnership).
+(() => {
+  const el = id => document.getElementById(id);
+  const rub = n => Number(n).toLocaleString('ru-RU') + ' ₽';
+  const KINDS = { order: 'Заказ из корзины', consult: 'Вопрос по ковру', coop: 'Сотрудничество' };
+  const STATUS = { new: 'Новая', in_work: 'В работе', done: 'Завершена', canceled: 'Отменена' };
+  const NEXT = { new: [['in_work', 'Взять в работу'], ['canceled', 'Отменить']], in_work: [['done', 'Завершить'], ['canceled', 'Отменить']], done: [['in_work', 'Вернуть в работу']], canceled: [['new', 'Восстановить']] };
+  let api, role, filter = 'new', timer;
+  const node = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
+  function card(l) {
+    const d = l.details || {}, box = node('article', undefined, 'lead st-' + l.status);
+    box.append(node('h3', `${KINDS[l.kind] || l.kind} · ${l.number}`));
+    box.append(node('div', `${new Date(l.created_at).toLocaleString('ru-RU')} · ${STATUS[l.status]}${l.handled_by ? ' · ' + l.handled_by : ''}`, 'meta'));
+    const who = node('div', undefined, 'row');
+    if (l.name) who.append(node('strong', l.name));
+    if (l.phone) { const a = node('a', l.phone); a.href = 'tel:' + l.phone.replace(/[^+0-9]/g, ''); who.append(a); const w = node('a', 'WhatsApp'); w.href = 'https://wa.me/' + l.phone.replace(/\D/g, '').replace(/^8/, '7'); w.target = '_blank'; w.rel = 'noopener'; who.append(w); }
+    if (l.email) { const a = node('a', l.email); a.href = 'mailto:' + l.email; who.append(a); }
+    if (who.childNodes.length) box.append(who);
+    if (d.items && d.items.length) {
+      const ul = node('ul');
+      for (const i of d.items) {
+        const li = node('li'); const a = node('a', i.name); a.href = '/?product=' + encodeURIComponent(i.id) + '#catalog'; a.target = '_blank';
+        li.append(a, document.createTextNode(` · арт. ${i.sku || '—'} · ${i.size || 'размер не выбран'} × ${i.qty} · ${i.sum ? rub(i.sum) : 'цена по запросу'}`)); ul.append(li);
+      }
+      box.append(ul);
+    }
+    const extra = [l.total ? 'Сумма по прайсу: ' + rub(l.total) : '', d.region ? 'Регион: ' + d.region : '', d.delivery ? 'Доставка: ' + ({ courier: 'курьер по Москве', cdek: 'СДЭК', pochta: 'Почта России' }[d.delivery] || d.delivery) : '', d.address ? 'Адрес: ' + d.address : '', d.role ? 'Направление: ' + d.role : '', d.comment ? 'Комментарий: ' + d.comment : '', l.note ? 'Заметка: ' + l.note : ''].filter(Boolean);
+    for (const t of extra) box.append(node('div', t, 'meta'));
+    if (role === 'owner' || role === 'editor') {
+      const row = node('div', undefined, 'row'), note = node('textarea'); note.placeholder = 'Заметка (видна команде)'; note.maxLength = 1000; note.value = l.note || '';
+      for (const [st, label] of NEXT[l.status] || []) {
+        const b = node('button', label); b.type = 'button';
+        b.onclick = async () => { b.disabled = true; try { await api('/api/catalog', { action: 'lead-status', id: l.id, status: st, note: note.value }); el('status').textContent = `Заявка ${l.number}: ${STATUS[st].toLowerCase()}.`; await load(); } catch (e) { el('status').textContent = e.message; b.disabled = false; } };
+        row.append(b);
+      }
+      box.append(note, row);
+    }
+    return box;
+  }
+  async function load() {
+    const d = await api('/api/catalog', { action: 'leads', status: filter });
+    const c = d.counts || {};
+    el('leads-new').hidden = !c.new; el('leads-new').textContent = c.new || '';
+    el('leads-stats').replaceChildren(...Object.entries(STATUS).map(([k, label]) => { const b = node('div'); b.append(node('strong', String(c[k] || 0)), document.createTextNode(label)); return b; }));
+    el('leads-list').replaceChildren(...(d.leads.length ? d.leads.map(card) : [node('p', 'Заявок в этом разделе нет.', 'note')]));
+  }
+  document.querySelectorAll('[data-lstatus]').forEach(b => b.onclick = () => {
+    filter = b.dataset.lstatus; document.querySelectorAll('[data-lstatus]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    load().catch(e => { el('status').textContent = e.message; });
+  });
+  window.addEventListener('mirazh:open', e => {
+    api = e.detail.api; role = e.detail.user.role;
+    if (!e.detail.database || !['owner', 'editor'].includes(role)) return;
+    el('leads').hidden = false; load().catch(err => { el('status').textContent = err.message; });
+    clearInterval(timer); timer = setInterval(() => { if (!document.hidden) load().catch(() => {}); }, 60000);
+  }, { once: true });
+})();

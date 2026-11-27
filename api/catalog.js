@@ -4,6 +4,7 @@ const {db,tx,configured}=require('../lib/db.cjs');
 const a=require('../lib/auth.cjs');
 const defaults=require('../data/pricing.json');
 const P=require('../assets/pricing.js');
+const leads=require('../lib/leads.cjs');
 
 function contacts(){
   const tg=String(process.env.MANAGER_TELEGRAM||'').replace(/^@/,'');
@@ -39,8 +40,18 @@ module.exports=async(req,res)=>{
       return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:contacts()});
     }
     if(req.method!=='POST')throw a.fail(405,'Метод не поддерживается');
-    a.safeRequest(req);const user=await a.actor(req);a.permit(user,['owner']);
-    const {name,value}=validate(req.body||{});
+    a.safeRequest(req);const body=req.body||{};
+    if(body.action==='lead'){// public: storefront request for the owner
+      if(!configured())throw a.fail(503,'Приём заявок временно недоступен');
+      const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
+      await a.limit('lead-ip:'+ip,20);const p=await db();
+      return res.json({ok:true,...await leads.create(p,body,await effectivePricing(p))});
+    }
+    const user=await a.actor(req);
+    if(body.action==='leads'){a.permit(user,['owner','editor']);return res.json(await leads.list(await db(),body));}
+    if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});return res.json({ok:true,lead:row});}
+    a.permit(user,['owner']);
+    const {name,value}=validate(body);
     await tx(async c=>{
       const row=(await c.query("SELECT value FROM mirazh_settings WHERE key='pricing' FOR UPDATE")).rows[0];
       const all={...(row?.value||{})};const before=all[name]||null;all[name]=value;

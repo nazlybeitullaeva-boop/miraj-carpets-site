@@ -76,3 +76,16 @@ test('OWNER_LOGIN bootstrap creates the owner once on first login',async()=>{
   r=await request(auth,{action:'users'},key);assert.equal(r.data.users.filter(u=>u.username==='boss').length,1);
  }finally{delete process.env.OWNER_LOGIN;delete process.env.OWNER_PASSWORD_HASH;}
 });
+test('storefront requests reach the owner cabinet with server-side prices',async()=>{
+ const catalogApi=require('../api/catalog.js'),P=require('../assets/pricing.js'),cat=require('../data/catalog.json'),pricing=require('../data/pricing.json');
+ const prod=cat.find(p=>P.table(pricing).get(P.key(p.collection))),size=prod.sizes[0].label,expected=P.sizePrice(size,P.table(pricing).get(P.key(prod.collection)).pricePerM2);
+ let r=await request(catalogApi,{action:'lead',kind:'order',name:'Покупатель',phone:'+7 900 000-00-00',items:[{id:prod.id,size,qty:2,price:1}]});
+ assert.equal(r.status,200,JSON.stringify(r.data));assert.equal(r.data.total,expected*2);assert.match(r.data.number,/^З-/);
+ r=await request(catalogApi,{action:'lead',kind:'order',name:'X',items:[]});assert.equal(r.status,400);
+ r=await request(catalogApi,{action:'lead',kind:'coop',name:'Дизайнер',email:'d@example.com',role:'Дизайнер интерьеров'});assert.equal(r.status,200);
+ r=await request(catalogApi,{action:'leads'});assert.equal(r.status,401);
+ r=await request(catalogApi,{action:'leads'},key);assert.equal(r.status,200);assert.ok(r.data.leads.length>=2);assert.ok(r.data.counts.new>=2);
+ const order=r.data.leads.find(l=>l.kind==='order');assert.equal(order.phone,'+7 900 000-00-00');assert.equal(order.details.items[0].price,expected);
+ r=await request(catalogApi,{action:'lead-status',id:order.id,status:'in_work',note:'Позвонить'},key);assert.equal(r.status,200);assert.equal(r.data.lead.status,'in_work');
+ const n=await global.__mirazhTestPool.query("SELECT count(*)::int AS n FROM mirazh_notifications WHERE category='lead'");assert.ok(n.rows[0].n>=2);
+});
