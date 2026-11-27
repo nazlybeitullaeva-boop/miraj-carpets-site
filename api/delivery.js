@@ -1,8 +1,9 @@
+const auth=require('../lib/auth.cjs');
 const {admin}=require('../lib/commerce.cjs');
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  if(req.method!=='POST')return res.status(405).json({error:'POST required'});
- if(!admin(req))return res.status(401).json({error:'Owner authentication required'});
+ try{auth.safeRequest(req);auth.permit(await auth.actor(req),["owner", "editor"]);}catch(e){return auth.respondError(res,e);}
  const b=req.body||{};
  if(!/^\d{6}$/.test(b.postcode||'')||!/^\d{6}$/.test(process.env.SHIP_FROM_POSTCODE||''))return res.status(409).json({error:'Укажите индекс получателя и настройте индекс отправителя'});
  const pkg={weight:Number(b.weight),length:Number(b.length),width:Number(b.width),height:Number(b.height)};

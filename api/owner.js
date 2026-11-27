@@ -1,9 +1,10 @@
+const auth=require('../lib/auth.cjs');
 const {calculate,sign,admin,money}=require('../lib/commerce.cjs');
 const {randomUUID}=require('node:crypto');
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  if(req.method!=='POST')return res.status(405).json({error:'POST required'});
- if(!admin(req))return res.status(401).json({error:'Owner authentication required'});
+ try{auth.safeRequest(req);auth.permit(await auth.actor(req),["owner", "editor"]);}catch(e){return auth.respondError(res,e);}
  try {
   const b=req.body||{};const result=calculate(b);
   if(b.action!=='invoice')return res.json(result);

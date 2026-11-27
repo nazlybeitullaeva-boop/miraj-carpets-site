@@ -34,5 +34,16 @@
         }
       ]
     }
-  ]
+  ],
+  "rewrites": [
+    {
+      "source": "/catalog/:id/",
+      "destination": "/api/product?id=:id"
+    },
+    {
+      "source": "/catalog/:id",
+      "destination": "/api/product?id=:id"
+    }
+  ],
+  "installCommand": "npm ci --omit=dev"
 }

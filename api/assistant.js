@@ -1,10 +1,11 @@
+const auth=require('../lib/auth.cjs');
 const {admin}=require('../lib/commerce.cjs');
 const catalog=require('../data/catalog.json');
 const fields=['title','description','seoTitle','seoDescription'];
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');
  if(req.method!=='POST')return res.status(405).json({error:'POST required'});
- if(!admin(req))return res.status(401).json({error:'Неверный ключ владельца'});
+ try{auth.safeRequest(req);auth.permit(await auth.actor(req),["owner", "editor"]);}catch(e){return auth.respondError(res,e);}
  const {productId,instruction}=req.body||{};
  const product=catalog.find(p=>p.id===productId);
  if(!product||typeof instruction!=='string'||instruction.length<3||instruction.length>1500)return res.status(400).json({error:'Выберите товар и задайте команду длиной 3–1500 знаков'});

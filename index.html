@@ -118,8 +118,8 @@ h1 {font-size:clamp(36px,10vw,52px)!important;} #catalog-grid {gap:16px;} .rug-c
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;}*,*::before,*::after{transition:none!important;animation:none!important;}}
 </style><meta content="Мираж — каталог ковров из Турции и Ирана. Реальные фотографии, размеры и характеристики. Доставка по Москве и России: курьер, СДЭК, Почта России. Стоимость уточняется." name="description"/><meta content="Мираж — ковры из Ирана и Турции" property="og:title"/><meta content="website" property="og:type"/><link href="https://uzor-doma.vercel.app/" rel="canonical"/><style>
-.rug-card-arch-media {aspect-ratio:3/4!important;background:#f6f2eb!important;padding:12px;}
-.rug-card-arch-media>img {object-fit:contain!important;}
+.rug-card-arch-media {aspect-ratio:auto!important;background:#f6f2eb!important;padding:0;}
+.rug-card-arch-media>img {display:block;width:100%;height:auto!important;aspect-ratio:auto 1/1;object-fit:contain!important;}
 #pm-swipe-area img,#co-view-stage img {object-fit:contain!important;}
 #lb-img {object-fit:contain;}
 .rug-card {box-shadow:none;border-color:#e2dac9;}
@@ -817,7 +817,7 @@ select option:disabled { color: #71675e !important; }
               <div class="text-[11px] text-ink-500 mb-1">Арт. ${escapeHtml(p.sku)} · ${escapeHtml(p.material)}</div>
               <h3 class="font-display text-xl text-ink-900 leading-snug mb-2 hover:text-oxblood-700">${escapeHtml(p.name)}</h3>
               <div class="flex flex-wrap gap-1.5 mb-4">
-                ${p.sizes.map(s => `<span class="text-[11px] px-2 py-0.5 rounded-md bg-ivory-100 text-ink-700">${escapeHtml(s.label)}</span>`).join('')}
+                ${p.sizes.slice(0,4).map(s => `<span class="text-[11px] px-2 py-0.5 rounded-md bg-ivory-100 text-ink-700">${escapeHtml(s.label)}</span>`).join('')}${p.sizes.length>4?`<span class="text-[11px] px-2 py-0.5 text-ink-500">Ещё ${p.sizes.length-4} размеров</span>`:''}
               </div>
               <div class="mt-auto pt-3.5 border-t border-ivory-200 space-y-3">
                 <div>
@@ -979,7 +979,7 @@ select option:disabled { color: #71675e !important; }
             </div>
 
             <div class="mb-5 p-3.5 rounded-xl bg-oxblood-50 border border-oxblood-700/25 text-xs text-ink-700 space-y-1">
-              <div class="font-semibold text-oxblood-700">Условия покупки</div>
+              ${p.editorialDescription ? `<p class="mb-3 text-ink-700">${escapeHtml(p.editorialDescription)}</p>` : ''}<div class="font-semibold text-oxblood-700">Условия покупки</div>
               <div>Примерка на дому не предоставляется. Доставка по Москве и России: курьер по Москве, СДЭК и Почта России. Способ и стоимость подтверждаются после согласования заказа. Условия возврата — <button type="button" id="pm-open-terms" class="underline font-medium text-oxblood-700">подробнее до оформления</button>.</div>
             </div>
 
@@ -1254,6 +1254,8 @@ select option:disabled { color: #71675e !important; }
       try {
         const response=await fetch('/data/catalog.json'); if(!response.ok)throw Error();
         const catalog=await response.json(); PRODUCTS.push(...catalog);
+        try { const edits=await fetch('/api/catalog',{signal:AbortSignal.timeout(4000)}); if(edits.ok){const data=await edits.json();for(const row of data.publications||[]){const p=PRODUCTS.find(p=>p.id===row.product_id);if(p&&row.content){if(row.content.title)p.name=row.content.title;if(row.content.description)p.editorialDescription=row.content.description;}}} } catch {}
+
         try {restoreSelection(JSON.parse(localStorage.getItem('mirazh-selection-v1')||'{}'));}catch{}
         for (const [id,field,label] of [['filter-collection','collection','Все коллекции'],['filter-material','material','Все материалы']]) {
           const select=document.getElementById(id);select.replaceChildren(new Option(label,'all'));

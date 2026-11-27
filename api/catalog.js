@@ -1,0 +1,2 @@
+const {db,configured}=require('../lib/db.cjs');
+module.exports=async(req,res)=>{if(req.method!=='GET')return res.status(405).json({error:'GET required'});res.setHeader('Cache-Control','no-store');if(!configured())return res.json({publications:[]});try{const r=await(await db()).query('SELECT product_id,content FROM mirazh_publications');return res.json({publications:r.rows});}catch{return res.status(503).json({error:'Редакционные данные временно недоступны',publications:[]});}};

@@ -1,0 +1,37 @@
+const test=require('node:test'),assert=require('node:assert/strict');const {newDb}=require('pg-mem');
+process.env.NODE_ENV='test';process.env.DATABASE_URL='postgres://unit-test';process.env.OWNER_API_TOKEN='unit-owner';
+const memory=newDb();const {Pool}=memory.adapters.createPg();global.__mirazhTestPool=new Pool();
+const origin='https://uzor-doma.vercel.app';
+async function request(handler,body,headers={},method='POST'){
+ let status=200,data,out={};const res={setHeader(k,v){out[k]=v;},status(c){status=c;return this;},json(v){data=v;return this;}};
+ await handler({method,body,headers:{origin,'x-requested-with':'Mirazh',...headers}},res);return {status,data,headers:out};
+}
+const auth=require('../api/auth'),drafts=require('../api/drafts'),key={authorization:'Bearer unit-owner'};let cookie,productId=require('../data/catalog.json')[0].id;
+test('database access, roles and publication lifecycle',async()=>{
+ let r=await request(auth,{action:'create-user',username:'owner',password:'Strong test password 123',role:'owner'},key);assert.equal(r.status,200,JSON.stringify(r.data));
+ r=await request(auth,{action:'login',username:'owner',password:'wrong password'});assert.equal(r.status,401);
+ r=await request(auth,{action:'login',username:'owner',password:'Strong test password 123'});assert.equal(r.status,200,JSON.stringify(r.data));cookie=r.headers['Set-Cookie'].split(';')[0];assert.match(r.headers['Set-Cookie'],/HttpOnly; Secure; SameSite=Strict/);
+ const content={title:'Название',description:'Описание',seoTitle:'SEO название',seoDescription:'SEO описание'};
+ r=await request(drafts,{action:'save',productId,revision:0,content},{cookie});assert.equal(r.status,200,JSON.stringify(r.data));assert.equal(r.data.revision,1);
+ r=await request(drafts,{action:'save',productId,revision:0,content},{cookie});assert.equal(r.status,409);
+ r=await request(drafts,{action:'publish',productId,revision:0,draftRevision:1,confirm:true},{cookie});assert.equal(r.status,200,JSON.stringify(r.data));
+ r=await request(require('../api/catalog'),undefined,{},'GET');assert.equal(r.data.publications[0].content.title,'Название');
+ r=await request(drafts,{action:'undo-publication',productId,revision:1,confirm:true},{cookie});assert.equal(r.status,200,JSON.stringify(r.data));assert.deepEqual(r.data.content,{});
+ r=await request(auth,{action:'create-user',username:'editor',password:'Strong editor password 123',role:'editor'},{cookie});assert.equal(r.status,200);
+ r=await request(auth,{action:'login',username:'editor',password:'Strong editor password 123'});const editorCookie=r.headers['Set-Cookie'].split(';')[0];
+ r=await request(drafts,{action:'publish',productId,revision:2,draftRevision:1,confirm:true},{cookie:editorCookie});assert.equal(r.status,403);
+ r=await request(drafts,{action:'save',productId,revision:1,content:{...content,price:100}},{cookie:editorCookie});assert.equal(r.status,400);
+ r=await request(auth,{action:'users'},{cookie:editorCookie});assert.equal(r.status,403);
+ r=await request(auth,{action:'logout'},{cookie});assert.equal(r.status,200);
+ r=await request(drafts,undefined,{cookie},'GET');assert.equal(r.status,401);
+});
+test('cross-origin mutation is refused',async()=>{const r=await request(auth,{action:'login',username:'owner',password:'Strong test password 123'},{origin:'https://attacker.example'});assert.equal(r.status,403);});
+test('draft schemas never accept commercial fields',()=>{assert.throws(()=>drafts.validate({title:'a',description:'b',seoTitle:'c',seoDescription:'d',retailPrice:1}));});
+test('published SEO is rendered safely and unknown products return 404',async()=>{
+ const content={title:'Ковёр <script>alert(1)</script>',description:'Описание & состав',seoTitle:'Заголовок "Мираж"',seoDescription:'Описание <без HTML>'};
+ let r=await request(drafts,{action:'save',productId,revision:1,content},key);assert.equal(r.status,200);
+ r=await request(drafts,{action:'publish',productId,revision:2,draftRevision:2,confirm:true},key);assert.equal(r.status,200);
+ const product=require('../api/product');let html='';const res={statusCode:200,setHeader(){},end(x){html=x;}};
+ await product({method:'GET',query:{id:productId}},res);assert.equal(res.statusCode,200);assert.match(html,/Заголовок &quot;Мираж&quot;/);assert.ok(!html.includes('<script>alert(1)</script>'));assert.match(html,/\\u003cscript/);
+ await product({method:'GET',query:{id:'missing'}},res);assert.equal(res.statusCode,404);
+});
