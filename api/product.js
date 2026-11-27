@@ -1,14 +1,28 @@
 const catalog=require('../data/catalog.json');const P=require('../assets/pricing.js');const {effectivePricing}=require('./catalog.js');const {db,configured}=require('../lib/db.cjs');
 const escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Supplier photo proxy: fetched server-side (suppliers block hotlinking) and cached by the CDN for 30 days.
+// Supplier photo proxy. kovry-opt.ru serves photos only to logged-in wholesale accounts, so the
+// server logs in with SUPPLIER_LOGIN / SUPPLIER_PASSWORD (Vercel env, never sent to the browser),
+// keeps the session cookie in memory and the CDN caches each photo for 30 days.
 const IMG_HOSTS=new Set(['carpet.msk.ru','kovry-opt.ru']);
+const sessions=new Map();
+async function login(host){
+ if(!process.env.SUPPLIER_LOGIN||!process.env.SUPPLIER_PASSWORD)return '';
+ const body=new URLSearchParams({AUTH_FORM:'Y',TYPE:'AUTH',USER_LOGIN:process.env.SUPPLIER_LOGIN,USER_PASSWORD:process.env.SUPPLIER_PASSWORD});
+ const r=await fetch('https://'+host+'/',{method:'POST',body,redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'User-Agent':'Mozilla/5.0 (compatible; MirazhCatalog/1.0)'}});
+ const cookie=(r.headers.getSetCookie?.()||[]).map(c=>c.split(';')[0]).join('; ');
+ sessions.set(host,cookie);return cookie;
+}
+async function upstream(u,cookie){
+ return fetch(u,{signal:AbortSignal.timeout(15000),headers:{'User-Agent':'Mozilla/5.0 (compatible; MirazhCatalog/1.0)','Accept':'image/*',...(cookie?{Cookie:cookie}:{})}});
+}
 async function image(req,res){
  let u;try{u=new URL(String(req.query.img));}catch{res.statusCode=400;return res.end();}
  if(u.protocol!=='https:'||!IMG_HOSTS.has(u.hostname)||!/^\/upload\/[\w./-]+\.(jpe?g|png|webp)$/i.test(u.pathname)){res.statusCode=400;return res.end();}
  try{
-  const r=await fetch(u,{signal:AbortSignal.timeout(15000),headers:{'User-Agent':'Mozilla/5.0 (compatible; MirazhCatalog/1.0)','Accept':'image/*'}});
+  let r=await upstream(u,sessions.get(u.hostname));
+  if(!(r.headers.get('content-type')||'').startsWith('image/')){const cookie=await login(u.hostname);if(cookie)r=await upstream(u,cookie);}
   const type=r.headers.get('content-type')||'';
-  if(!r.ok||!type.startsWith('image/')){res.setHeader('X-Upstream',r.status+' '+type.slice(0,40));if(type.includes('html')){const t=(await r.text()).replace(/\s+/g,' ');res.setHeader('X-Upstream-Page',encodeURIComponent(((t.match(/<title>([^<]*)/i)||[])[1]||'')+' | '+(/USER_PASSWORD/.test(t)?'login-form':'')+(/captcha|ddos|challenge|js-check|cf-|qrator/i.test(t)?' antibot':'')).slice(0,180));}res.statusCode=r.status===404?404:502;res.setHeader('Cache-Control','public, s-maxage=600');return res.end();}
+  if(!r.ok||!type.startsWith('image/')){res.setHeader('X-Upstream',r.status+' '+type.slice(0,30)+(process.env.SUPPLIER_LOGIN?'':' no-supplier-login'));res.statusCode=r.status===404?404:502;res.setHeader('Cache-Control','public, s-maxage=600');return res.end();}
   const body=Buffer.from(await r.arrayBuffer());
   res.setHeader('Content-Type',type);res.setHeader('Cache-Control','public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400');
   res.statusCode=200;return res.end(body);
