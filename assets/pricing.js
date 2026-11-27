@@ -63,13 +63,29 @@
     const text = ' ' + String(name || '').toUpperCase().replace(/[^A-ZİÇŞĞÖÜ0-9]+/g, ' ') + ' ';
     return COLORS.filter(([, re]) => re.test(text)).map(([c]) => c);
   }
-  const DESIGN_LIST = ['Классический', 'Современный', 'Абстракция', 'Восточный', 'Однотонный', 'Геометрия', 'Цветочный', 'Детский'];
-  const DESIGNS = [['Классический', /классич/i], ['Современный', /современ|модерн/i], ['Абстракция', /абстрак/i], ['Восточный', /восточн/i], ['Однотонный', /однотон/i], ['Геометрия', /геометр/i], ['Цветочный', /цвет(оч|ы)/i], ['Детский', /детск/i]];
-  // One design per collection: the owner's choice in the cabinet, otherwise the first style in the collection description.
+  // Styles as on altyn-kovri.ru. One style per collection: the owner's choice, otherwise from the collection description.
+  const DESIGN_LIST = ['Классический', 'Неоклассика', 'Современный', 'Этника', 'Пушистики'];
+  const DESIGNS = [['Неоклассика', /современная классика|неоклассик/i], ['Классический', /классич/i], ['Современный', /современ|модерн|абстрак/i], ['Этника', /восточн|этник/i], ['Пушистики', /пушист|шегги|shaggy/i]];
   function designs(text, chosen) {
     if (DESIGN_LIST.includes(chosen)) return [chosen];
     const first = String(text || '').split(/[,;/]/)[0];
-    return DESIGNS.filter(([, re]) => re.test(first)).map(([d]) => d).slice(0, 1);
+    const hit = DESIGNS.find(([, re]) => re.test(first));
+    return hit ? [hit[0]] : [];
+  }
+  // Pile as on Altyn: Безворсовый / Короткий / Длинный (from the collection's pile height).
+  function pile(spec) {
+    const t = String((spec && (spec.pile + ' ' + (spec.pileType || ''))) || '');
+    if (/безворс/i.test(t)) return 'Безворсовый';
+    if (/длинноворс|шегги/i.test(t)) return 'Длинный';
+    const mm = (t.match(/\d+/g) || []).map(Number);
+    return mm.length ? (Math.max(...mm) >= 15 ? 'Длинный' : 'Короткий') : null;
+  }
+  // Rooms as on Altyn: from the collection purpose; runners also suit a hallway.
+  const ROOMS = [['Гостиная', /гостин|зал/i], ['Спальня', /спальн/i], ['Детская', /детск/i], ['Прихожая', /прихож|коридор/i], ['Кухня', /кухн/i], ['Кабинет', /кабинет|офис/i]];
+  function rooms(spec, shape) {
+    const out = ROOMS.filter(([, re]) => re.test(String((spec && spec.purpose) || ''))).map(([r]) => r);
+    if (shape === 'дорожка' && !out.includes('Прихожая')) out.push('Прихожая');
+    return out;
   }
   // Applies prices, hides collections absent from the price list and splits one supplier
   // product into separate cards per shape (oval and rectangular are separate cards for buyers).
@@ -91,7 +107,7 @@
         out.push({ ...p, category: { 'Турция': 'turkey', 'Иран': 'iran', 'Китай': 'china' }[p.country] || p.category, id: first ? p.id : `${p.id}-${slug}`, baseId: p.id, shape: shape || p.shape,
           name: groups.size > 1 && shape ? `${p.name} · ${shape}` : p.name,
           sizes, pricePerM2: row.pricePerM2, sale: !!row.sale,
-          specs: specs.get(key(p.collection)) || null, colors: colors(p.name), designs: designs((specs.get(key(p.collection)) || {}).design, row.design),
+          specs: specs.get(key(p.collection)) || null, colors: colors(p.name), designs: designs((specs.get(key(p.collection)) || {}).design, row.design), pile: pile(specs.get(key(p.collection))), rooms: rooms(specs.get(key(p.collection)), shape),
           minPrice: Math.min(...sizes.map(s => s.retailPrice).filter(v => v !== null)) });
         first = false;
       }
@@ -99,5 +115,5 @@
     for (const p of out) if (!Number.isFinite(p.minPrice)) p.minPrice = null;
     return out;
   }
-  return { key, table, area, sizePrice, perMeter, runnerWidth, prepare, colors, designs, DESIGN_LIST };
+  return { key, table, area, sizePrice, perMeter, runnerWidth, prepare, colors, designs, pile, rooms, DESIGN_LIST };
 });

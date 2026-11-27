@@ -21,7 +21,7 @@
       const sale = Object.assign(document.createElement('input'), { type: 'checkbox', checked: !!r.sale }), hide = Object.assign(document.createElement('input'), { type: 'checkbox', checked: !!r.hidden });
       sale.style.width = hide.style.width = 'auto';
       const design = document.createElement('select'); design.style.maxWidth = '150px';
-      design.append(new Option('Дизайн: из описания', ''), ...['Классический', 'Современный', 'Абстракция', 'Восточный', 'Однотонный', 'Геометрия', 'Цветочный', 'Детский'].map(d => new Option(d, d)));
+      design.append(new Option('Стиль: из описания', ''), ...['Классический', 'Неоклассика', 'Современный', 'Этника', 'Пушистики'].map(d => new Option(d, d)));
       design.value = r.design || '';
       flags.append(sale, ' распродажа ', hide, ' скрыть ', design);
       const act = document.createElement('td'), save = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Сохранить' });
