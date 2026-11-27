@@ -1,0 +1,38 @@
+# Daily stock sync with the supplier: sold-out sizes and products disappear from the site.
+# Needs repository secrets SUPPLIER_LOGIN, SUPPLIER_PASSWORD and VERCEL_DEPLOY_HOOK (see docs/STOCK-SYNC.md).
+name: Sync supplier stock
+on:
+  schedule:
+    - cron: '23 3 * * *'   # 06:23 Moscow time
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: sync-stock
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install requests beautifulsoup4 json5
+      - name: Import catalog from supplier
+        env:
+          SUPPLIER_LOGIN: ${{ secrets.SUPPLIER_LOGIN }}
+          SUPPLIER_PASSWORD: ${{ secrets.SUPPLIER_PASSWORD }}
+        run: python scripts/import_suppliers.py < /dev/null
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci && npm test
+      - name: Commit and publish if stock changed
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if git diff --quiet -- data/catalog.json; then echo "No stock changes"; exit 0; fi
+          git config user.name "stock-sync"
+          git config user.email "stock-sync@users.noreply.github.com"
+          git add data/catalog.json data/import-report.json
+          git commit -m "Daily supplier stock sync"
+          git push
+          if [ -n "$HOOK" ]; then curl -fsS -X POST "$HOOK" > /dev/null; fi

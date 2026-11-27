@@ -1,11 +1,14 @@
-import requests,json5,re,json,sys,time,html
+import requests,json5,re,json,sys,time,html,os,datetime
 from pathlib import Path
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin,urlparse
 from concurrent.futures import ThreadPoolExecutor
 sys.stdout.reconfigure(encoding='utf-8')
-login=input('Supplier login: '); password=input('Supplier password: ')
-all_products={p['id']:p for p in json.loads(Path('data/catalog.json').read_text(encoding='utf-8'))} if Path('data/catalog.json').exists() else {};report=[]
+# Credentials come from the environment (GitHub Actions secrets) or are typed in; they are never stored.
+login=os.environ.get('SUPPLIER_LOGIN') or input('Supplier login: '); password=os.environ.get('SUPPLIER_PASSWORD') or input('Supplier password: ')
+previous=json.loads(Path('data/catalog.json').read_text(encoding='utf-8')) if Path('data/catalog.json').exists() else []
+# Full rebuild: products and sizes the supplier no longer has disappear from the site.
+all_products={};report=[]
 def parse(text,key):
  m=re.search(r'\b'+key+r'\s*:\s*',text)
  if not m:return None
@@ -55,6 +58,7 @@ for host in ['https://carpet.msk.ru','https://kovry-opt.ru']:
         d=propdefs.get(k.replace('PROP_',''),{});values[d.get('CODE',k)]=d.get('VALUES',{}).get(str(v),{}).get('NAME',str(v))
        label=values.get('RAZMER') or values.get('SIZE') or variant.get('name') or 'Размер уточняется'
        shape=values.get('FORMA','');shape={'P':'прямоугольный','OV':'овальный','D':'круглый'}.get(shape,shape);qty=variant.get('inStock')
+       if qty is not None and float(qty or 0)<=0:continue  # sold out at the supplier
        sizes.append({'label':str(label)+' м'+(' · '+str(shape) if shape else ''),'retailPrice':None,'stockStatus':('В наличии у поставщика' if float(qty or 0)>0 else 'Наличие уточняется'),'supplierVariantId':str(variant['id'])})
       gallery=[]
       preview=item.get('preview') or {};src=preview.get('SRC')
@@ -70,6 +74,9 @@ for host in ['https://carpet.msk.ru','https://kovry-opt.ru']:
     print(host,'pages',count,'products',len(all_products),flush=True)
   queue=list(dict.fromkeys(queue))
  report.append({'host':host,'pages':len(seen)})
+all_products={k:v for k,v in all_products.items() if v['sizes']}
+if previous and len(all_products)<len(previous)*0.6:
+ raise RuntimeError(f'Import looks incomplete: {len(all_products)} products vs {len(previous)} before; catalog left unchanged')
 Path('data/catalog.json').write_text(json.dumps(list(all_products.values()),ensure_ascii=False),encoding='utf-8')
-Path('data/import-report.json').write_text(json.dumps({'sources':report,'products':len(all_products),'pricesIncluded':False,'importDate':'2026-11-27'},ensure_ascii=False,indent=2),encoding='utf-8')
+Path('data/import-report.json').write_text(json.dumps({'sources':report,'products':len(all_products),'pricesIncluded':False,'importDate':datetime.date.today().isoformat()},ensure_ascii=False,indent=2),encoding='utf-8')
 print('COMPLETE',len(all_products))
