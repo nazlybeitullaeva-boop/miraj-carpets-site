@@ -316,6 +316,7 @@ select option:disabled { color: #71675e !important; }
 <button class="cat-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-obsidian-900 text-gold-200 transition" data-cat="all" type="button">Все</button>
 <button class="cat-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white border border-ivory-300 text-ink-700 hover:border-obsidian-900 transition" data-cat="turkey" type="button">Турция</button>
 <button class="cat-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white border border-ivory-300 text-ink-700 hover:border-obsidian-900 transition" data-cat="iran" type="button">Иран</button>
+<button class="cat-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white border border-ivory-300 text-ink-700 hover:border-obsidian-900 transition" data-cat="china" type="button">Китай</button>
 </div>
 </div>
 <!-- Sleek Obsidian-Gold Luxury Filter Bar -->
@@ -397,7 +398,7 @@ select option:disabled { color: #71675e !important; }
 </div>
 <a class="block text-center py-4 underline" href="/catalog/">Все товары каталога</a></footer>
 <!-- ==================== PRODUCT DETAIL MODAL (SWIPE + ZOOM GALLERY) ==================== -->
-<div class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto p-0 sm:p-5" id="product-modal">
+<div class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto p-0 sm:p-5" id="product-modal" style="-webkit-overflow-scrolling:touch;overscroll-behavior:contain">
 <div class="max-w-5xl mx-auto bg-ivory-50 sm:rounded-2xl border border-gold-400/40 shadow-2xl overflow-hidden min-h-screen sm:min-h-0 sm:my-4">
 <div class="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-ivory-200 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
 <div class="text-xs text-ink-500 truncate" id="pm-breadcrumb">Каталог</div>
@@ -834,7 +835,7 @@ select option:disabled { color: #71675e !important; }
             <div class="rug-card-arch-media relative aspect-[4/3] bg-ivory-100">
               <img src="${p.photos[0].src}" alt="${escapeHtml(p.name)}" loading="lazy" class="w-full h-full object-contain hover:scale-[1.03] transition duration-500">
               <span class="absolute top-3 left-3 px-3 py-1 rounded-full ${p.category === 'iran' ? 'bg-[#124E54]/90 border border-gold-400/50 text-gold-100' : 'bg-[#4E1019]/90 border border-gold-400/50 text-gold-100'} text-[11px] font-medium backdrop-blur-sm">${escapeHtml(p.country)} · ${escapeHtml(p.collection)}</span>
-              <span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-full bg-black/65 text-gold-100 text-[10px]">${p.photos[0].src.startsWith('/assets/') ? 'Фото ожидается' : p.photos.length + ' фото поставщика'}</span>
+              <span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-full bg-black/65 text-gold-100 text-[10px]">${p.photos[0].src.startsWith('/assets/') ? 'Фото ожидается' : p.photos.length + ' фото'}</span>
               <button type="button" data-fav="${p.id}" aria-label="Избранное" class="fav-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow ${isFav ? 'text-oxblood-700' : 'text-ink-500'}">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
               </button>
@@ -954,7 +955,7 @@ select option:disabled { color: #71675e !important; }
         ['Особенности', x.note]
       ].filter(([, v]) => v).map(([k, v]) => [k, escapeHtml(v)]);
 
-      const tabHtml = state.activeTab === 'specs' ? `
+      const tabHtml = true ? `
         <div class="bg-white rounded-2xl border border-ivory-200 p-5 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5 text-xs sm:text-sm">
           ${specs.map(([k, v]) => `<div class="flex justify-between gap-3 border-b border-ivory-100 pb-2"><span class="text-ink-500">${k}</span><span class="font-medium text-ink-900 text-right">${v}</span></div>`).join('')}
         </div>
@@ -978,21 +979,20 @@ select option:disabled { color: #71675e !important; }
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-7">
           <!-- 5-Angle Gallery (Interior + Sides + Pile + Underside Backing) with Swipe & Zoom -->
           <div class="lg:col-span-6 space-y-3">
-            <div id="pm-swipe-area" class="relative aspect-[4/3] rounded-2xl overflow-hidden bg-ivory-100 border border-gold-400/50 cursor-zoom-in">
+            <div id="pm-swipe-area" style="touch-action:pan-y" class="relative aspect-[4/3] rounded-2xl overflow-hidden bg-ivory-100 border border-gold-400/50 cursor-zoom-in">
               <img src="${curPh.src}" alt="${escapeHtml(p.name)} — ${curPh.label}" class="w-full h-full object-cover transition duration-300 ${curPh.cls}">
-              <button type="button" id="pm-prev-ph" aria-label="Предыдущий ракурс" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-obsidian-900/75 text-gold-200 flex items-center justify-center hover:bg-obsidian-900">‹</button>
-              <button type="button" id="pm-next-ph" aria-label="Следующий ракурс" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-obsidian-900/75 text-gold-200 flex items-center justify-center hover:bg-obsidian-900">›</button>
+              ${gallery.length > 1 ? `<button type="button" id="pm-prev-ph" aria-label="Предыдущий ракурс" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-obsidian-900/75 text-gold-200 flex items-center justify-center hover:bg-obsidian-900">‹</button>
+              <button type="button" id="pm-next-ph" aria-label="Следующий ракурс" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-obsidian-900/75 text-gold-200 flex items-center justify-center hover:bg-obsidian-900">›</button>` : ''}
               <button type="button" id="pm-open-lb" class="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-obsidian-900/85 text-gold-200 text-xs font-medium">
                 Увеличить
               </button>
-              <span class="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-obsidian-900/80 text-gold-100 text-[11px]">${state.activePhotoIdx + 1}/5 · ${curPh.label}</span>
+              <span class="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-obsidian-900/80 text-gold-100 text-[11px]">${state.activePhotoIdx + 1} / ${gallery.length}</span>
             </div>
-            <div class="grid grid-cols-5 gap-1.5">
+            <div class="grid grid-cols-5 gap-1.5 ${gallery.length > 1 ? '' : 'hidden'}">
               ${gallery.map((ph, idx) => `
                 <button type="button" data-ph-idx="${idx}" class="pm-thumb relative aspect-[4/3] rounded-xl overflow-hidden border-2 transition ${state.activePhotoIdx === idx ? 'border-obsidian-900 shadow' : 'border-ivory-200 opacity-75 hover:opacity-100'}">
                   <img src="${ph.src}" alt="${ph.label}" class="w-full h-full object-cover ${ph.cls}">
-                  <span class="absolute bottom-0 inset-x-0 bg-black/65 text-white text-[8px] sm:text-[9px] py-0.5 px-0.5 text-center truncate">${ph.label}</span>
-                </button>`).join('')}
+                                  </button>`).join('')}
             </div>
           </div>
 
@@ -1003,7 +1003,7 @@ select option:disabled { color: #71675e !important; }
 
             <div class="bg-white rounded-2xl border border-ivory-200 p-4 mb-4">
               <div class="text-lg sm:text-xl font-semibold text-ink-900">${fmtPrice(sz.retailPrice)}</div>
-              <div class="text-xs text-ink-500 mt-1">Наличие: ${escapeHtml(sz.stockStatus)}</div>
+              <div class="text-xs text-ink-500 mt-1">${escapeHtml(sz.stockStatus)}${p.pricePerM2 ? ' · ' + fmtPrice(p.pricePerM2) + ' за м²' : ''}</div>
             </div>
 
             <div class="mb-4">
@@ -1017,47 +1017,43 @@ select option:disabled { color: #71675e !important; }
 
             <div class="mb-5 p-3.5 rounded-xl bg-oxblood-50 border border-oxblood-700/25 text-xs text-ink-700 space-y-1">
               ${p.editorialDescription ? `<p class="mb-3 text-ink-700">${escapeHtml(p.editorialDescription)}</p>` : ''}<div class="font-semibold text-oxblood-700">Условия покупки</div>
-              <div>Примерка на дому не предоставляется. Доставка по Москве и России: курьер по Москве, СДЭК и Почта России. Способ и стоимость подтверждаются после согласования заказа. Условия возврата — <button type="button" id="pm-open-terms" class="underline font-medium text-oxblood-700">подробнее до оформления</button>.</div>
+              <div>Примерки нет. Наличие, доставку по Москве и России и оплату уточняет консультант. Условия возврата — <button type="button" id="pm-open-terms" class="underline font-medium text-oxblood-700">подробнее до оформления</button>.</div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-auto">
-              <button type="button" id="pm-add-cart" class="py-3.5 rounded-xl bg-obsidian-900 hover:bg-oxblood-700 text-gold-200 font-semibold text-sm transition">В корзину</button>
-              <button type="button" id="pm-copy-inquiry" class="py-3 rounded-xl border border-ivory-300 text-sm">Скопировать вопрос о ковре</button><a id="pm-share-telegram" target="_blank" rel="noopener noreferrer" class="py-3 rounded-xl bg-obsidian-900 text-gold-200 text-sm text-center font-semibold">Написать менеджеру</a><button type="button" id="pm-buy-now" class="py-3.5 rounded-xl gold-cta text-obsidian-900 font-semibold text-sm transition">Оформить заказ</button>
+              <a id="pm-share-telegram" target="_blank" rel="noopener noreferrer" style="background:#5b1a24;color:#fff;display:block" class="py-3.5 rounded-xl text-sm text-center font-semibold">Уточнить у консультанта</a><button type="button" id="pm-add-cart" class="py-3.5 rounded-xl border border-obsidian-900 text-obsidian-900 bg-white font-semibold text-sm transition">В корзину</button>
+              <button type="button" id="pm-buy-now" class="py-3.5 rounded-xl gold-cta text-obsidian-900 font-semibold text-sm transition">Оформить заказ</button>
             </div>
           </div>
         </div>
 
-        <div class="border-b border-ivory-200 flex gap-6 mb-5">
-          <button type="button" data-tab="specs" class="pm-tab pb-2.5 text-sm font-medium border-b-2 ${state.activeTab === 'specs' ? 'border-obsidian-900 text-ink-900' : 'border-transparent text-ink-500'}">Характеристики</button>
-          <button type="button" data-tab="reviews" class="pm-tab pb-2.5 text-sm font-medium border-b-2 ${state.activeTab === 'reviews' ? 'border-obsidian-900 text-ink-900' : 'border-transparent text-ink-500'}">Отзывы (${p.reviews.length})</button>
-        </div>
+        <h3 class="font-display text-2xl text-ink-900 mb-3">Характеристики</h3>
         ${tabHtml}
       `;
 
       // Swipe support on gallery
       let sx = 0;
       const area = document.getElementById('pm-swipe-area');
-      area.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+      let sy = 0;
+      area.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
       area.addEventListener('touchend', e => {
-        const dx = e.changedTouches[0].clientX - sx;
-        if (Math.abs(dx) > 40) {
+        const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+        if (gallery.length > 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
           state.activePhotoIdx = (state.activePhotoIdx + (dx < 0 ? 1 : -1) + gallery.length) % gallery.length;
           renderProductModal();
         }
       });
-      document.getElementById('pm-prev-ph').addEventListener('click', e => { e.stopPropagation(); state.activePhotoIdx = (state.activePhotoIdx - 1 + gallery.length) % gallery.length; renderProductModal(); });
-      document.getElementById('pm-next-ph').addEventListener('click', e => { e.stopPropagation(); state.activePhotoIdx = (state.activePhotoIdx + 1) % gallery.length; renderProductModal(); });
+      document.getElementById('pm-prev-ph')?.addEventListener('click', e => { e.stopPropagation(); state.activePhotoIdx = (state.activePhotoIdx - 1 + gallery.length) % gallery.length; renderProductModal(); });
+      document.getElementById('pm-next-ph')?.addEventListener('click', e => { e.stopPropagation(); state.activePhotoIdx = (state.activePhotoIdx + 1) % gallery.length; renderProductModal(); });
       area.addEventListener('click', () => openLightbox(gallery, state.activePhotoIdx));
       document.getElementById('pm-open-lb').addEventListener('click', e => { e.stopPropagation(); openLightbox(gallery, state.activePhotoIdx); });
       document.querySelectorAll('.pm-thumb').forEach(b => b.addEventListener('click', () => { state.activePhotoIdx = Number(b.dataset.phIdx); renderProductModal(); }));
       document.querySelectorAll('.pm-sz-btn').forEach(b => b.addEventListener('click', () => { state.activeSizeIdx = Number(b.dataset.sz); renderProductModal(); }));
-      document.querySelectorAll('.pm-tab').forEach(b => b.addEventListener('click', () => { state.activeTab = b.dataset.tab; renderProductModal(); }));
-      document.getElementById('pm-open-terms').addEventListener('click', () => {
+            document.getElementById('pm-open-terms').addEventListener('click', () => {
         closeProductModal();
         document.getElementById('page-terms-modal').classList.remove('hidden');
       });
-      document.getElementById('pm-copy-inquiry').onclick=()=>copyInquiry(productInquiry(p,state.activeSizeIdx));
-      document.getElementById('pm-share-telegram').href=telegramShare(productInquiry(p,state.activeSizeIdx));
+            const tg=document.getElementById('pm-share-telegram'),inq=productInquiry(p,state.activeSizeIdx);tg.href=telegramShare(inq);tg.onclick=()=>{navigator.clipboard?.writeText(inq).catch(()=>{});if(!CONTACTS.telegram)showToast('Текст вопроса скопирован — вставьте его в чат консультанта');};
       document.getElementById('pm-add-cart').addEventListener('click', () => addToCart(p.id, state.activeSizeIdx));
       document.getElementById('pm-buy-now').addEventListener('click', () => {
         addToCart(p.id, state.activeSizeIdx, false);

@@ -65,12 +65,12 @@
       for (const s of p.sizes) {
         const shape = shapeOf(s.label);
         if (!groups.has(shape)) groups.set(shape, []);
-        groups.get(shape).push({ ...s, retailPrice: sizePrice(s.label, row.pricePerM2) });
+        groups.get(shape).push({ ...s, stockStatus: String(s.stockStatus || '').replace(/ у поставщика/i, ''), retailPrice: sizePrice(s.label, row.pricePerM2) });
       }
       let first = true;
       for (const [shape, sizes] of groups) {
         const slug = SHAPE_SLUG[shape] || encodeURIComponent(shape || 'other');
-        out.push({ ...p, id: first ? p.id : `${p.id}-${slug}`, baseId: p.id, shape: shape || p.shape,
+        out.push({ ...p, category: { 'Турция': 'turkey', 'Иран': 'iran', 'Китай': 'china' }[p.country] || p.category, id: first ? p.id : `${p.id}-${slug}`, baseId: p.id, shape: shape || p.shape,
           name: groups.size > 1 && shape ? `${p.name} · ${shape}` : p.name,
           sizes, pricePerM2: row.pricePerM2, sale: !!row.sale,
           specs: specs.get(key(p.collection)) || null, colors: colors(p.name), designs: designs((specs.get(key(p.collection)) || {}).design),
