@@ -743,7 +743,7 @@ select option:disabled { color: #71675e !important; }
     const escapeHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
     function productInquiry(p, sizeIdx=0, qty=1) {
-      return `Здравствуйте! Интересует ${p.name}\nАртикул: ${p.sku}\nРазмер: ${p.sizes[sizeIdx].label}\nЦена: ${fmtPrice(p.sizes[sizeIdx].retailPrice)}\nКоличество: ${qty}\n${location.origin}/?product=${encodeURIComponent(p.id)}#catalog\nПодтвердите, пожалуйста, стоимость, наличие и доставку.`;
+      const v=p.sizes[sizeIdx];return `Здравствуйте! Интересует ${p.name}\nАртикул: ${p.sku}\nРазмер: ${v.perMeter?'дорожка, ширина '+String(v.label).split('x')[0]+' м':v.label}\nЦена: ${fmtPrice(v.retailPrice)}${v.perMeter?' за пог. м':''}\n${v.perMeter?'Длина: '+qty+' м':'Количество: '+qty}\n${location.origin}/?product=${encodeURIComponent(p.id)}#catalog\nПодтвердите, пожалуйста, стоимость, наличие и доставку.`;
     }
     async function copyInquiry(text) {
       try { await navigator.clipboard.writeText(text); showToast('Сообщение скопировано — отправьте его менеджеру'); }
@@ -781,13 +781,23 @@ select option:disabled { color: #71675e !important; }
     }
 
     // ==================== CATALOG RENDER ====================
+    // Rolled runners are shown by width ("Дорожка 0,8 м") and priced per running metre.
+    const runnerLabel = v => 'Дорожка ' + String(v.label).split('x')[0].trim() + ' м';
+    const sizeName = v => v.perMeter ? 'Ширина ' + String(v.label).split('x')[0].trim() + ' м' : String(v.label).split(' · ')[0];
+    const unit = v => v && v.perMeter ? ' за пог. м' : '';
     function variantFacets(variant) {
       const parts=variant.label.split(' · ');
-      return {size:parts[0].trim(),shape:(parts[1]||'').trim()};
+      return {size:variant.perMeter?runnerLabel(variant):parts[0].trim(),shape:(parts[1]||'').trim()};
     }
-    function matchesVariant(p) {
+    // Indexes of the sizes that satisfy the size / shape / price filters (the card shows their prices).
+    function matchingSizes(p) {
       const [lo,hi]=state.price==='all'?[0,Infinity]:state.price.split('-').map(Number);
-      return p.sizes.some(v=>{const f=variantFacets(v);return (state.size==='all'||f.size===state.size)&&(state.shape==='all'||f.shape===state.shape)&&(state.price==='all'||(v.retailPrice!==null&&v.retailPrice>=lo&&v.retailPrice<hi));});
+      return p.sizes.map((v,i)=>[v,i]).filter(([v])=>{const f=variantFacets(v);return (state.size==='all'||f.size===state.size)&&(state.shape==='all'||f.shape===state.shape)&&(state.price==='all'||(v.retailPrice!==null&&v.retailPrice>=lo&&v.retailPrice<hi));}).map(([,i])=>i);
+    }
+    function matchesVariant(p) { return matchingSizes(p).length > 0; }
+    function shownPrice(p) {
+      const idx=matchingSizes(p),prices=(idx.length?idx:p.sizes.map((_,i)=>i)).map(i=>p.sizes[i].retailPrice).filter(v=>v!==null);
+      return {min:prices.length?Math.min(...prices):null,many:prices.length>1,first:idx.length?idx[0]:0};
     }
     const FILTER_LABELS = { category: null, collection: 'Коллекция', material: 'Материал', shape: 'Форма', size: 'Размер', country: 'Страна', color: 'Цвет', design: 'Дизайн', price: 'Цена' };
     function renderActiveFilters() {
@@ -825,8 +835,8 @@ select option:disabled { color: #71675e !important; }
 
       const noPhoto=p=>p.photos[0].src.startsWith('/assets/')?1:0;list.sort((a,b)=>noPhoto(a)-noPhoto(b));
       if(state.sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'ru',{numeric:true}));
-      if(state.sort==='price-asc')list.sort((a,b)=>(a.minPrice??Infinity)-(b.minPrice??Infinity));
-      if(state.sort==='price-desc')list.sort((a,b)=>(b.minPrice??-1)-(a.minPrice??-1));
+      if(state.sort==='price-asc')list.sort((a,b)=>(shownPrice(a).min??Infinity)-(shownPrice(b).min??Infinity));
+      if(state.sort==='price-desc')list.sort((a,b)=>(shownPrice(b).min??-1)-(shownPrice(a).min??-1));
       document.getElementById('catalog-count').textContent = `Позиций: ${list.length}`;
       const grid = document.getElementById('catalog-grid');
       if (!list.length) {
@@ -856,11 +866,11 @@ select option:disabled { color: #71675e !important; }
               <div class="text-[11px] text-ink-500 mb-1">Арт. ${escapeHtml(p.sku)} · ${escapeHtml(p.material)}</div>
               <h3 class="font-display text-xl text-ink-900 leading-snug mb-2 hover:text-oxblood-700">${escapeHtml(p.name)}</h3>
               <div class="flex flex-wrap gap-1.5 mb-4">
-                ${p.sizes.slice(0,4).map(s => `<span class="text-[11px] px-2 py-0.5 rounded-md bg-ivory-100 text-ink-700">${escapeHtml(s.label)}</span>`).join('')}${p.sizes.length>4?`<span class="text-[11px] px-2 py-0.5 text-ink-500">Ещё ${p.sizes.length-4} размеров</span>`:''}
+                ${p.sizes.slice(0,4).map(s => `<span class="text-[11px] px-2 py-0.5 rounded-md bg-ivory-100 text-ink-700">${escapeHtml(s.perMeter?sizeName(s):String(s.label).split(' · ')[0])}</span>`).join('')}${p.sizes.length>4?`<span class="text-[11px] px-2 py-0.5 text-ink-500">Ещё ${p.sizes.length-4} размеров</span>`:''}
               </div>
               <div class="mt-auto pt-3.5 border-t border-ivory-200 space-y-3">
                 <div>
-                  <div class="text-sm font-semibold text-ink-900">${p.minPrice===null?fmtPrice(null):(p.sizes.length>1?'от ':'')+fmtPrice(p.minPrice)}${p.sale?' <span class="ml-1 px-2 py-0.5 rounded-full bg-oxblood-700 text-white text-[10px] align-middle">Распродажа</span>':''}</div>
+                  <div class="text-sm font-semibold text-ink-900">${(()=>{const sp=shownPrice(p);return sp.min===null?fmtPrice(null):(sp.many?'от ':'')+fmtPrice(sp.min)+unit(p.sizes[0]);})()}${p.sale?' <span class="ml-1 px-2 py-0.5 rounded-full bg-oxblood-700 text-white text-[10px] align-middle">Распродажа</span>':''}</div>
                   <div class="text-[11px] text-ink-500 mt-0.5">${p.pricePerM2?fmtPrice(p.pricePerM2)+' за м² · ':''}${escapeHtml(s0.stockStatus)}</div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
@@ -872,8 +882,9 @@ select option:disabled { color: #71675e !important; }
           </article>`;
       }).join('');
 
-      document.querySelectorAll('.open-card').forEach(card => card.addEventListener('click', () => openProductModal(card.dataset.id)));
-      document.querySelectorAll('.open-prod').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); openProductModal(el.dataset.id); }));
+      const firstMatch=id=>{const p=PRODUCTS.find(x=>x.id===id);return p?shownPrice(p).first:0;};
+      document.querySelectorAll('.open-card').forEach(card => card.addEventListener('click', () => openProductModal(card.dataset.id, firstMatch(card.dataset.id))));
+      document.querySelectorAll('.open-prod').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); openProductModal(el.dataset.id, firstMatch(el.dataset.id)); }));
       document.querySelectorAll('.fav-btn').forEach(b => b.addEventListener('click', e => {
         e.stopPropagation();
         const id = b.dataset.fav;
@@ -950,7 +961,7 @@ select option:disabled { color: #71675e !important; }
         ['Модель', x.model],
         ['Артикул', p.sku],
         ['Размер', sz.label],
-        ['Цена', fmtPrice(sz.retailPrice)],
+        ['Цена', fmtPrice(sz.retailPrice)+unit(sz)],
         ['Цена за м²', p.pricePerM2 ? fmtPrice(p.pricePerM2) : null],
         ['Высота ворса', x.pile || (known(p.pileHeight) ? p.pileHeight : null)],
         ['Плотность', x.density || (known(p.density) ? p.density : null)],
@@ -1014,7 +1025,7 @@ select option:disabled { color: #71675e !important; }
             <h2 class="font-display text-3xl text-ink-900 mb-3">${escapeHtml(p.name)}</h2>
 
             <div class="bg-white rounded-2xl border border-ivory-200 p-4 mb-4">
-              <div class="text-lg sm:text-xl font-semibold text-ink-900">${fmtPrice(sz.retailPrice)}</div>
+              <div class="text-lg sm:text-xl font-semibold text-ink-900">${fmtPrice(sz.retailPrice)}${sz.perMeter?'<span class="text-sm font-normal text-ink-500"> за пог. м · рулон режется на нужную длину</span>':''}</div>
               <div class="text-xs text-ink-500 mt-1">${escapeHtml(sz.stockStatus)}${p.pricePerM2 ? ' · ' + fmtPrice(p.pricePerM2) + ' за м²' : ''}</div>
             </div>
 
@@ -1022,7 +1033,7 @@ select option:disabled { color: #71675e !important; }
               <div class="text-xs font-medium text-ink-700 mb-2">Доступные размеры:</div>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 ${p.sizes.map((s, idx) => `
-                  <button type="button" data-sz="${idx}" class="pm-sz-btn px-3 py-2 rounded-xl text-left border transition ${state.activeSizeIdx === idx ? 'bg-obsidian-900 text-gold-200 border-obsidian-900' : 'bg-white text-ink-700 border-ivory-300'}"><span class="block text-xs font-semibold">${escapeHtml(String(s.label).split(' · ')[0])}</span><span class="block text-[11px] opacity-75">${s.retailPrice ? fmtPrice(s.retailPrice) : 'цена по запросу'}</span></button>
+                  <button type="button" data-sz="${idx}" class="pm-sz-btn px-3 py-2 rounded-xl text-left border transition ${state.activeSizeIdx === idx ? 'bg-obsidian-900 text-gold-200 border-obsidian-900' : 'bg-white text-ink-700 border-ivory-300'}"><span class="block text-xs font-semibold">${escapeHtml(sizeName(s))}</span><span class="block text-[11px] opacity-75">${s.retailPrice ? fmtPrice(s.retailPrice) + unit(s) : 'цена по запросу'}</span></button>
                 `).join('')}
               </div>
             </div>
@@ -1147,8 +1158,8 @@ select option:disabled { color: #71675e !important; }
             <img src="${imgSrc(p.photos[0].src,640)}" data-orig="${p.photos[0].src}" alt="${escapeHtml(p.name)}" class="w-16 h-14 rounded-lg object-cover shrink-0">
             <div class="flex-1 min-w-0 text-xs">
               <div class="font-semibold text-ink-900 truncate">${escapeHtml(p.name)}</div>
-              <div class="text-ink-500">Арт. ${escapeHtml(p.sku)} · ${escapeHtml(s.label)}</div>
-              <div class="text-ink-700 mt-1">${fmtPrice(s.retailPrice)}</div>
+              <div class="text-ink-500">Арт. ${escapeHtml(p.sku)} · ${escapeHtml(s.perMeter?sizeName(s)+' · дорожка, длина '+item.qty+' м':s.label)}</div>
+              <div class="text-ink-700 mt-1">${fmtPrice(s.retailPrice)}${unit(s)}</div>
               <div class="flex items-center justify-between mt-2">
                 <div class="inline-flex items-center border border-ivory-300 rounded-lg">
                   <button type="button" data-dec="${idx}" class="c-dec px-2 py-0.5">−</button>
@@ -1242,7 +1253,7 @@ select option:disabled { color: #71675e !important; }
             </button>
             <div class="flex-1 min-w-0 text-xs space-y-0.5">
               <div class="font-semibold text-ink-900 truncate">${escapeHtml(p.name)}</div>
-              <div class="text-ink-500">Арт. ${escapeHtml(p.sku)} · ${escapeHtml(s.label)} · ${item.qty} шт.</div>
+              <div class="text-ink-500">Арт. ${escapeHtml(p.sku)} · ${escapeHtml(s.perMeter?sizeName(s)+' · дорожка':s.label)} · ${item.qty} ${s.perMeter?'м':'шт.'}</div>
               <div class="flex items-center justify-between gap-2">
                 <span class="font-medium text-ink-900">${fmtPrice(s.retailPrice)}</span>
                 <button type="button" data-co-gal="${p.id}" class="co-open-gal text-[11px] text-oxblood-700 underline">Все ракурсы</button>
@@ -1316,7 +1327,7 @@ select option:disabled { color: #71675e !important; }
       for(const [field,label] of [['shape','Все формы'],['size','Все размеры'],['country','Все страны']]) {
         const select=document.getElementById('filter-'+field);
         const values=field==='country'?PRODUCTS.map(p=>p.country):PRODUCTS.flatMap(p=>p.sizes.map(v=>variantFacets(v)[field]));
-        [...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru',{numeric:true})).forEach(v=>select.add(new Option(v,v)));
+        [...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru',{numeric:true})).forEach(v=>select.add(new Option(field==='shape'?v[0].toUpperCase()+v.slice(1):v,v)));
         select.addEventListener('change',()=>{state[field]=select.value;renderCatalog();});
       }
       document.getElementById('filter-sort').onchange=e=>{state.sort=e.target.value;renderCatalog();};

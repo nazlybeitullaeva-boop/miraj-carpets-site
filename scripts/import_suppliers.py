@@ -57,7 +57,8 @@ for host in ['https://carpet.msk.ru','https://kovry-opt.ru']:
        for k,v in variant.get('tree',{}).items():
         d=propdefs.get(k.replace('PROP_',''),{});values[d.get('CODE',k)]=d.get('VALUES',{}).get(str(v),{}).get('NAME',str(v))
        label=values.get('RAZMER') or values.get('SIZE') or variant.get('name') or 'Размер уточняется'
-       shape=values.get('FORMA','');shape={'P':'прямоугольный','OV':'овальный','D':'круглый'}.get(shape,shape);qty=variant.get('inStock')
+       shape=values.get('FORMA','');shape={'P':'прямоугольный','OV':'овальный','D':'дорожка','K':'круглый','KR':'круглый','KV':'квадратный'}.get(shape,shape);dm=re.search(r'(\d+(?:,\d+)?)x(\d+(?:,\d+)?)',str(values.get('RAZMER') or ''))
+       if dm and dm[1]==dm[2] and shape in ('овальный','прямоугольный'):shape='круглый' if shape=='овальный' else 'квадратный'  # equal sides: round / square;qty=variant.get('inStock')
        if qty is not None and float(qty or 0)<=0:continue  # sold out at the supplier
        sizes.append({'label':str(label)+' м'+(' · '+str(shape) if shape else ''),'retailPrice':None,'stockStatus':('В наличии у поставщика' if float(qty or 0)>0 else 'Наличие уточняется'),'supplierVariantId':str(variant['id'])})
       gallery=[]

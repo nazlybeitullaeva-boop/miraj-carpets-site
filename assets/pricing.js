@@ -25,9 +25,21 @@
     const a = Math.round(Number(m[1]) * Number(m[2]) * 10000) / 10000;
     return a > 0 && a < 200 ? a : null;
   }
+  function dims(label) {
+    const m = String(label || '').replace(/,/g, '.').match(/(\d+(?:\.\d+)?)\s*[xх×*]\s*(\d+(?:\.\d+)?)/i);
+    return m ? [Number(m[1]), Number(m[2])].sort((x, y) => x - y) : null;
+  }
+  // Rolled runner ("0,8x25 м · дорожка"): sold cut to length, priced per running metre = width × price per m².
+  function perMeter(label) {
+    const d = dims(label);
+    return /дорожка/i.test(String(label)) && !!d && d[1] >= 10;
+  }
+  const runnerWidth = label => (dims(label) || [null])[0];
   function sizePrice(label, pricePerM2) {
+    if (!(pricePerM2 > 0)) return null;
+    if (perMeter(label)) return Math.round(runnerWidth(label) * pricePerM2);
     const a = area(label);
-    return a === null || !(pricePerM2 > 0) ? null : Math.round(a * pricePerM2);
+    return a === null ? null : Math.round(a * pricePerM2);
   }
   const SHAPE_SLUG = { 'прямоугольный': 'rect', 'овальный': 'oval', 'круглый': 'round', 'квадратный': 'square', 'дорожка': 'runner' };
   const shapeOf = label => (String(label).split(' · ')[1] || '').trim();
@@ -51,8 +63,14 @@
     const text = ' ' + String(name || '').toUpperCase().replace(/[^A-ZİÇŞĞÖÜ0-9]+/g, ' ') + ' ';
     return COLORS.filter(([, re]) => re.test(text)).map(([c]) => c);
   }
-  const DESIGNS = [['Классический', /классич/i], ['Современный', /современ|модерн/i], ['Абстракция', /абстрак/i], ['Восточный', /восточн/i]];
-  const designs = text => DESIGNS.filter(([, re]) => re.test(text || '')).map(([d]) => d);
+  const DESIGN_LIST = ['Классический', 'Современный', 'Абстракция', 'Восточный', 'Однотонный', 'Геометрия', 'Цветочный', 'Детский'];
+  const DESIGNS = [['Классический', /классич/i], ['Современный', /современ|модерн/i], ['Абстракция', /абстрак/i], ['Восточный', /восточн/i], ['Однотонный', /однотон/i], ['Геометрия', /геометр/i], ['Цветочный', /цвет(оч|ы)/i], ['Детский', /детск/i]];
+  // One design per collection: the owner's choice in the cabinet, otherwise the first style in the collection description.
+  function designs(text, chosen) {
+    if (DESIGN_LIST.includes(chosen)) return [chosen];
+    const first = String(text || '').split(/[,;/]/)[0];
+    return DESIGNS.filter(([, re]) => re.test(first)).map(([d]) => d).slice(0, 1);
+  }
   // Applies prices, hides collections absent from the price list and splits one supplier
   // product into separate cards per shape (oval and rectangular are separate cards for buyers).
   function prepare(products, pricing, specsSource) {
@@ -65,7 +83,7 @@
       for (const s of p.sizes) {
         const shape = shapeOf(s.label);
         if (!groups.has(shape)) groups.set(shape, []);
-        groups.get(shape).push({ ...s, stockStatus: String(s.stockStatus || '').replace(/ у поставщика/i, ''), retailPrice: sizePrice(s.label, row.pricePerM2) });
+        groups.get(shape).push({ ...s, stockStatus: String(s.stockStatus || '').replace(/ у поставщика/i, ''), retailPrice: sizePrice(s.label, row.pricePerM2), perMeter: perMeter(s.label) });
       }
       let first = true;
       for (const [shape, sizes] of groups) {
@@ -73,7 +91,7 @@
         out.push({ ...p, category: { 'Турция': 'turkey', 'Иран': 'iran', 'Китай': 'china' }[p.country] || p.category, id: first ? p.id : `${p.id}-${slug}`, baseId: p.id, shape: shape || p.shape,
           name: groups.size > 1 && shape ? `${p.name} · ${shape}` : p.name,
           sizes, pricePerM2: row.pricePerM2, sale: !!row.sale,
-          specs: specs.get(key(p.collection)) || null, colors: colors(p.name), designs: designs((specs.get(key(p.collection)) || {}).design),
+          specs: specs.get(key(p.collection)) || null, colors: colors(p.name), designs: designs((specs.get(key(p.collection)) || {}).design, row.design),
           minPrice: Math.min(...sizes.map(s => s.retailPrice).filter(v => v !== null)) });
         first = false;
       }
@@ -81,5 +99,5 @@
     for (const p of out) if (!Number.isFinite(p.minPrice)) p.minPrice = null;
     return out;
   }
-  return { key, table, area, sizePrice, prepare, colors, designs };
+  return { key, table, area, sizePrice, perMeter, runnerWidth, prepare, colors, designs, DESIGN_LIST };
 });

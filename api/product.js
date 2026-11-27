@@ -35,7 +35,7 @@ module.exports=async(req,res)=>{
  if(!p){res.statusCode=404;return res.end('<!doctype html><html lang="ru"><title>Ковёр не найден — Мираж</title><h1>Ковёр не найден</h1><a href="/">Открыть каталог</a></html>');}
  let edit={};if(configured()){try{edit=(await(await db()).query('SELECT content FROM mirazh_publications WHERE product_id=$1',[p.id])).rows[0]?.content||{};}catch{res.statusCode=503;return res.end('Карточка временно недоступна. Повторите позже.');}}
  let row=null;try{row=P.table(await effectivePricing(configured()?await db():null)).get(P.key(p.collection))||null;}catch{}
- const priced=p.sizes.map(x=>({label:x.label,price:row?P.sizePrice(x.label,row.pricePerM2):null})),prices=priced.map(x=>x.price).filter(Boolean),rub=n=>Number(n).toLocaleString('ru-RU')+' ₽';
+ const priced=p.sizes.map(x=>({label:P.perMeter(x.label)?'Дорожка шириной '+String(x.label).split('x')[0]+' м, цена за пог. м':x.label,price:row?P.sizePrice(x.label,row.pricePerM2):null})),prices=priced.map(x=>x.price).filter(Boolean),rub=n=>Number(n).toLocaleString('ru-RU')+' ₽';
  const base=process.env.SITE_URL||'https://uzor-doma.vercel.app',url=base+'/catalog/'+p.id+'/';
  const name=edit.title||p.name,description=edit.description||`${p.name}. ${p.country}. Материал: ${p.material}. Стоимость и наличие подтверждаются перед заказом.`,seoTitle=edit.seoTitle||name+' — ковёр | Мираж',seoDescription=edit.seoDescription||description;
  const schema={'@context':'https://schema.org','@type':'Product',name,sku:p.sku,image:p.photos.filter(x=>!x.src.startsWith('/assets/')).map(x=>x.src),description,material:p.material,url,...(prices.length?{offers:{'@type':'AggregateOffer',priceCurrency:'RUB',lowPrice:Math.min(...prices),highPrice:Math.max(...prices),offerCount:prices.length}}:{})};

@@ -27,7 +27,8 @@ function validate(b){
   const price=Number(b.pricePerM2);
   if(!Number.isFinite(price)||price<100||price>1000000)throw a.fail(400,'Цена за м² — от 100 до 1 000 000 ₽');
   const country=['Турция','Иран','Китай'].includes(b.country)?b.country:undefined;
-  return {name,value:{pricePerM2:Math.round(price),hidden:b.hidden===true,sale:b.sale===true,...(country?{country}:{})}};
+  const design=P.DESIGN_LIST.includes(b.design)?b.design:undefined;
+  return {name,value:{pricePerM2:Math.round(price),hidden:b.hidden===true,sale:b.sale===true,...(country?{country}:{}),...(design?{design}:{})}};
 }
 
 module.exports=async(req,res)=>{

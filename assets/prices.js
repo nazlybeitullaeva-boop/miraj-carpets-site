@@ -20,12 +20,15 @@
       const flags = document.createElement('td');
       const sale = Object.assign(document.createElement('input'), { type: 'checkbox', checked: !!r.sale }), hide = Object.assign(document.createElement('input'), { type: 'checkbox', checked: !!r.hidden });
       sale.style.width = hide.style.width = 'auto';
-      flags.append(sale, ' распродажа ', hide, ' скрыть');
+      const design = document.createElement('select'); design.style.maxWidth = '150px';
+      design.append(new Option('Дизайн: из описания', ''), ...['Классический', 'Современный', 'Абстракция', 'Восточный', 'Однотонный', 'Геометрия', 'Цветочный', 'Детский'].map(d => new Option(d, d)));
+      design.value = r.design || '';
+      flags.append(sale, ' распродажа ', hide, ' скрыть ', design);
       const act = document.createElement('td'), save = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Сохранить' });
       save.onclick = async () => {
         if (Number(price.value) !== r.pricePerM2 && !confirm(`Изменить цену ${name}: ${rub(r.pricePerM2)} → ${rub(price.value)} за м²? Цены на сайте пересчитаются сразу.`)) return;
         save.disabled = true;
-        try { await api('/api/catalog', { collection: name, country: r.country, pricePerM2: Number(price.value), sale: sale.checked, hidden: hide.checked }); el('status').textContent = `Цена ${name} сохранена. Сайт обновлён.`; await load(); }
+        try { await api('/api/catalog', { collection: name, country: r.country, pricePerM2: Number(price.value), sale: sale.checked, hidden: hide.checked, design: design.value || undefined }); el('status').textContent = `Цена ${name} сохранена. Сайт обновлён.`; await load(); }
         catch (e) { el('status').textContent = e.message; } finally { save.disabled = false; }
       };
       act.append(save);
