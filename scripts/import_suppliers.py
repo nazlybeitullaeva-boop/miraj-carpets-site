@@ -23,9 +23,10 @@ for host in ['https://carpet.msk.ru','https://kovry-opt.ru']:
   for attempt in range(4):
    rr=session.get(url,timeout=60);time.sleep(1)
    if rr.status_code==200:
-    rr.encoding='utf-8';return url,rr.text
+    rr.encoding='utf-8'
+    if 'name="USER_PASSWORD"' not in rr.text:return url,rr.text
    session.post(host+'/',data={'AUTH_FORM':'Y','TYPE':'AUTH','USER_LOGIN':login,'USER_PASSWORD':password},timeout=45);time.sleep(1)
-  print('FAILED',url,rr.status_code,flush=True);return url,''
+  raise RuntimeError('Supplier page unavailable: '+url+' HTTP '+str(rr.status_code))
  queue=[host+'/catalog/'+country+'/' for country in (['turtsiya'] if 'carpet.msk' in host else ['turtsiya','iran','kitay'])];seen=set();count=0
  while queue:
   batch=[u for u in queue if u not in seen];queue=[]
@@ -63,7 +64,8 @@ for host in ['https://carpet.msk.ru','https://kovry-opt.ru']:
       if not gallery:gallery=[{'src':'/assets/photo-unavailable.svg','label':'Фото поставщик не предоставил'}]
       country=pr.get('STRANA','Уточняется')
       all_products[pid]={'id':pid,'sku':item.get('vendorCode') or str(item['id']),'name':item['name'],'collection':pr.get('KOLLEKTSIYA',''),'category':'turkey' if country=='Турция' else 'iran' if country.lower()=='иран' else 'other','country':('Иран' if country.lower()=='иран' else country),'properties':pr,'supplier':urlparse(host).hostname,'sourceUrl':urljoin(host,item['url']),'shape':'См. выбранный размер','color':pr.get('KODTSVETA','См. фото'),'material':pr.get('MATERIAL','Уточняется'),'density':pr.get('PLOTNOST','Уточняется'),'pileHeight':pr.get('VYSOTA_VORSA','Уточняется'),'weight':'Уточняется','photos':gallery,'interiorSrc':None,'missingPhotos':['Дополнительные ракурсы и фото в интерьере уточняются у поставщика'],'sizes':sizes or [{'label':'Размер уточняется','retailPrice':None,'stockStatus':'Уточняется'}],'reviews':[]}
-    Path('data/catalog.json').write_text(json.dumps(list(all_products.values()),ensure_ascii=False),encoding='utf-8')
+    Path('private').mkdir(exist_ok=True)
+    Path('private/catalog-import-checkpoint.json').write_text(json.dumps(list(all_products.values()),ensure_ascii=False),encoding='utf-8')
     count+=1
     print(host,'pages',count,'products',len(all_products),flush=True)
   queue=list(dict.fromkeys(queue))

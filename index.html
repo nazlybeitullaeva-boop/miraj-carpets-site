@@ -783,7 +783,7 @@ select option:disabled { color: #71675e !important; }
         if (state.favsOnly && !state.favorites.has(p.id)) return false;
         if (state.search.trim()) {
           const q = state.search.trim().toLowerCase();
-          if (!`${p.name} ${p.sku} ${p.collection} ${p.country} ${p.material}`.toLowerCase().includes(q)) return false;
+          if (!`${escapeHtml(p.name)} ${escapeHtml(p.sku)} ${escapeHtml(p.collection)} ${escapeHtml(p.country)} ${escapeHtml(p.material)}`.toLowerCase().includes(q)) return false;
         }
         return true;
       });
@@ -806,23 +806,23 @@ select option:disabled { color: #71675e !important; }
         return `
           <article class="rug-card open-card overflow-hidden flex flex-col cursor-pointer" data-id="${p.id}">
             <div class="rug-card-arch-media relative aspect-[4/3] bg-ivory-100">
-              <img src="${p.photos[0].src}" alt="${p.name}" loading="lazy" class="w-full h-full object-contain hover:scale-[1.03] transition duration-500">
-              <span class="absolute top-3 left-3 px-3 py-1 rounded-full ${p.category === 'iran' ? 'bg-[#124E54]/90 border border-gold-400/50 text-gold-100' : 'bg-[#4E1019]/90 border border-gold-400/50 text-gold-100'} text-[11px] font-medium backdrop-blur-sm">${p.country} · ${p.collection}</span>
+              <img src="${p.photos[0].src}" alt="${escapeHtml(p.name)}" loading="lazy" class="w-full h-full object-contain hover:scale-[1.03] transition duration-500">
+              <span class="absolute top-3 left-3 px-3 py-1 rounded-full ${p.category === 'iran' ? 'bg-[#124E54]/90 border border-gold-400/50 text-gold-100' : 'bg-[#4E1019]/90 border border-gold-400/50 text-gold-100'} text-[11px] font-medium backdrop-blur-sm">${escapeHtml(p.country)} · ${escapeHtml(p.collection)}</span>
               <span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-full bg-black/65 text-gold-100 text-[10px]">${p.photos[0].src.startsWith('/assets/') ? 'Фото ожидается' : p.photos.length + ' фото поставщика'}</span>
               <button type="button" data-fav="${p.id}" aria-label="Избранное" class="fav-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow ${isFav ? 'text-oxblood-700' : 'text-ink-500'}">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
               </button>
             </div>
             <div class="p-5 flex-1 flex flex-col">
-              <div class="text-[11px] text-ink-500 mb-1">Арт. ${p.sku} · ${p.material}</div>
-              <h3 class="font-display text-xl text-ink-900 leading-snug mb-2 hover:text-oxblood-700">${p.name}</h3>
+              <div class="text-[11px] text-ink-500 mb-1">Арт. ${escapeHtml(p.sku)} · ${escapeHtml(p.material)}</div>
+              <h3 class="font-display text-xl text-ink-900 leading-snug mb-2 hover:text-oxblood-700">${escapeHtml(p.name)}</h3>
               <div class="flex flex-wrap gap-1.5 mb-4">
-                ${p.sizes.map(s => `<span class="text-[11px] px-2 py-0.5 rounded-md bg-ivory-100 text-ink-700">${s.label}</span>`).join('')}
+                ${p.sizes.map(s => `<span class="text-[11px] px-2 py-0.5 rounded-md bg-ivory-100 text-ink-700">${escapeHtml(s.label)}</span>`).join('')}
               </div>
               <div class="mt-auto pt-3.5 border-t border-ivory-200 space-y-3">
                 <div>
                   <div class="text-sm font-semibold text-ink-900">${fmtPrice(s0.retailPrice)}</div>
-                  <div class="text-[11px] text-ink-500 mt-0.5">${s0.stockStatus}</div>
+                  <div class="text-[11px] text-ink-500 mt-0.5">${escapeHtml(s0.stockStatus)}</div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <button type="button" data-id="${p.id}" class="open-prod py-2.5 rounded-xl border border-obsidian-900 text-obsidian-900 hover:bg-ivory-100 text-xs font-semibold transition">Смотреть ракурсы</button>
@@ -900,8 +900,8 @@ select option:disabled { color: #71675e !important; }
       const sz = p.sizes[state.activeSizeIdx] || p.sizes[0];
       const gallery = getProductGallery(p);
       const curPh = gallery[state.activePhotoIdx] || gallery[0];
-      document.getElementById('pm-breadcrumb').textContent = `${p.country} / ${p.collection} / ${p.name}`;
-      document.getElementById('pm-sku-text').textContent = `Арт. ${p.sku}`;
+      document.getElementById('pm-breadcrumb').textContent = `${escapeHtml(p.country)} / ${escapeHtml(p.collection)} / ${escapeHtml(p.name)}`;
+      document.getElementById('pm-sku-text').textContent = `Арт. ${escapeHtml(p.sku)}`;
 
       const specs = [
         ['Поставщик', p.supplier],
@@ -942,7 +942,7 @@ select option:disabled { color: #71675e !important; }
           <!-- 5-Angle Gallery (Interior + Sides + Pile + Underside Backing) with Swipe & Zoom -->
           <div class="lg:col-span-6 space-y-3">
             <div id="pm-swipe-area" class="relative aspect-[4/3] rounded-2xl overflow-hidden bg-ivory-100 border border-gold-400/50 cursor-zoom-in">
-              <img src="${curPh.src}" alt="${p.name} — ${curPh.label}" class="w-full h-full object-cover transition duration-300 ${curPh.cls}">
+              <img src="${curPh.src}" alt="${escapeHtml(p.name)} — ${curPh.label}" class="w-full h-full object-cover transition duration-300 ${curPh.cls}">
               <button type="button" id="pm-prev-ph" aria-label="Предыдущий ракурс" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-obsidian-900/75 text-gold-200 flex items-center justify-center hover:bg-obsidian-900">‹</button>
               <button type="button" id="pm-next-ph" aria-label="Следующий ракурс" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-obsidian-900/75 text-gold-200 flex items-center justify-center hover:bg-obsidian-900">›</button>
               <button type="button" id="pm-open-lb" class="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-obsidian-900/85 text-gold-200 text-xs font-medium">
@@ -961,19 +961,19 @@ select option:disabled { color: #71675e !important; }
 
           <!-- Product Info -->
           <div class="lg:col-span-6 flex flex-col">
-            <div class="text-xs text-gold-600 uppercase tracking-wider font-medium mb-1">${p.country} · ${p.collection}</div>
-            <h2 class="font-display text-3xl text-ink-900 mb-3">${p.name}</h2>
+            <div class="text-xs text-gold-600 uppercase tracking-wider font-medium mb-1">${escapeHtml(p.country)} · ${escapeHtml(p.collection)}</div>
+            <h2 class="font-display text-3xl text-ink-900 mb-3">${escapeHtml(p.name)}</h2>
 
             <div class="bg-white rounded-2xl border border-ivory-200 p-4 mb-4">
               <div class="text-lg sm:text-xl font-semibold text-ink-900">${fmtPrice(sz.retailPrice)}</div>
-              <div class="text-xs text-ink-500 mt-1">Наличие: ${sz.stockStatus}</div>
+              <div class="text-xs text-ink-500 mt-1">Наличие: ${escapeHtml(sz.stockStatus)}</div>
             </div>
 
             <div class="mb-4">
               <div class="text-xs font-medium text-ink-700 mb-2">Доступные размеры:</div>
               <div class="flex flex-wrap gap-2">
                 ${p.sizes.map((s, idx) => `
-                  <button type="button" data-sz="${idx}" class="pm-sz-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${state.activeSizeIdx === idx ? 'bg-obsidian-900 text-gold-200 border-obsidian-900' : 'bg-white text-ink-700 border-ivory-300'}">${s.label}</button>
+                  <button type="button" data-sz="${idx}" class="pm-sz-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${state.activeSizeIdx === idx ? 'bg-obsidian-900 text-gold-200 border-obsidian-900' : 'bg-white text-ink-700 border-ivory-300'}">${escapeHtml(s.label)}</button>
                 `).join('')}
               </div>
             </div>
@@ -1040,14 +1040,29 @@ select option:disabled { color: #71675e !important; }
     function addToCart(productId, sizeIdx = 0, notify = true) {
       if (!PRODUCTS.some(p => p.id === productId && p.sizes[sizeIdx])) return;
       const ex = state.cart.find(i => i.productId === productId && i.sizeIdx === sizeIdx);
-      if (ex) ex.qty += 1;
+      if (ex) ex.qty = Math.min(99,ex.qty+1);
       else state.cart.push({ productId, sizeIdx, qty: 1 });
       updateBadges();
       renderCart();
       if (notify) showToast('Добавлено в корзину');
     }
 
+    function restoreSelection(saved) {
+      const favorites=Array.isArray(saved?.favorites)?saved.favorites:[];
+      state.favorites=new Set(favorites.filter(id=>PRODUCTS.some(p=>p.id===id)));
+      state.cart=[];
+      for(const item of (Array.isArray(saved?.cart)?saved.cart.slice(0,100):[])) {
+        const p=PRODUCTS.find(p=>p.id===item?.productId);
+        if(p&&item.supplierVariantId)item.sizeIdx=p.sizes.findIndex(v=>v.supplierVariantId===item.supplierVariantId);
+        if(!p||!Number.isInteger(item.qty)||item.qty<1||!Number.isInteger(item.sizeIdx)||!p.sizes[item.sizeIdx])continue;
+        const existing=state.cart.find(x=>x.productId===p.id&&x.sizeIdx===item.sizeIdx);
+        if(existing)existing.qty=Math.min(99,existing.qty+item.qty);
+        else state.cart.push({productId:p.id,sizeIdx:item.sizeIdx,qty:Math.min(99,item.qty)});
+      }
+    }
     function updateBadges() {
+      try {localStorage.setItem('mirazh-selection-v1',JSON.stringify({cart:state.cart.map(item=>({...item,supplierVariantId:PRODUCTS.find(p=>p.id===item.productId)?.sizes[item.sizeIdx]?.supplierVariantId})),favorites:[...state.favorites]}));}catch{}
+
       const qty = state.cart.reduce((a, i) => a + i.qty, 0);
       document.getElementById('cart-count-badge').textContent = qty;
       const fb = document.getElementById('fav-count-badge');
@@ -1084,10 +1099,10 @@ select option:disabled { color: #71675e !important; }
         const s = p.sizes[item.sizeIdx] || p.sizes[0];
         return `
           <div class="bg-white rounded-xl border border-ivory-200 p-3 flex gap-3">
-            <img src="${p.photos[0].src}" alt="${p.name}" class="w-16 h-14 rounded-lg object-cover shrink-0">
+            <img src="${p.photos[0].src}" alt="${escapeHtml(p.name)}" class="w-16 h-14 rounded-lg object-cover shrink-0">
             <div class="flex-1 min-w-0 text-xs">
-              <div class="font-semibold text-ink-900 truncate">${p.name}</div>
-              <div class="text-ink-500">Арт. ${p.sku} · ${s.label}</div>
+              <div class="font-semibold text-ink-900 truncate">${escapeHtml(p.name)}</div>
+              <div class="text-ink-500">Арт. ${escapeHtml(p.sku)} · ${escapeHtml(s.label)}</div>
               <div class="text-ink-700 mt-1">${fmtPrice(s.retailPrice)}</div>
               <div class="flex items-center justify-between mt-2">
                 <div class="inline-flex items-center border border-ivory-300 rounded-lg">
@@ -1107,7 +1122,7 @@ select option:disabled { color: #71675e !important; }
         updateBadges(); renderCart();
       }));
       document.querySelectorAll('.c-inc').forEach(b => b.addEventListener('click', () => {
-        state.cart[Number(b.dataset.inc)].qty += 1; updateBadges(); renderCart();
+        state.cart[Number(b.dataset.inc)].qty = Math.min(99,state.cart[Number(b.dataset.inc)].qty+1); updateBadges(); renderCart();
       }));
       document.querySelectorAll('.c-del').forEach(b => b.addEventListener('click', () => {
         state.cart.splice(Number(b.dataset.del), 1); updateBadges(); renderCart();
@@ -1150,8 +1165,8 @@ select option:disabled { color: #71675e !important; }
       const cur = gallery[coViewAngleIdx] || gallery[0];
       box.innerHTML = `
         <div id="co-view-stage" class="relative aspect-[16/11] rounded-xl overflow-hidden border border-gold-400/60 bg-ivory-100 cursor-zoom-in">
-          <img src="${cur.src}" alt="${p.name} — ${cur.label}" class="w-full h-full object-cover transition duration-300 ${cur.cls}">
-          <span class="absolute bottom-2 left-2 px-2.5 py-0.5 rounded bg-obsidian-900/85 text-gold-200 text-[10px]">${p.name} · ${cur.label}</span>
+          <img src="${cur.src}" alt="${escapeHtml(p.name)} — ${cur.label}" class="w-full h-full object-cover transition duration-300 ${cur.cls}">
+          <span class="absolute bottom-2 left-2 px-2.5 py-0.5 rounded bg-obsidian-900/85 text-gold-200 text-[10px]">${escapeHtml(p.name)} · ${cur.label}</span>
           <button type="button" id="co-view-zoom" class="absolute bottom-2 right-2 px-2.5 py-0.5 rounded bg-obsidian-900/85 text-gold-200 text-[10px]">Увеличить</button>
         </div>
         <div class="grid grid-cols-5 gap-1">
@@ -1178,11 +1193,11 @@ select option:disabled { color: #71675e !important; }
         return `
           <div class="p-2.5 rounded-xl bg-ivory-50 border border-ivory-200 flex gap-3 items-center">
             <button type="button" data-co-gal="${p.id}" class="co-open-gal relative w-14 h-12 rounded-lg overflow-hidden shrink-0 border border-gold-400/50">
-              <img src="${p.photos[0].src}" alt="${p.name}" class="w-full h-full object-cover">
+              <img src="${p.photos[0].src}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover">
             </button>
             <div class="flex-1 min-w-0 text-xs space-y-0.5">
-              <div class="font-semibold text-ink-900 truncate">${p.name}</div>
-              <div class="text-ink-500">Арт. ${p.sku} · ${s.label} · ${item.qty} шт.</div>
+              <div class="font-semibold text-ink-900 truncate">${escapeHtml(p.name)}</div>
+              <div class="text-ink-500">Арт. ${escapeHtml(p.sku)} · ${escapeHtml(s.label)} · ${item.qty} шт.</div>
               <div class="flex items-center justify-between gap-2">
                 <span class="font-medium text-ink-900">${fmtPrice(s.retailPrice)}</span>
                 <button type="button" data-co-gal="${p.id}" class="co-open-gal text-[11px] text-oxblood-700 underline">Все ракурсы</button>
@@ -1205,11 +1220,11 @@ select option:disabled { color: #71675e !important; }
     function renderAdminStock() {
       document.getElementById('admin-stock-list').innerHTML = PRODUCTS.map((p, pi) => `
         <div class="p-3.5 rounded-xl bg-ivory-50 border border-ivory-200 space-y-2.5 text-xs">
-          <div class="font-semibold text-ink-900">${p.name} <span class="text-ink-500 font-normal">(${p.sku})</span></div>
+          <div class="font-semibold text-ink-900">${escapeHtml(p.name)} <span class="text-ink-500 font-normal">(${escapeHtml(p.sku)})</span></div>
           <div class="space-y-2">
             ${p.sizes.map((s, si) => `
               <div class="flex flex-wrap items-center gap-2">
-                <span class="w-24 font-medium text-ink-700">${s.label}</span>
+                <span class="w-24 font-medium text-ink-700">${escapeHtml(s.label)}</span>
                 <input type="number" data-ap-pi="${pi}" data-ap-si="${si}" value="${s.retailPrice || ''}" placeholder="Розничная цена ₽" class="adm-price w-36 bg-white border border-ivory-300 rounded-lg px-2.5 py-1.5">
                 <select data-as-pi="${pi}" data-as-si="${si}" class="adm-status bg-white border border-ivory-300 rounded-lg px-2.5 py-1.5">
                   <option ${s.stockStatus === 'Уточняется у поставщика' ? 'selected' : ''}>Уточняется у поставщика</option>
@@ -1239,6 +1254,7 @@ select option:disabled { color: #71675e !important; }
       try {
         const response=await fetch('/data/catalog.json'); if(!response.ok)throw Error();
         const catalog=await response.json(); PRODUCTS.push(...catalog);
+        try {restoreSelection(JSON.parse(localStorage.getItem('mirazh-selection-v1')||'{}'));}catch{}
         for (const [id,field,label] of [['filter-collection','collection','Все коллекции'],['filter-material','material','Все материалы']]) {
           const select=document.getElementById(id);select.replaceChildren(new Option(label,'all'));
           [...new Set(PRODUCTS.map(p=>p[field]).filter(Boolean))].sort().forEach(v=>select.add(new Option(v,v)));
@@ -1318,7 +1334,7 @@ select option:disabled { color: #71675e !important; }
         const p = PRODUCTS.find(x => x.id === state.activeProductId);
         if (!p) return;
         const ta = document.createElement('textarea'); ta.value = p.sku; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-        showToast(`Артикул ${p.sku} скопирован`);
+        showToast(`Артикул ${escapeHtml(p.sku)} скопирован`);
       });
 
       // Lightbox controls + Touch Swipe

@@ -1,0 +1,15 @@
+const {admin}=require('../lib/commerce.cjs');
+const catalog=require('../data/catalog.json');
+module.exports=(req,res)=>{
+ res.setHeader('Cache-Control','no-store');
+ if(req.method!=='GET')return res.status(405).json({error:'GET required'});
+ if(!admin(req))return res.status(401).json({error:'Неверный ключ владельца'});
+ const issues=catalog.map(p=>({id:p.id,name:p.name,sku:p.sku,missing:[
+  ...(p.photos.every(x=>x.src.startsWith('/assets/'))?['Фото']:[]),
+  ...(!p.interiorSrc?['Подтверждённое фото в интерьере']:[]),
+  ...(!p.properties?.TSVET&&!p.properties?.COLOR?['Цвет']:[]),
+  ...(!p.properties?.STIL&&!p.properties?.STYLE?['Стиль']:[]),
+  ...(p.sizes.some(s=>!s.supplierVariantId)?['Идентификатор варианта']:[])
+ ]}));
+ res.json({products:catalog.length,variants:catalog.reduce((n,p)=>n+p.sizes.length,0),missingPhotos:issues.filter(x=>x.missing.includes('Фото')).length,issues,integrations:{gemini:!!(process.env.GEMINI_API_KEY&&process.env.GEMINI_MODEL),payment:!!process.env.YOOKASSA_SHOP_ID,cdek:!!process.env.CDEK_CLIENT_ID},persistence:'download-only'});
+};

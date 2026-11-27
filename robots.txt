@@ -1,6 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /owner.html
 Disallow: /owner-calculator.html
 Disallow: /payment.html
 Disallow: /data/

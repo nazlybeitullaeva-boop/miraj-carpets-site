@@ -13,5 +13,5 @@ for p in items:
 (folder/'index.html').write_text(f'<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Каталог ковров — Мираж</title><link rel="canonical" href="{base}/catalog/"><style>{css}</style><a href="/">Мираж</a><h1>Каталог ковров</h1><p>Фотографии и характеристики поставщиков. Цены уточняются.</p><ul>'+''.join(links)+'</ul></html>',encoding='utf-8')
 urls.append(base+'/catalog/')
 Path('sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+html.escape(url)+'</loc></url>' for url in urls)+'</urlset>',encoding='utf-8')
-Path('robots.txt').write_text('User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /owner-calculator.html\nDisallow: /payment.html\nDisallow: /data/\nSitemap: '+base+'/sitemap.xml\n',encoding='utf-8')
+Path('robots.txt').write_text('User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /owner.html\nDisallow: /owner-calculator.html\nDisallow: /payment.html\nDisallow: /data/\nSitemap: '+base+'/sitemap.xml\n',encoding='utf-8')
 print('Product pages:',len(items))
