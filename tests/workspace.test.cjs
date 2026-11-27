@@ -53,3 +53,17 @@ test('owner edits price per m2; staff cannot; storefront gets merged price list 
  r=await request(catalogApi,{collection:'DECO',pricePerM2:1000},{cookie:ed});assert.equal(r.status,403);
  r=await request(catalogApi,{collection:'DECO',pricePerM2:1000},{origin:'https://evil.example'});assert.equal(r.status,403);
 });
+test('ACCESS_RESET_AT retires older accounts, sessions and lets the login be created again',async()=>{
+ let r=await request(auth,{action:'create-user',username:'old@example.com',password:'Old strong password 123',role:'owner'},key);assert.equal(r.status,200);
+ r=await request(auth,{action:'login',username:'old@example.com',password:'Old strong password 123'});assert.equal(r.status,200);const old=r.headers['Set-Cookie'].split(';')[0];
+ process.env.ACCESS_RESET_AT=new Date(Date.now()+1000).toISOString();
+ try{
+  r=await request(auth,{},{cookie:old},'GET');assert.equal(r.data.user,null);
+  r=await request(auth,{action:'login',username:'old@example.com',password:'Old strong password 123'});assert.equal(r.status,401);
+  r=await request(auth,{action:'users'},key);assert.ok(!r.data.users.some(u=>u.username==='old@example.com'));
+  process.env.ACCESS_RESET_AT=new Date(Date.now()-1).toISOString();
+  await new Promise(x=>setTimeout(x,5));
+  r=await request(auth,{action:'create-user',username:'old@example.com',password:'New strong password 456',role:'owner'},key);assert.equal(r.status,200,JSON.stringify(r.data));
+  r=await request(auth,{action:'login',username:'old@example.com',password:'New strong password 456'});assert.equal(r.status,200);
+ }finally{delete process.env.ACCESS_RESET_AT;}
+});
