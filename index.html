@@ -345,7 +345,7 @@ select option:disabled { color: #71675e !important; }
 <select id="filter-shape" aria-label="Все формы" class="text-sm bg-white/[0.08] border border-gold-400/35 rounded-full px-4 py-2 text-gold-100"><option value="all">Все формы</option></select>
 <select id="filter-size" aria-label="Все размеры" class="text-sm bg-white/[0.08] border border-gold-400/35 rounded-full px-4 py-2 text-gold-100"><option value="all">Все размеры</option></select>
 <select id="filter-country" aria-label="Все страны" class="text-sm bg-white/[0.08] border border-gold-400/35 rounded-full px-4 py-2 text-gold-100"><option value="all">Все страны</option></select>
-<select id="filter-sort" aria-label="Сортировка" class="text-sm bg-white/[0.08] border border-gold-400/35 rounded-full px-4 py-2 text-gold-100"><option value="default">Порядок каталога</option><option value="name">По названию А–Я</option></select><button type="button" id="filter-reset" class="text-sm text-gold-100 underline px-3 py-2">Сбросить фильтры</button>
+<select id="filter-sort" aria-label="Сортировка" class="text-sm bg-white/[0.08] border border-gold-400/35 rounded-full px-4 py-2 text-gold-100"><option value="default">Порядок каталога</option><option value="name">По названию А–Я</option><option value="price-asc">Сначала дешевле</option><option value="price-desc">Сначала дороже</option></select><select id="filter-price" aria-label="Цена" class="text-sm bg-white/[0.08] border border-gold-400/35 rounded-full px-4 py-2 text-gold-100"><option value="all">Любая цена</option><option value="0-5000">до 5 000 ₽</option><option value="5000-10000">5 000 – 10 000 ₽</option><option value="10000-20000">10 000 – 20 000 ₽</option><option value="20000-40000">20 000 – 40 000 ₽</option><option value="40000-100000">40 000 – 100 000 ₽</option><option value="100000-100000000">от 100 000 ₽</option></select><button type="button" id="filter-sale" class="text-sm px-4 py-2 rounded-full border border-gold-400/35 bg-white/[0.08] text-gold-100">Распродажа</button><button type="button" id="filter-reset" class="text-sm text-gold-100 underline px-3 py-2">Сбросить фильтры</button>
 <button class="inline-flex items-center gap-1.5 text-xs sm:text-sm px-4 py-2 rounded-full border border-gold-400/35 bg-white/[0.08] text-gold-100 hover:border-gold-400 transition" id="filter-favs-only" type="button">
 <svg class="lucide lucide-heart w-3.5 h-3.5 text-gold-400" data-lucide="heart" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
 <span>Избранное</span>
@@ -365,6 +365,7 @@ select option:disabled { color: #71675e !important; }
 <!-- Concise Luxury Mosque-Arch Footer -->
 <div class="mosque-arch-divider-top"></div>
 <footer class="carpet-woven-strip text-gold-100/90 pt-8 pb-20">
+<div class="max-w-7xl mx-auto px-4 pb-4 text-sm" id="contacts">Москва, Россия · Связь с менеджером: <a data-manager-phone hidden class="underline"></a> <a href="#catalog" class="underline">выберите ковёр и нажмите «Написать менеджеру»</a></div>
 <div class="max-w-7xl mx-auto px-4 sm:px-6">
 <div class="flex flex-col md:flex-row items-center justify-between gap-5 pb-6 border-b border-gold-400/20">
 <!-- Brand -->
@@ -699,6 +700,7 @@ select option:disabled { color: #71675e !important; }
 <div class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[80] bg-obsidian-900 text-gold-100 border border-gold-400/40 px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm" id="toast">
 <span id="toast-msg"></span>
 </div>
+<script src="/assets/pricing.js"></script>
 <script>
     // ==================== VERIFIED SUPPLIER CATALOG DATA ====================
     // No fabricated retail prices, no fabricated discounts, no fabricated stock counts, no fabricated reviews.
@@ -711,7 +713,7 @@ select option:disabled { color: #71675e !important; }
       category: 'all',
       collection: 'all',
       material: 'all',
-      shape: 'all', size: 'all', country: 'all', sort: 'default',
+      shape: 'all', size: 'all', country: 'all', sort: 'default', price: 'all', saleOnly: false,
       search: '',
       favsOnly: false,
       favorites: new Set(),
@@ -737,18 +739,20 @@ select option:disabled { color: #71675e !important; }
     const escapeHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
     function productInquiry(p, sizeIdx=0, qty=1) {
-      return `Здравствуйте! Интересует ${p.name}\nАртикул: ${p.sku}\nРазмер: ${p.sizes[sizeIdx].label}\nКоличество: ${qty}\n${location.origin}/?product=${encodeURIComponent(p.id)}#catalog\nПодтвердите, пожалуйста, стоимость, наличие и доставку.`;
+      return `Здравствуйте! Интересует ${p.name}\nАртикул: ${p.sku}\nРазмер: ${p.sizes[sizeIdx].label}\nЦена: ${fmtPrice(p.sizes[sizeIdx].retailPrice)}\nКоличество: ${qty}\n${location.origin}/?product=${encodeURIComponent(p.id)}#catalog\nПодтвердите, пожалуйста, стоимость, наличие и доставку.`;
     }
     async function copyInquiry(text) {
       try { await navigator.clipboard.writeText(text); showToast('Сообщение скопировано — отправьте его менеджеру'); }
       catch { const box=document.createElement('textarea');box.value=text;document.body.append(box);box.select();const ok=document.execCommand('copy');box.remove();showToast(ok?'Сообщение скопировано':'Не удалось скопировать. Используйте кнопку Telegram.'); }
     }
+    const CONTACTS = { telegram: null, phone: null };
     function telegramShare(text) {
+      if (CONTACTS.telegram) return 'https://t.me/'+CONTACTS.telegram+'?text='+encodeURIComponent(text);
       return 'https://t.me/share/url?url='+encodeURIComponent(location.origin)+'&text='+encodeURIComponent(text);
     }
     function catalogAnswer(q) {
       const low=q.toLocaleLowerCase('ru').trim();
-      if(/цен|стоим|скид|оплат/.test(low))return 'Цены ещё согласовываются. Онлайн-оплата пока недоступна. Откройте карточку ковра и скопируйте сообщение для уточнения стоимости у менеджера.';
+      if(/цен|стоим|скид|оплат/.test(low))return 'Цена ковра считается по площади: цена за м² коллекции × размер. Она указана в карточке для каждого размера. Оплата и доставка согласуются с менеджером — нажмите «Написать менеджеру».';
       if(/достав|самовывоз|сдэк|почт/.test(low))return 'Планируется доставка по Москве и России: курьер, СДЭК или Почта России. Автоматический расчёт и создание отправлений пока не подключены; способ, срок и стоимость нужно подтвердить у менеджера.';
       if(/пример|возврат/.test(low))return 'Примерка на дому не предоставляется. Условия возврата указаны в разделе «Условия покупки»; обязательные права покупателя сохраняются.';
       const found=PRODUCTS.filter(p=>p.sku.toLowerCase()===low||p.name.toLowerCase().includes(low));
@@ -770,7 +774,8 @@ select option:disabled { color: #71675e !important; }
       return {size:parts[0].trim(),shape:(parts[1]||'').trim()};
     }
     function matchesVariant(p) {
-      return p.sizes.some(v=>{const f=variantFacets(v);return (state.size==='all'||f.size===state.size)&&(state.shape==='all'||f.shape===state.shape);});
+      const [lo,hi]=state.price==='all'?[0,Infinity]:state.price.split('-').map(Number);
+      return p.sizes.some(v=>{const f=variantFacets(v);return (state.size==='all'||f.size===state.size)&&(state.shape==='all'||f.shape===state.shape)&&(state.price==='all'||(v.retailPrice!==null&&v.retailPrice>=lo&&v.retailPrice<hi));});
     }
     function renderCatalog() {
       document.getElementById('catalog-more')?.remove();
@@ -781,6 +786,7 @@ select option:disabled { color: #71675e !important; }
         if (state.country !== 'all' && p.country !== state.country) return false;
         if (!matchesVariant(p)) return false;
         if (state.favsOnly && !state.favorites.has(p.id)) return false;
+        if (state.saleOnly && !p.sale) return false;
         if (state.search.trim()) {
           const q = state.search.trim().toLowerCase();
           if (!`${escapeHtml(p.name)} ${escapeHtml(p.sku)} ${escapeHtml(p.collection)} ${escapeHtml(p.country)} ${escapeHtml(p.material)}`.toLowerCase().includes(q)) return false;
@@ -789,6 +795,8 @@ select option:disabled { color: #71675e !important; }
       });
 
       if(state.sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'ru',{numeric:true}));
+      if(state.sort==='price-asc')list.sort((a,b)=>(a.minPrice??Infinity)-(b.minPrice??Infinity));
+      if(state.sort==='price-desc')list.sort((a,b)=>(b.minPrice??-1)-(a.minPrice??-1));
       document.getElementById('catalog-count').textContent = `Позиций: ${list.length}`;
       const grid = document.getElementById('catalog-grid');
       if (!list.length) {
@@ -796,7 +804,7 @@ select option:disabled { color: #71675e !important; }
         return;
       }
 
-      const signature = JSON.stringify([state.category,state.collection,state.material,state.search,state.favsOnly,state.size,state.shape,state.country,state.sort]);
+      const signature = JSON.stringify([state.category,state.collection,state.material,state.search,state.favsOnly,state.size,state.shape,state.country,state.sort,state.price,state.saleOnly]);
       if (signature !== state.lastCatalogFilter) { state.catalogLimit = 24; state.lastCatalogFilter = signature; }
       const shown = list.slice(0, state.catalogLimit || 24);
       document.getElementById('catalog-more')?.remove();
@@ -821,8 +829,8 @@ select option:disabled { color: #71675e !important; }
               </div>
               <div class="mt-auto pt-3.5 border-t border-ivory-200 space-y-3">
                 <div>
-                  <div class="text-sm font-semibold text-ink-900">${fmtPrice(s0.retailPrice)}</div>
-                  <div class="text-[11px] text-ink-500 mt-0.5">${escapeHtml(s0.stockStatus)}</div>
+                  <div class="text-sm font-semibold text-ink-900">${p.minPrice===null?fmtPrice(null):(p.sizes.length>1?'от ':'')+fmtPrice(p.minPrice)}${p.sale?' <span class="ml-1 px-2 py-0.5 rounded-full bg-oxblood-700 text-white text-[10px] align-middle">Распродажа</span>':''}</div>
+                  <div class="text-[11px] text-ink-500 mt-0.5">${p.pricePerM2?fmtPrice(p.pricePerM2)+' за м² · ':''}${escapeHtml(s0.stockStatus)}</div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <button type="button" data-id="${p.id}" class="open-prod py-2.5 rounded-xl border border-obsidian-900 text-obsidian-900 hover:bg-ivory-100 text-xs font-semibold transition">Смотреть ракурсы</button>
@@ -985,7 +993,7 @@ select option:disabled { color: #71675e !important; }
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-auto">
               <button type="button" id="pm-add-cart" class="py-3.5 rounded-xl bg-obsidian-900 hover:bg-oxblood-700 text-gold-200 font-semibold text-sm transition">В корзину</button>
-              <button type="button" id="pm-copy-inquiry" class="py-3 rounded-xl border border-ivory-300 text-sm">Скопировать вопрос о ковре</button><a id="pm-share-telegram" target="_blank" rel="noopener noreferrer" class="py-3 rounded-xl border border-ivory-300 text-sm text-center">Поделиться в Telegram</a><button type="button" id="pm-buy-now" class="py-3.5 rounded-xl gold-cta text-obsidian-900 font-semibold text-sm transition">Оформить заказ</button>
+              <button type="button" id="pm-copy-inquiry" class="py-3 rounded-xl border border-ivory-300 text-sm">Скопировать вопрос о ковре</button><a id="pm-share-telegram" target="_blank" rel="noopener noreferrer" class="py-3 rounded-xl bg-obsidian-900 text-gold-200 text-sm text-center font-semibold">Написать менеджеру</a><button type="button" id="pm-buy-now" class="py-3.5 rounded-xl gold-cta text-obsidian-900 font-semibold text-sm transition">Оформить заказ</button>
             </div>
           </div>
         </div>
@@ -1253,8 +1261,12 @@ select option:disabled { color: #71675e !important; }
     document.addEventListener('DOMContentLoaded', async () => {
       try {
         const response=await fetch('/data/catalog.json'); if(!response.ok)throw Error();
-        const catalog=await response.json(); PRODUCTS.push(...catalog);
-        try { const edits=await fetch('/api/catalog',{signal:AbortSignal.timeout(4000)}); if(edits.ok){const data=await edits.json();for(const row of data.publications||[]){const p=PRODUCTS.find(p=>p.id===row.product_id);if(p&&row.content){if(row.content.title)p.name=row.content.title;if(row.content.description)p.editorialDescription=row.content.description;}}} } catch {}
+        const catalog=await response.json(); let editorial={publications:[]},pricing=null;
+        try { const edits=await fetch('/api/catalog',{signal:AbortSignal.timeout(4000)}); if(edits.ok){editorial=await edits.json();pricing=editorial.pricing||null;Object.assign(CONTACTS,editorial.contacts||{});} } catch {}
+        if(CONTACTS.phone)document.querySelectorAll('[data-manager-phone]').forEach(a=>{a.hidden=false;a.href='tel:'+CONTACTS.phone.replace(/[^+0-9]/g,'');a.textContent=CONTACTS.phone;});
+        if(!pricing){const r=await fetch('/data/pricing.json');if(!r.ok)throw Error();pricing=await r.json();}
+        for(const row of editorial.publications||[]){const p=catalog.find(p=>p.id===row.product_id);if(p&&row.content){if(row.content.title)p.name=row.content.title;if(row.content.description)p.editorialDescription=row.content.description;}}
+        PRODUCTS.push(...MirazhPricing.prepare(catalog,pricing));
 
         try {restoreSelection(JSON.parse(localStorage.getItem('mirazh-selection-v1')||'{}'));}catch{}
         for (const [id,field,label] of [['filter-collection','collection','Все коллекции'],['filter-material','material','Все материалы']]) {
@@ -1270,9 +1282,11 @@ select option:disabled { color: #71675e !important; }
         select.addEventListener('change',()=>{state[field]=select.value;renderCatalog();});
       }
       document.getElementById('filter-sort').onchange=e=>{state.sort=e.target.value;renderCatalog();};
+      document.getElementById('filter-price').onchange=e=>{state.price=e.target.value;renderCatalog();};
+      document.getElementById('filter-sale').onclick=e=>{state.saleOnly=!state.saleOnly;e.currentTarget.classList.toggle('gold-cta',state.saleOnly);renderCatalog();};
       document.getElementById('filter-reset').onclick=()=>{
         for(const key of ['collection','material','shape','size','country']){state[key]='all';document.getElementById('filter-'+key).value='all';}
-        state.sort='default';document.getElementById('filter-sort').value='default';
+        state.sort='default';document.getElementById('filter-sort').value='default';state.price='all';document.getElementById('filter-price').value='all';state.saleOnly=false;document.getElementById('filter-sale').classList.remove('gold-cta');
         state.search='';document.querySelectorAll('#header-search, #mobile-search').forEach(el=>el.value='');
         state.favsOnly=false;document.getElementById('filter-favs-only').classList.remove('gold-cta','text-obsidian-900','font-semibold');state.category='all';document.querySelector('.cat-tab[data-cat="all"]').click();renderCatalog();
       };
@@ -1376,15 +1390,16 @@ select option:disabled { color: #71675e !important; }
       document.getElementById('checkout-form').addEventListener('submit', e => {
         e.preventDefault();
         if(!e.target.reportValidity()||!state.cart.length)return;
-        document.getElementById('co-receipt-text').textContent='Вы подготовили список для согласования. Цена ещё не назначена, оплата не выполнялась, заявка не отправлена. Скачайте список и передайте менеджеру.';
-        const lines=state.cart.map(item=>{const p=PRODUCTS.find(p=>p.id===item.productId);return productInquiry(p,item.sizeIdx,item.qty);});
+        const total=state.cart.reduce((sum,item)=>{const p=PRODUCTS.find(p=>p.id===item.productId);const v=p?.sizes[item.sizeIdx]?.retailPrice;return v?sum+v*item.qty:sum;},0);
+        document.getElementById('co-receipt-text').textContent=`Список готов. Сумма по прайсу: ${fmtPrice(total||null)}. Нажмите «Написать менеджеру» — сообщение со списком откроется в Telegram. Менеджер подтвердит наличие, доставку и способ оплаты. Оплата на сайте не выполнялась.`;
+        const lines=state.cart.map(item=>{const p=PRODUCTS.find(p=>p.id===item.productId);return p?productInquiry(p,item.sizeIdx,item.qty):null;}).filter(Boolean);
         const box=document.getElementById('co-receipt-box');box.replaceChildren();
         for(const text of lines){const row=document.createElement('p');row.textContent=text;box.append(row);}
         const download=document.createElement('button');download.type='button';download.textContent='Скачать список товаров';download.className='px-4 py-3 border rounded-xl mt-3';
         download.onclick=()=>{const blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mirazh-selection.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};box.append(download);
         const copy=document.createElement('button');copy.type='button';copy.textContent='Скопировать сообщение';copy.className=download.className;copy.onclick=()=>copyInquiry(lines.join('\n\n'));box.append(copy);
-        const share=document.createElement('a');share.textContent='Поделиться в Telegram';share.className=download.className;share.href=telegramShare(lines.join('\n\n'));share.target='_blank';share.rel='noopener noreferrer';box.append(share);
-        const hint=document.createElement('p');hint.textContent='В Telegram выберите получателя и подтвердите отправку. Заявка автоматически не отправляется.';box.append(hint);
+        const share=document.createElement('a');share.textContent=CONTACTS.telegram?'Написать менеджеру в Telegram':'Отправить в Telegram';share.className='px-4 py-3 rounded-xl mt-3 bg-obsidian-900 text-gold-200 font-semibold inline-block';share.href=telegramShare(lines.join('\n\n'));share.target='_blank';share.rel='noopener noreferrer';box.append(share);
+        const hint=document.createElement('p');hint.textContent=CONTACTS.telegram?'Откроется чат с менеджером: текст уже вставлен, останется нажать «Отправить».':'В Telegram выберите получателя и подтвердите отправку.';box.append(hint);
         document.getElementById('checkout-form').classList.add('hidden');document.getElementById('checkout-success').classList.remove('hidden');
       });
 

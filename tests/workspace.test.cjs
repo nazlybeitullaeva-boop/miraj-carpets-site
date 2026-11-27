@@ -44,3 +44,12 @@ test('password change verifies old password and revokes existing sessions',async
  r=await request(auth,{action:'login',username:'owner',password:'Strong test password 123'});assert.equal(r.status,401);
  r=await request(auth,{action:'login',username:'owner',password:'New strong password 456'});assert.equal(r.status,200);
 });
+test('owner edits price per m2; staff cannot; storefront gets merged price list and contacts',async()=>{
+ const catalogApi=require('../api/catalog');process.env.MANAGER_TELEGRAM='@mirazh_manager';
+ let r=await request(catalogApi,{collection:'DECO',country:'Турция',pricePerM2:3500},key);assert.equal(r.status,200,JSON.stringify(r.data));
+ r=await request(catalogApi,undefined,{},'GET');assert.equal(r.data.pricing.collections.DECO.pricePerM2,3500);assert.equal(r.data.pricing.collections.MONALIZA.pricePerM2,2300);assert.equal(r.data.contacts.telegram,'mirazh_manager');
+ r=await request(catalogApi,{collection:'DECO',pricePerM2:5},key);assert.equal(r.status,400);
+ r=await request(auth,{action:'login',username:'editor',password:'Strong editor password 123'});const ed=r.headers['Set-Cookie'].split(';')[0];
+ r=await request(catalogApi,{collection:'DECO',pricePerM2:1000},{cookie:ed});assert.equal(r.status,403);
+ r=await request(catalogApi,{collection:'DECO',pricePerM2:1000},{origin:'https://evil.example'});assert.equal(r.status,403);
+});

@@ -4,7 +4,7 @@
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.css': 'text/css' };
-const STATIC = /^(index\.html|owner\.html|owner-calculator\.html|payment\.html|robots\.txt|sitemap\.xml|assets\/[\w./-]+|catalog\/[\w./-]+|data\/catalog\.json)$/;
+const STATIC = /^(index\.html|owner\.html|owner-calculator\.html|payment\.html|robots\.txt|sitemap\.xml|assets\/[\w./-]+|catalog\/[\w./-]+|data\/(catalog|pricing)\.json)$/;
 const SECURITY = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': 'max-age=31536000' };
 function createServer({ port = Number(process.env.PORT) || 3000, host = process.env.HOST || '127.0.0.1' } = {}) {
   const server = http.createServer(async (req, res) => {

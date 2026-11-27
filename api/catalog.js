@@ -1,2 +1,56 @@
-const {db,configured}=require('../lib/db.cjs');
-module.exports=async(req,res)=>{if(req.method!=='GET')return res.status(405).json({error:'GET required'});res.setHeader('Cache-Control','no-store');if(!configured())return res.json({publications:[]});try{const r=await(await db()).query('SELECT product_id,content FROM mirazh_publications');return res.json({publications:r.rows});}catch{return res.status(503).json({error:'Редакционные данные временно недоступны',publications:[]});}};
+// Public catalog extras (published texts, effective price list, manager contacts) and owner price editing.
+const {randomUUID}=require('node:crypto');
+const {db,tx,configured}=require('../lib/db.cjs');
+const a=require('../lib/auth.cjs');
+const defaults=require('../data/pricing.json');
+const P=require('../assets/pricing.js');
+
+function contacts(){
+  const tg=String(process.env.MANAGER_TELEGRAM||'').replace(/^@/,'');
+  return {telegram:/^[A-Za-z0-9_]{5,32}$/.test(tg)?tg:null,phone:/^\+?[0-9 ()-]{10,20}$/.test(process.env.MANAGER_PHONE||'')?process.env.MANAGER_PHONE:null};
+}
+// Defaults from the owner's price list, overridden by prices the owner saved in the cabinet.
+async function effectivePricing(p){
+  const out={note:defaults.note,collections:JSON.parse(JSON.stringify(defaults.collections))};
+  if(!p)return out;
+  const row=(await p.query("SELECT value FROM mirazh_settings WHERE key='pricing'")).rows[0];
+  for(const [name,v] of Object.entries(row?.value||{})){
+    const k=Object.keys(out.collections).find(n=>P.key(n)===P.key(name))||name;
+    out.collections[k]={...(out.collections[k]||{country:v.country||''}),...v};
+  }
+  return out;
+}
+function validate(b){
+  const name=String(b.collection||'').trim().toUpperCase();
+  if(!/^[A-Z0-9 ()\-]{2,40}$/.test(name))throw a.fail(400,'Укажите название коллекции латиницей');
+  const price=Number(b.pricePerM2);
+  if(!Number.isFinite(price)||price<100||price>1000000)throw a.fail(400,'Цена за м² — от 100 до 1 000 000 ₽');
+  const country=['Турция','Иран','Китай'].includes(b.country)?b.country:undefined;
+  return {name,value:{pricePerM2:Math.round(price),hidden:b.hidden===true,sale:b.sale===true,...(country?{country}:{})}};
+}
+
+module.exports=async(req,res)=>{
+  res.setHeader('Cache-Control','no-store');
+  try{
+    if(req.method==='GET'){
+      if(!configured())return res.json({publications:[],pricing:await effectivePricing(null),contacts:contacts()});
+      const p=await db();
+      const r=await p.query('SELECT product_id,content FROM mirazh_publications');
+      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:contacts()});
+    }
+    if(req.method!=='POST')throw a.fail(405,'Метод не поддерживается');
+    a.safeRequest(req);const user=await a.actor(req);a.permit(user,['owner']);
+    const {name,value}=validate(req.body||{});
+    await tx(async c=>{
+      const row=(await c.query("SELECT value FROM mirazh_settings WHERE key='pricing' FOR UPDATE")).rows[0];
+      const all={...(row?.value||{})};const before=all[name]||null;all[name]=value;
+      await c.query("INSERT INTO mirazh_settings(key,value,updated_by) VALUES('pricing',$1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value,updated_by=EXCLUDED.updated_by,updated_at=now()",[JSON.stringify(all),user.id]);
+      await c.query('INSERT INTO mirazh_audit(id,actor,action,product_id,before_content,after_content) VALUES($1,$2,$3,$4,$5,$6)',[randomUUID(),user.id,'pricing',name,JSON.stringify(before),JSON.stringify(value)]);
+    });
+    return res.json({ok:true,pricing:await effectivePricing(await db())});
+  }catch(e){
+    if(req.method==='GET')return res.status(503).json({error:'Редакционные данные временно недоступны',publications:[]});
+    return a.respondError(res,e);
+  }
+};
+module.exports.effectivePricing=effectivePricing;
