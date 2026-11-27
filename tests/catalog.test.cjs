@@ -30,3 +30,10 @@ test('retail prices come only from the owner price list: area x price per m2, sh
  const real=P.prepare(JSON.parse(fs.readFileSync(path.join(root,'data/catalog.json'))),JSON.parse(fs.readFileSync(path.join(root,'data/pricing.json'))));
  assert.ok(real.length>1000);assert.ok(real.every(p=>p.minPrice>0&&p.sizes.every(s=>s.retailPrice>0)));assert.equal(new Set(real.map(p=>p.id)).size,real.length);
 });
+test('colours come from supplier colour codes, designs and specs from the client characteristics',()=>{
+ const P=require('../assets/pricing.js');
+ assert.deepEqual(P.colors('LIMA 3578A BROWN-BEIGE'),['Бежевый','Коричневый']);assert.deepEqual(P.colors('FARSI 1200 G122 FILI'),[]);
+ assert.deepEqual(P.designs('Современный, классический, восточный'),['Классический','Современный','Восточный']);
+ const out=P.prepare([{id:'a',name:'DECO 1 GREY',collection:'DECO',sizes:[{label:'2x3 м'}]}],{collections:{DECO:{pricePerM2:3300}}},JSON.parse(fs.readFileSync(path.join(root,'data/collections.json'))));
+ assert.equal(out[0].specs.density,'880 000 узл/м²');assert.deepEqual(out[0].colors,['Серый']);
+});

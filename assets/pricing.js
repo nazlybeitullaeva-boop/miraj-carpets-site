@@ -31,10 +31,33 @@
   }
   const SHAPE_SLUG = { 'прямоугольный': 'rect', 'овальный': 'oval', 'круглый': 'round', 'квадратный': 'square', 'дорожка': 'runner' };
   const shapeOf = label => (String(label).split(' · ')[1] || '').trim();
+  // Colour families from the supplier's colour code in the product name (e.g. "BROWN-BEIGE").
+  const COLORS = [
+    ['Серый', /\b(GREY|GRAY|GRI|GRİ|SILVER|ANTH?RA[CS]I?TE?|ANTRACIT|ANTRASIT|SMOKY?|SMOKE|PIGEON|COAL)\b/],
+    ['Бежевый', /\b(CREAM|KREM|IVORY|BEIGE|BEJ|BEGIE|BEIG|NATURAL|BONE|V[Iİ]ZON)\b/],
+    ['Коричневый', /\b(BROWN|COFFEE|KAHVE|NESCAFEE?|WALNUT|TUTUN)\b/],
+    ['Терракотовый', /\b(TERRA|RUST|ORANGE|TARCIN)\b/],
+    ['Синий', /\b(BLUE|NAVY|MAVI|TURQUOISE)\b/],
+    ['Белый', /\b(WHITE|BEYAZ)\b/],
+    ['Золотой', /\b(GOLD|GOLDEN|YELLOW)\b/],
+    ['Красный', /\b(RED|BORDO|MARSELA)\b/],
+    ['Зелёный', /\b(GREEN)\b/],
+    ['Розовый', /\b(PINK|ROSE|PUDRA)\b/],
+    ['Фиолетовый', /\b(LILAC|PURPLE|MOR)\b/],
+    ['Чёрный', /\b(BLACK)\b/],
+    ['Разноцветный', /\b(MULTI)\b/]
+  ];
+  function colors(name) {
+    const text = ' ' + String(name || '').toUpperCase().replace(/[^A-ZİÇŞĞÖÜ0-9]+/g, ' ') + ' ';
+    return COLORS.filter(([, re]) => re.test(text)).map(([c]) => c);
+  }
+  const DESIGNS = [['Классический', /классич/i], ['Современный', /современ|модерн/i], ['Абстракция', /абстрак/i], ['Восточный', /восточн/i]];
+  const designs = text => DESIGNS.filter(([, re]) => re.test(text || '')).map(([d]) => d);
   // Applies prices, hides collections absent from the price list and splits one supplier
   // product into separate cards per shape (oval and rectangular are separate cards for buyers).
-  function prepare(products, pricing) {
-    const prices = table(pricing), out = [];
+  function prepare(products, pricing, specsSource) {
+    const prices = table(pricing), out = [], specs = new Map();
+    for (const [name, row] of Object.entries((specsSource && specsSource.collections) || {})) specs.set(key(name), row);
     for (const p of products) {
       const row = prices.get(key(p.collection));
       if (!row) continue;
@@ -50,6 +73,7 @@
         out.push({ ...p, id: first ? p.id : `${p.id}-${slug}`, baseId: p.id, shape: shape || p.shape,
           name: groups.size > 1 && shape ? `${p.name} · ${shape}` : p.name,
           sizes, pricePerM2: row.pricePerM2, sale: !!row.sale,
+          specs: specs.get(key(p.collection)) || null, colors: colors(p.name), designs: designs((specs.get(key(p.collection)) || {}).design),
           minPrice: Math.min(...sizes.map(s => s.retailPrice).filter(v => v !== null)) });
         first = false;
       }
@@ -57,5 +81,5 @@
     for (const p of out) if (!Number.isFinite(p.minPrice)) p.minPrice = null;
     return out;
   }
-  return { key, table, area, sizePrice, prepare };
+  return { key, table, area, sizePrice, prepare, colors, designs };
 });
