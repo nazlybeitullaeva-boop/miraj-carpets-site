@@ -35,3 +35,12 @@ test('published SEO is rendered safely and unknown products return 404',async()=
  await product({method:'GET',query:{id:productId}},res);assert.equal(res.statusCode,200);assert.match(html,/Заголовок &quot;Мираж&quot;/);assert.ok(!html.includes('<script>alert(1)</script>'));assert.match(html,/\\u003cscript/);
  await product({method:'GET',query:{id:'missing'}},res);assert.equal(res.statusCode,404);
 });
+test('password change verifies old password and revokes existing sessions',async()=>{
+ let r=await request(auth,{action:'login',username:'owner',password:'Strong test password 123'});assert.equal(r.status,200);const oldCookie=r.headers['Set-Cookie'].split(';')[0];
+ r=await request(auth,{action:'change-password',currentPassword:'incorrect',newPassword:'New strong password 456'},{cookie:oldCookie});assert.equal(r.status,401);
+ r=await request(auth,{action:'change-password',currentPassword:'Strong test password 123',newPassword:'New strong password 456'},{cookie:oldCookie});assert.equal(r.status,200);const newCookie=r.headers['Set-Cookie'].split(';')[0];
+ r=await request(drafts,undefined,{cookie:oldCookie},'GET');assert.equal(r.status,401);
+ r=await request(drafts,undefined,{cookie:newCookie},'GET');assert.equal(r.status,200);
+ r=await request(auth,{action:'login',username:'owner',password:'Strong test password 123'});assert.equal(r.status,401);
+ r=await request(auth,{action:'login',username:'owner',password:'New strong password 456'});assert.equal(r.status,200);
+});

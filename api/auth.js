@@ -7,7 +7,13 @@ module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');try{
   const username=String(b.username||'').trim().toLowerCase();if(!/^[a-z0-9._-]{3,64}$/.test(username))throw a.fail(401,'Неверный логин или пароль');await a.limit('login-ip:'+String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0],50);await a.limit('login:'+username);const p=await db();const r=await p.query('SELECT * FROM mirazh_users WHERE username=$1',[username]);const user=r.rows[0];const matched=await a.passwordMatches(b.password,user?.password_hash);if(!matched||!user.active)throw a.fail(401,'Неверный логин или пароль');await a.newSession(res,user.id);return res.json({user:{id:user.id,username:user.username,role:user.role}});
  }
  if(b.action==='logout'){const token=a.cookie(req);if(token&&configured())await(await db()).query('DELETE FROM mirazh_sessions WHERE token_hash=$1',[a.digest(token)]);res.setHeader('Set-Cookie',`${a.cookieName}=; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=0`);return res.json({ok:true});}
- const user=await a.actor(req);a.permit(user,['owner']);
+ const user=await a.actor(req);
+ if(b.action==='change-password'){
+  if(user.bootstrap)throw a.fail(409,'Войдите по личному логину');
+  const hash=await a.passwordHash(b.newPassword);
+  await tx(async c=>{const r=await c.query('SELECT password_hash FROM mirazh_users WHERE id=$1 FOR UPDATE',[user.id]);if(!await a.passwordMatches(b.currentPassword,r.rows[0]?.password_hash))throw a.fail(401,'Текущий пароль неверен');await c.query('UPDATE mirazh_users SET password_hash=$1 WHERE id=$2',[hash,user.id]);await c.query('DELETE FROM mirazh_sessions WHERE user_id=$1',[user.id]);await c.query('INSERT INTO mirazh_audit(id,actor,action) VALUES($1,$2,$3)',[randomUUID(),user.id,'change-password']);});await a.newSession(res,user.id);return res.json({ok:true});
+ }
+ a.permit(user,['owner']);
  if(b.action==='users'){const r=await(await db()).query('SELECT id,username,role,active,created_at FROM mirazh_users ORDER BY created_at');return res.json({users:r.rows});}
  if(b.action==='create-user'){
   const username=String(b.username||'').trim().toLowerCase();if(!/^[a-z0-9._-]{3,64}$/.test(username)||!['owner','editor','viewer'].includes(b.role))throw a.fail(400,'Логин: 3–64 латинских символа, цифры, точка, дефис или подчёркивание. Выберите роль.');
