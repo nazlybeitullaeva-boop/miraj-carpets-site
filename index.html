@@ -124,7 +124,13 @@ h1 {font-size:clamp(36px,10vw,52px)!important;} #catalog-grid {gap:16px;} .rug-c
 #lb-img {object-fit:contain;}
 .rug-card {box-shadow:none;border-color:#e2dac9;}
 #catalog-more {min-height:48px;}
-</style></head>
+</style><style id="native-select-contrast">
+/* Native popup menus must not inherit pale text from dark filter controls. */
+select { color-scheme: light; }
+select option, select optgroup { color: #241c17 !important; background-color: #fffaf2 !important; }
+select option:disabled { color: #71675e !important; }
+</style>
+</head>
 <body class="selection:bg-obsidian-900 selection:text-gold-200">
 <!-- Shared Pearlescent SVG Gradient -->
 <svg aria-hidden="true" class="absolute pointer-events-none" height="0" width="0">
