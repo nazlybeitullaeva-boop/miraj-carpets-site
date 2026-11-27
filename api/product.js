@@ -8,11 +8,11 @@ async function image(req,res){
  try{
   const r=await fetch(u,{signal:AbortSignal.timeout(15000),headers:{'User-Agent':'Mozilla/5.0 (compatible; MirazhCatalog/1.0)','Accept':'image/*'}});
   const type=r.headers.get('content-type')||'';
-  if(!r.ok||!type.startsWith('image/')){res.statusCode=502;res.setHeader('Cache-Control','public, s-maxage=600');return res.end();}
+  if(!r.ok||!type.startsWith('image/')){res.setHeader('X-Upstream',r.status+' '+type.slice(0,40));res.statusCode=r.status===404?404:502;res.setHeader('Cache-Control','public, s-maxage=600');return res.end();}
   const body=Buffer.from(await r.arrayBuffer());
   res.setHeader('Content-Type',type);res.setHeader('Cache-Control','public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400');
   res.statusCode=200;return res.end(body);
- }catch{res.statusCode=504;return res.end();}
+ }catch(e){res.setHeader('X-Upstream','error '+String(e.cause?.code||e.name).slice(0,40));res.statusCode=504;return res.end();}
 }
 module.exports=async(req,res)=>{
  if(req.method!=='GET'&&req.method!=='HEAD'){res.statusCode=405;return res.end();}
