@@ -67,3 +67,12 @@ test('ACCESS_RESET_AT retires older accounts, sessions and lets the login be cre
   r=await request(auth,{action:'login',username:'old@example.com',password:'New strong password 456'});assert.equal(r.status,200);
  }finally{delete process.env.ACCESS_RESET_AT;}
 });
+test('OWNER_LOGIN bootstrap creates the owner once on first login',async()=>{
+ const a=require('../lib/auth.cjs');process.env.OWNER_LOGIN='Boss';process.env.OWNER_PASSWORD_HASH=await a.passwordHash('Boss strong password 1');
+ try{
+  let r=await request(auth,{action:'login',username:'boss',password:'wrong password here'});assert.equal(r.status,401);
+  r=await request(auth,{action:'login',username:'boss',password:'Boss strong password 1'});assert.equal(r.status,200,JSON.stringify(r.data));assert.equal(r.data.user.role,'owner');
+  r=await request(auth,{action:'login',username:'boss',password:'Boss strong password 1'});assert.equal(r.status,200);
+  r=await request(auth,{action:'users'},key);assert.equal(r.data.users.filter(u=>u.username==='boss').length,1);
+ }finally{delete process.env.OWNER_LOGIN;delete process.env.OWNER_PASSWORD_HASH;}
+});
