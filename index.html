@@ -735,6 +735,19 @@ select option:disabled { color: #71675e !important; }
       return p.photos.map(photo => ({...photo, cls:'scale-100 object-center'}));
     }
 
+    // Supplier photos go through Vercel image optimisation: fetched server-side (no hotlink block),
+    // resized for the screen and cached. On failure the original URL is tried, then a placeholder.
+    const OPTIMIZE_IMAGES = typeof location !== 'undefined' && /\.vercel\.app$|^miraj|^mirazh/.test(location.hostname);
+    function imgSrc(src, w) {
+      if (!OPTIMIZE_IMAGES || !/^https:\/\/(carpet\.msk\.ru|kovry-opt\.ru)\//.test(src)) return src;
+      return '/_vercel/image?url=' + encodeURIComponent(src) + '&w=' + w + '&q=75';
+    }
+    document.addEventListener('error', e => {
+      const el = e.target;
+      if (!el || el.tagName !== 'IMG') return;
+      if (el.dataset.orig && el.getAttribute('src') !== el.dataset.orig) { el.src = el.dataset.orig; return; }
+      if (!el.src.endsWith('/assets/photo-unavailable.svg')) { el.src = '/assets/photo-unavailable.svg'; el.classList.add('object-contain'); }
+    }, true);
     const fmtPrice = (n) => (n === null || n === undefined) ? 'Стоимость уточняется' : Number(n).toLocaleString('ru-RU') + ' ₽';
     const escapeHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -811,6 +824,7 @@ select option:disabled { color: #71675e !important; }
         return true;
       });
 
+      const noPhoto=p=>p.photos[0].src.startsWith('/assets/')?1:0;list.sort((a,b)=>noPhoto(a)-noPhoto(b));
       if(state.sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'ru',{numeric:true}));
       if(state.sort==='price-asc')list.sort((a,b)=>(a.minPrice??Infinity)-(b.minPrice??Infinity));
       if(state.sort==='price-desc')list.sort((a,b)=>(b.minPrice??-1)-(a.minPrice??-1));
@@ -832,7 +846,7 @@ select option:disabled { color: #71675e !important; }
         return `
           <article class="rug-card open-card overflow-hidden flex flex-col cursor-pointer" data-id="${p.id}">
             <div class="rug-card-arch-media relative aspect-[4/3] bg-ivory-100">
-              <img src="${p.photos[0].src}" alt="${escapeHtml(p.name)}" loading="lazy" class="w-full h-full object-contain hover:scale-[1.03] transition duration-500">
+              <img src="${imgSrc(p.photos[0].src,640)}" data-orig="${p.photos[0].src}" alt="${escapeHtml(p.name)}" loading="lazy" class="w-full h-full object-contain hover:scale-[1.03] transition duration-500">
               <span class="absolute top-3 left-3 px-3 py-1 rounded-full ${p.category === 'iran' ? 'bg-[#124E54]/90 border border-gold-400/50 text-gold-100' : 'bg-[#4E1019]/90 border border-gold-400/50 text-gold-100'} text-[11px] font-medium backdrop-blur-sm">${escapeHtml(p.country)} · ${escapeHtml(p.collection)}</span>
               <span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-full bg-black/65 text-gold-100 text-[10px]">${p.photos[0].src.startsWith('/assets/') ? 'Фото ожидается' : p.photos.length + ' фото'}</span>
               <button type="button" data-fav="${p.id}" aria-label="Избранное" class="fav-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow ${isFav ? 'text-oxblood-700' : 'text-ink-500'}">
@@ -890,7 +904,7 @@ select option:disabled { color: #71675e !important; }
     function renderLightbox() {
       const ph = state.lbPhotos[state.lbIdx] || state.lbPhotos[0];
       const img = document.getElementById('lb-img');
-      img.src = ph.src;
+      img.dataset.orig = ph.src; img.src = imgSrc(ph.src, 1920);
       img.style.transform = `scale(${state.lbZoom})`;
       document.getElementById('lb-caption').textContent = `${state.lbIdx + 1} / ${state.lbPhotos.length} — ${ph.label}`;
       document.getElementById('lb-zoom-val').textContent = Math.round(state.lbZoom * 100) + '%';
@@ -979,7 +993,7 @@ select option:disabled { color: #71675e !important; }
           <!-- 5-Angle Gallery (Interior + Sides + Pile + Underside Backing) with Swipe & Zoom -->
           <div class="lg:col-span-6 space-y-3">
             <div id="pm-swipe-area" style="touch-action:pan-y" class="relative aspect-[4/3] rounded-2xl overflow-hidden bg-ivory-100 border border-gold-400/50 cursor-zoom-in">
-              <img src="${curPh.src}" alt="${escapeHtml(p.name)} — ${curPh.label}" class="w-full h-full object-cover transition duration-300 ${curPh.cls}">
+              <img src="${imgSrc(curPh.src,1080)}" data-orig="${curPh.src}" alt="${escapeHtml(p.name)} — ${curPh.label}" class="w-full h-full object-cover transition duration-300 ${curPh.cls}">
               ${gallery.length > 1 ? `<button type="button" id="pm-prev-ph" aria-label="Предыдущий ракурс" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-obsidian-900/75 text-gold-200 flex items-center justify-center hover:bg-obsidian-900">‹</button>
               <button type="button" id="pm-next-ph" aria-label="Следующий ракурс" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-obsidian-900/75 text-gold-200 flex items-center justify-center hover:bg-obsidian-900">›</button>` : ''}
               <button type="button" id="pm-open-lb" class="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-obsidian-900/85 text-gold-200 text-xs font-medium">
@@ -990,7 +1004,7 @@ select option:disabled { color: #71675e !important; }
             <div class="grid grid-cols-5 gap-1.5 ${gallery.length > 1 ? '' : 'hidden'}">
               ${gallery.map((ph, idx) => `
                 <button type="button" data-ph-idx="${idx}" class="pm-thumb relative aspect-[4/3] rounded-xl overflow-hidden border-2 transition ${state.activePhotoIdx === idx ? 'border-obsidian-900 shadow' : 'border-ivory-200 opacity-75 hover:opacity-100'}">
-                  <img src="${ph.src}" alt="${ph.label}" class="w-full h-full object-cover ${ph.cls}">
+                  <img src="${imgSrc(ph.src,320)}" data-orig="${ph.src}" loading="lazy" alt="${ph.label}" class="w-full h-full object-cover ${ph.cls}">
                                   </button>`).join('')}
             </div>
           </div>
@@ -1131,7 +1145,7 @@ select option:disabled { color: #71675e !important; }
         const s = p.sizes[item.sizeIdx] || p.sizes[0];
         return `
           <div class="bg-white rounded-xl border border-ivory-200 p-3 flex gap-3">
-            <img src="${p.photos[0].src}" alt="${escapeHtml(p.name)}" class="w-16 h-14 rounded-lg object-cover shrink-0">
+            <img src="${imgSrc(p.photos[0].src,640)}" data-orig="${p.photos[0].src}" alt="${escapeHtml(p.name)}" class="w-16 h-14 rounded-lg object-cover shrink-0">
             <div class="flex-1 min-w-0 text-xs">
               <div class="font-semibold text-ink-900 truncate">${escapeHtml(p.name)}</div>
               <div class="text-ink-500">Арт. ${escapeHtml(p.sku)} · ${escapeHtml(s.label)}</div>
@@ -1197,7 +1211,7 @@ select option:disabled { color: #71675e !important; }
       const cur = gallery[coViewAngleIdx] || gallery[0];
       box.innerHTML = `
         <div id="co-view-stage" class="relative aspect-[16/11] rounded-xl overflow-hidden border border-gold-400/60 bg-ivory-100 cursor-zoom-in">
-          <img src="${cur.src}" alt="${escapeHtml(p.name)} — ${cur.label}" class="w-full h-full object-cover transition duration-300 ${cur.cls}">
+          <img src="${imgSrc(cur.src,640)}" data-orig="${cur.src}" alt="${escapeHtml(p.name)} — ${cur.label}" class="w-full h-full object-cover transition duration-300 ${cur.cls}">
           <span class="absolute bottom-2 left-2 px-2.5 py-0.5 rounded bg-obsidian-900/85 text-gold-200 text-[10px]">${escapeHtml(p.name)} · ${cur.label}</span>
           <button type="button" id="co-view-zoom" class="absolute bottom-2 right-2 px-2.5 py-0.5 rounded bg-obsidian-900/85 text-gold-200 text-[10px]">Увеличить</button>
         </div>
@@ -1225,7 +1239,7 @@ select option:disabled { color: #71675e !important; }
         return `
           <div class="p-2.5 rounded-xl bg-ivory-50 border border-ivory-200 flex gap-3 items-center">
             <button type="button" data-co-gal="${p.id}" class="co-open-gal relative w-14 h-12 rounded-lg overflow-hidden shrink-0 border border-gold-400/50">
-              <img src="${p.photos[0].src}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover">
+              <img src="${imgSrc(p.photos[0].src,640)}" data-orig="${p.photos[0].src}" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover">
             </button>
             <div class="flex-1 min-w-0 text-xs space-y-0.5">
               <div class="font-semibold text-ink-900 truncate">${escapeHtml(p.name)}</div>

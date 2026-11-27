@@ -72,5 +72,21 @@
       "path": "/api/finance?cron=1",
       "schedule": "17 4 * * *"
     }
-  ]
+  ],
+  "images": {
+    "sizes": [
+      320,
+      640,
+      1080,
+      1920
+    ],
+    "domains": [
+      "carpet.msk.ru",
+      "kovry-opt.ru"
+    ],
+    "formats": [
+      "image/webp"
+    ],
+    "minimumCacheTTL": 2592000
+  }
 }
