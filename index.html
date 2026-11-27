@@ -395,9 +395,7 @@ select option:disabled { color: #71675e !important; }
 <div class="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-ivory-200 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
 <div class="text-xs text-ink-500 truncate" id="pm-breadcrumb">Каталог</div>
 <div class="flex items-center gap-2">
-<button class="text-xs px-2.5 py-1.5 rounded-lg bg-ivory-100 hover:bg-ivory-200 text-ink-700 font-medium transition" id="pm-copy-sku" type="button">
-<span id="pm-sku-text">Арт.</span>
-</button>
+<span class="hidden sm:inline text-xs px-2.5 py-1.5 text-ink-500 whitespace-nowrap" id="pm-sku-text">Арт.</span>
 <button aria-label="Закрыть" class="p-1.5 rounded-lg hover:bg-ivory-200 text-ink-700" id="pm-close" type="button">
 <svg class="lucide lucide-x w-5 h-5" data-lucide="x" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
 </button>
@@ -1014,16 +1012,16 @@ select option:disabled { color: #71675e !important; }
 
             <div class="mb-4">
               <div class="text-xs font-medium text-ink-700 mb-2">Доступные размеры:</div>
-              <div class="flex flex-wrap gap-2">
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 ${p.sizes.map((s, idx) => `
-                  <button type="button" data-sz="${idx}" class="pm-sz-btn px-3.5 py-2 rounded-xl text-xs font-semibold border transition ${state.activeSizeIdx === idx ? 'bg-obsidian-900 text-gold-200 border-obsidian-900' : 'bg-white text-ink-700 border-ivory-300'}">${escapeHtml(s.label)}</button>
+                  <button type="button" data-sz="${idx}" class="pm-sz-btn px-3 py-2 rounded-xl text-left border transition ${state.activeSizeIdx === idx ? 'bg-obsidian-900 text-gold-200 border-obsidian-900' : 'bg-white text-ink-700 border-ivory-300'}"><span class="block text-xs font-semibold">${escapeHtml(String(s.label).split(' · ')[0])}</span><span class="block text-[11px] opacity-75">${s.retailPrice ? fmtPrice(s.retailPrice) : 'цена по запросу'}</span></button>
                 `).join('')}
               </div>
             </div>
 
             <div class="mb-5 p-3.5 rounded-xl bg-oxblood-50 border border-oxblood-700/25 text-xs text-ink-700 space-y-1">
               ${p.editorialDescription ? `<p class="mb-3 text-ink-700">${escapeHtml(p.editorialDescription)}</p>` : ''}<div class="font-semibold text-oxblood-700">Условия покупки</div>
-              <div>Примерки нет. Наличие, доставку по Москве и России и оплату уточняет консультант. Условия возврата — <button type="button" id="pm-open-terms" class="underline font-medium text-oxblood-700">подробнее до оформления</button>.</div>
+              <div>Примерки нет. Наличие, доставку по Москве и России и оплату уточняет консультант. Условия возврата — <button type="button" id="pm-open-terms" class="underline font-medium text-oxblood-700" style="display:inline;width:auto;min-height:0;padding:0;margin:0;background:none;border:0">подробнее до оформления</button>.</div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-auto">
@@ -1126,7 +1124,7 @@ select option:disabled { color: #71675e !important; }
       const qty = state.cart.reduce((a, i) => a + i.qty, 0);
       const { sum, hasUnknown } = calcCartSum();
       document.getElementById('cart-total-qty').textContent = qty;
-      document.getElementById('cart-subtotal').textContent = 'Стоимость уточняется';
+      document.getElementById('cart-subtotal').textContent = !state.cart.length ? '0 ₽' : hasUnknown ? (sum ? fmtPrice(sum) + ' + уточняется' : 'Стоимость уточняется') : fmtPrice(sum);
       document.getElementById('btn-proceed-checkout').disabled = !state.cart.length;
 
       if (!state.cart.length) {
@@ -1376,13 +1374,6 @@ select option:disabled { color: #71675e !important; }
       // Product modal
       document.getElementById('pm-close').addEventListener('click', closeProductModal);
       document.getElementById('product-modal').addEventListener('click', e => { if (e.target.id === 'product-modal') closeProductModal(); });
-      document.getElementById('pm-copy-sku').addEventListener('click', () => {
-        const p = PRODUCTS.find(x => x.id === state.activeProductId);
-        if (!p) return;
-        const ta = document.createElement('textarea'); ta.value = p.sku; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-        showToast(`Артикул ${escapeHtml(p.sku)} скопирован`);
-      });
-
       // Lightbox controls + Touch Swipe
       document.getElementById('lb-close').addEventListener('click', () => document.getElementById('lightbox-modal').classList.add('hidden'));
       document.getElementById('lb-prev').addEventListener('click', () => lbStep(-1));
