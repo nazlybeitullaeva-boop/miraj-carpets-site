@@ -1,0 +1,1 @@
+module.exports=(req,res)=>{res.setHeader('Cache-Control','no-store');res.json({pricesPublished:false,payment:process.env.YOOKASSA_SHOP_ID?'test-configuration-pending':'not-connected',delivery:{moscow:'manual-confirmation',cdek:process.env.CDEK_CLIENT_ID?'configuration-pending':'not-connected',post:process.env.POCHTA_TOKEN?'configuration-pending':'not-connected'}});};

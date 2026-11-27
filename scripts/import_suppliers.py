@@ -1,0 +1,73 @@
+import requests,json5,re,json,sys,time,html
+from pathlib import Path
+from bs4 import BeautifulSoup
+from urllib.parse import urljoin,urlparse
+from concurrent.futures import ThreadPoolExecutor
+sys.stdout.reconfigure(encoding='utf-8')
+login=input('Supplier login: '); password=input('Supplier password: ')
+all_products={p['id']:p for p in json.loads(Path('data/catalog.json').read_text(encoding='utf-8'))} if Path('data/catalog.json').exists() else {};report=[]
+def parse(text,key):
+ m=re.search(r'\b'+key+r'\s*:\s*',text)
+ if not m:return None
+ value,error,pos=json5.parse(text[m.end():],consume_trailing=False)
+ if error: raise ValueError(error[:100])
+ return value
+for host in ['https://carpet.msk.ru','https://kovry-opt.ru']:
+ session=requests.Session(); r=session.post(host+'/catalog/',data={'AUTH_FORM':'Y','TYPE':'AUTH','USER_LOGIN':login,'USER_PASSWORD':password},timeout=45);r.encoding='utf-8'
+ if 'name="USER_PASSWORD"' in r.text:raise RuntimeError('Authentication failed: '+host)
+ soup=BeautifulSoup(r.text,'html.parser')
+ links={urljoin(host,a['href']).split('?')[0] for a in soup.select('a[href]') if re.match(r'^/catalog/[^/]+/[^/]+/$',a['href'])}
+ # Include country roots: they contain collections not always expanded in the menu.
+ links.update(urljoin(host,a['href']) for a in soup.select('a[href]') if re.match(r'^/catalog/[^/]+/$',a['href']))
+ def get(url):
+  for attempt in range(4):
+   rr=session.get(url,timeout=60);time.sleep(1)
+   if rr.status_code==200:
+    rr.encoding='utf-8';return url,rr.text
+   session.post(host+'/',data={'AUTH_FORM':'Y','TYPE':'AUTH','USER_LOGIN':login,'USER_PASSWORD':password},timeout=45);time.sleep(1)
+  print('FAILED',url,rr.status_code,flush=True);return url,''
+ queue=[host+'/catalog/'+country+'/' for country in (['turtsiya'] if 'carpet.msk' in host else ['turtsiya','iran','kitay'])];seen=set();count=0
+ while queue:
+  batch=[u for u in queue if u not in seen];queue=[]
+  with ThreadPoolExecutor(max_workers=1) as pool:
+   for url,text in map(get,batch):
+    seen.add(url);sp=BeautifulSoup(text,'html.parser')
+    for a in sp.select('a[href]'):
+     if False:
+      link=urljoin(host,a['href'])
+      if link not in seen:queue.append(link)
+    for tag in sp.find_all('script'):
+     js=tag.get_text()
+     if 'items: [' not in js:continue
+     items=parse(js,'items');props=parse(js,'skuProps') or {};pagination=parse(js,'pagination') or {}
+     for n in range(2,1+(int(pagination.get('totalRecords',0))+99)//100):
+      link=url.split('?')[0]+'?PAGEN_1='+str(n)
+      if link not in seen:queue.append(link)
+     for item in items:
+      pid=urlparse(host).hostname.split('.')[0]+'-'+str(item['id'])
+      pr={p['code']:p.get('value','') for p in item.get('props',[])}
+      propdefs={str(p['ID']):p for arr in props.values() for p in arr}
+      sizes=[]
+      for variant in item.get('products',{}).values():
+       values={}
+       for k,v in variant.get('tree',{}).items():
+        d=propdefs.get(k.replace('PROP_',''),{});values[d.get('CODE',k)]=d.get('VALUES',{}).get(str(v),{}).get('NAME',str(v))
+       label=values.get('RAZMER') or values.get('SIZE') or variant.get('name') or 'Размер уточняется'
+       shape=values.get('FORMA','');shape={'P':'прямоугольный','OV':'овальный','D':'круглый'}.get(shape,shape);qty=variant.get('inStock')
+       sizes.append({'label':str(label)+' м'+(' · '+str(shape) if shape else ''),'retailPrice':None,'stockStatus':('В наличии у поставщика' if float(qty or 0)>0 else 'Наличие уточняется'),'supplierVariantId':str(variant['id'])})
+      gallery=[]
+      preview=item.get('preview') or {};src=preview.get('SRC')
+      for photo in ([{'src':src}] if src else [])+item.get('gallery',[]):
+       src=photo.get('src') or photo.get('SRC')
+       if src and urljoin(host,src) not in [x['src'] for x in gallery]:gallery.append({'src':urljoin(host,src),'label':'Фото поставщика '+str(len(gallery)+1)})
+      if not gallery:gallery=[{'src':'/assets/photo-unavailable.svg','label':'Фото поставщик не предоставил'}]
+      country=pr.get('STRANA','Уточняется')
+      all_products[pid]={'id':pid,'sku':item.get('vendorCode') or str(item['id']),'name':item['name'],'collection':pr.get('KOLLEKTSIYA',''),'category':'turkey' if country=='Турция' else 'iran' if country.lower()=='иран' else 'other','country':('Иран' if country.lower()=='иран' else country),'properties':pr,'supplier':urlparse(host).hostname,'sourceUrl':urljoin(host,item['url']),'shape':'См. выбранный размер','color':pr.get('KODTSVETA','См. фото'),'material':pr.get('MATERIAL','Уточняется'),'density':pr.get('PLOTNOST','Уточняется'),'pileHeight':pr.get('VYSOTA_VORSA','Уточняется'),'weight':'Уточняется','photos':gallery,'interiorSrc':None,'missingPhotos':['Дополнительные ракурсы и фото в интерьере уточняются у поставщика'],'sizes':sizes or [{'label':'Размер уточняется','retailPrice':None,'stockStatus':'Уточняется'}],'reviews':[]}
+    Path('data/catalog.json').write_text(json.dumps(list(all_products.values()),ensure_ascii=False),encoding='utf-8')
+    count+=1
+    print(host,'pages',count,'products',len(all_products),flush=True)
+  queue=list(dict.fromkeys(queue))
+ report.append({'host':host,'pages':len(seen)})
+Path('data/catalog.json').write_text(json.dumps(list(all_products.values()),ensure_ascii=False),encoding='utf-8')
+Path('data/import-report.json').write_text(json.dumps({'sources':report,'products':len(all_products),'pricesIncluded':False,'importDate':'2026-11-27'},ensure_ascii=False,indent=2),encoding='utf-8')
+print('COMPLETE',len(all_products))

@@ -4,3 +4,9 @@ tests
 README.txt
 node_modules
 .env*
+
+scripts
+private
+.env.example
+
+README.md

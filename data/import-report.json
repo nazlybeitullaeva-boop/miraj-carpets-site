@@ -1,0 +1,15 @@
+{
+  "sources": [
+    {
+      "host": "https://carpet.msk.ru",
+      "pages": 5
+    },
+    {
+      "host": "https://kovry-opt.ru",
+      "pages": 10
+    }
+  ],
+  "products": 1250,
+  "pricesIncluded": false,
+  "importDate": "2026-11-27"
+}

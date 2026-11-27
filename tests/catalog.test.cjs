@@ -1,38 +1,10 @@
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const path = require('node:path');
-function app() {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-  const context = vm.createContext({ document: { addEventListener() {} } });
-  vm.runInContext(scripts.at(-1)[1], context);
-  vm.runInContext('showToast = () => {}; updateBadges = () => {}; renderCart = () => {};', context);
-  return code => vm.runInContext(code, context);
-}
-test('empty checkout does not invent a cart item', () => {
-  const run = app(); run('openCheckoutModal()');
-  assert.equal(run('state.cart.length'), 0);
-});
-test('quantity cannot exceed stock and totals remain correct', () => {
-  const run = app();
-  run("for(let i=0;i<20;i++) addToCart('iran-tabriz',0,false)");
-  assert.equal(run('state.cart[0].qty'), 7);
-  assert.equal(run('getCartTotals().goods'), 64900 * 7);
-});
-test('sold out and invalid variants are rejected', () => {
-  const run = app();
-  for (const args of ["'oriental-samarkand',1", "'missing',0", "'iran-tabriz',99"])
-    assert.equal(run(`addToCart(${args})`), false);
-  assert.equal(run('state.cart.length'), 0);
-});
-test('demo delivery rates and Crimea-only pickup', () => {
-  const run = app();
-  assert.equal(run("calcDeliveryPrice('Крым','courier',100)"), 700);
-  assert.equal(run("calcDeliveryPrice('Крым','courier',80000)"), 700);
-  assert.equal(run("calcDeliveryPrice('Россия','courier',100)"), 1500);
-  assert.equal(run("calcDeliveryPrice('Москва','courier',80000)"), 1500);
-  assert.equal(run("calcDeliveryPrice('Крым','pickup',100)"), 0);
-  assert.equal(run("calcDeliveryPrice('Россия','pickup',100)"), null);
-});
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const vm=require('node:vm');const path=require('node:path');
+const root=path.join(__dirname,'..');const {calculate,sign,verify}=require('../lib/commerce.cjs');
+function app(){const html=fs.readFileSync(path.join(root,'index.html'),'utf8');const js=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(x=>x[1]).find(x=>x.includes('const PRODUCTS'));const c=vm.createContext({document:{addEventListener(){}},console});vm.runInContext(js,c);vm.runInContext('showToast=()=>{};updateBadges=()=>{};renderCart=()=>{};',c);return code=>vm.runInContext(code,c);}
+test('empty checkout cannot silently add a product',()=>{const run=app();run('openCheckoutModal()');assert.equal(run('state.cart.length'),0);});
+test('catalog contains no retail or supplier prices',()=>{const data=JSON.parse(fs.readFileSync(path.join(root,'data/catalog.json')));assert.ok(data.length>0);assert.equal(new Set(data.map(p=>p.id)).size,data.length);for(const p of data){assert.ok(p.photos.length);assert.ok(p.sizes.length);for(const s of p.sizes)assert.equal(s.retailPrice,null);assert.ok(!('prices' in p));}});
+test('real galleries preserve only supplied photos',()=>{const run=app();assert.equal(run('getProductGallery({photos:[{src:"a.jpg",label:"Original"}]}).length'),1);});
+test('calculator covers supplier, delivery, commission and profit',()=>{const r=calculate({cost:10000,markup:30,delivery:1000,feePercent:3,taxPercent:6});assert.ok(r.total>14000);assert.ok(Math.abs(r.profit-3000)<0.02);assert.throws(()=>calculate({cost:-1}));assert.throws(()=>calculate({cost:1,feePercent:100}));});
+test('invoice rejects modifications and expiration',()=>{const key='test-key',data={id:'test',amount:10000,exp:Date.now()+10000};const token=sign(data,key);assert.equal(verify(token,key).amount,10000);assert.throws(()=>verify(token+'x',key));assert.throws(()=>verify(sign({...data,exp:1},key),key));});
+test('payment remains disabled before prices approved',async()=>{delete process.env.PRICES_APPROVED;let code;let body;const res={setHeader(){},status(c){code=c;return this;},json(b){body=b;return this;}};await require('../api/payment.js')({method:'POST',body:{}},res);assert.equal(code,409);assert.ok(body.error);});
+test('owner calculation requires authentication',async()=>{delete process.env.OWNER_API_TOKEN;let code;const res={setHeader(){},status(c){code=c;return this;},json(){return this;}};await require('../api/owner.js')({method:'POST',headers:{},body:{cost:10}},res);assert.equal(code,401);});

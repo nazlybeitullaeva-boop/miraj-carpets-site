@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /owner-calculator.html
+Disallow: /payment.html
+Disallow: /data/
+Sitemap: https://uzor-doma.vercel.app/sitemap.xml
