@@ -72,32 +72,5 @@
       "path": "/api/finance?cron=1",
       "schedule": "17 4 * * *"
     }
-  ],
-  "images": {
-    "sizes": [
-      320,
-      640,
-      1080,
-      1920
-    ],
-    "qualities": [
-      75
-    ],
-    "remotePatterns": [
-      {
-        "protocol": "https",
-        "hostname": "carpet.msk.ru",
-        "pathname": "^/upload/.*$"
-      },
-      {
-        "protocol": "https",
-        "hostname": "kovry-opt.ru",
-        "pathname": "^/upload/.*$"
-      }
-    ],
-    "formats": [
-      "image/webp"
-    ],
-    "minimumCacheTTL": 2592000
-  }
+  ]
 }

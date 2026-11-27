@@ -1,7 +1,22 @@
 const catalog=require('../data/catalog.json');const P=require('../assets/pricing.js');const {effectivePricing}=require('./catalog.js');const {db,configured}=require('../lib/db.cjs');
 const escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Supplier photo proxy: fetched server-side (suppliers block hotlinking) and cached by the CDN for 30 days.
+const IMG_HOSTS=new Set(['carpet.msk.ru','kovry-opt.ru']);
+async function image(req,res){
+ let u;try{u=new URL(String(req.query.img));}catch{res.statusCode=400;return res.end();}
+ if(u.protocol!=='https:'||!IMG_HOSTS.has(u.hostname)||!/^\/upload\/[\w./-]+\.(jpe?g|png|webp)$/i.test(u.pathname)){res.statusCode=400;return res.end();}
+ try{
+  const r=await fetch(u,{signal:AbortSignal.timeout(15000),headers:{'User-Agent':'Mozilla/5.0 (compatible; MirazhCatalog/1.0)','Accept':'image/*'}});
+  const type=r.headers.get('content-type')||'';
+  if(!r.ok||!type.startsWith('image/')){res.statusCode=502;res.setHeader('Cache-Control','public, s-maxage=600');return res.end();}
+  const body=Buffer.from(await r.arrayBuffer());
+  res.setHeader('Content-Type',type);res.setHeader('Cache-Control','public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400');
+  res.statusCode=200;return res.end(body);
+ }catch{res.statusCode=504;return res.end();}
+}
 module.exports=async(req,res)=>{
  if(req.method!=='GET'&&req.method!=='HEAD'){res.statusCode=405;return res.end();}
+ if(req.query?.img)return image(req,res);
  const p=catalog.find(x=>x.id===req.query?.id);res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control','no-store');
  if(!p){res.statusCode=404;return res.end('<!doctype html><html lang="ru"><title>Ковёр не найден — Мираж</title><h1>Ковёр не найден</h1><a href="/">Открыть каталог</a></html>');}
  let edit={};if(configured()){try{edit=(await(await db()).query('SELECT content FROM mirazh_publications WHERE product_id=$1',[p.id])).rows[0]?.content||{};}catch{res.statusCode=503;return res.end('Карточка временно недоступна. Повторите позже.');}}

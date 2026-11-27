@@ -37,3 +37,7 @@ test('colours come from supplier colour codes, designs and specs from the client
  const out=P.prepare([{id:'a',name:'DECO 1 GREY',collection:'DECO',sizes:[{label:'2x3 м'}]}],{collections:{DECO:{pricePerM2:3300}}},JSON.parse(fs.readFileSync(path.join(root,'data/collections.json'))));
  assert.equal(out[0].specs.density,'880 000 узл/м²');assert.deepEqual(out[0].colors,['Серый']);
 });
+test('photo proxy only serves supplier upload images',async()=>{
+ const h=require('../api/product.js');const run=img=>new Promise(r=>h({method:'GET',query:{img}},{setHeader(){},end(){r(this.statusCode)}}));
+ assert.equal(await run('https://evil.example/upload/a.jpg'),400);assert.equal(await run('http://kovry-opt.ru/upload/a.jpg'),400);assert.equal(await run('https://kovry-opt.ru/admin/a.jpg'),400);assert.equal(await run('not a url'),400);
+});

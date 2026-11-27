@@ -735,12 +735,12 @@ select option:disabled { color: #71675e !important; }
       return p.photos.map(photo => ({...photo, cls:'scale-100 object-center'}));
     }
 
-    // Supplier photos go through Vercel image optimisation: fetched server-side (no hotlink block),
-    // resized for the screen and cached. On failure the original URL is tried, then a placeholder.
+    // Supplier photos go through the site's photo proxy: fetched server-side (no hotlink block)
+    // and cached by the CDN. On failure the original URL is tried, then a placeholder.
     const OPTIMIZE_IMAGES = typeof location !== 'undefined' && /\.vercel\.app$|^miraj|^mirazh/.test(location.hostname);
     function imgSrc(src, w) {
       if (!OPTIMIZE_IMAGES || !/^https:\/\/(carpet\.msk\.ru|kovry-opt\.ru)\//.test(src)) return src;
-      return '/_vercel/image?url=' + encodeURIComponent(src) + '&w=' + w + '&q=75';
+      return '/api/product?img=' + encodeURIComponent(src);
     }
     document.addEventListener('error', e => {
       const el = e.target;
