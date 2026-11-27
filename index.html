@@ -342,6 +342,10 @@ select option:disabled { color: #71675e !important; }
 <option class="bg-obsidian-900" value="Акрил (3600)">Акрил (3600)</option>
 <option class="bg-obsidian-900" value="Вискоза и акрил">Вискоза и акрил</option>
 </select>
+<select id="filter-shape" aria-label="Все формы" class="text-sm bg-white/[0.08] border border-gold-400/35 rounded-full px-4 py-2 text-gold-100"><option value="all">Все формы</option></select>
+<select id="filter-size" aria-label="Все размеры" class="text-sm bg-white/[0.08] border border-gold-400/35 rounded-full px-4 py-2 text-gold-100"><option value="all">Все размеры</option></select>
+<select id="filter-country" aria-label="Все страны" class="text-sm bg-white/[0.08] border border-gold-400/35 rounded-full px-4 py-2 text-gold-100"><option value="all">Все страны</option></select>
+<select id="filter-sort" aria-label="Сортировка" class="text-sm bg-white/[0.08] border border-gold-400/35 rounded-full px-4 py-2 text-gold-100"><option value="default">Порядок каталога</option><option value="name">По названию А–Я</option></select><button type="button" id="filter-reset" class="text-sm text-gold-100 underline px-3 py-2">Сбросить фильтры</button>
 <button class="inline-flex items-center gap-1.5 text-xs sm:text-sm px-4 py-2 rounded-full border border-gold-400/35 bg-white/[0.08] text-gold-100 hover:border-gold-400 transition" id="filter-favs-only" type="button">
 <svg class="lucide lucide-heart w-3.5 h-3.5 text-gold-400" data-lucide="heart" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
 <span>Избранное</span>
@@ -707,6 +711,7 @@ select option:disabled { color: #71675e !important; }
       category: 'all',
       collection: 'all',
       material: 'all',
+      shape: 'all', size: 'all', country: 'all', sort: 'default',
       search: '',
       favsOnly: false,
       favorites: new Set(),
@@ -740,12 +745,21 @@ select option:disabled { color: #71675e !important; }
     }
 
     // ==================== CATALOG RENDER ====================
+    function variantFacets(variant) {
+      const parts=variant.label.split(' · ');
+      return {size:parts[0].trim(),shape:(parts[1]||'').trim()};
+    }
+    function matchesVariant(p) {
+      return p.sizes.some(v=>{const f=variantFacets(v);return (state.size==='all'||f.size===state.size)&&(state.shape==='all'||f.shape===state.shape);});
+    }
     function renderCatalog() {
       document.getElementById('catalog-more')?.remove();
       const list = PRODUCTS.filter(p => {
         if (state.category !== 'all' && p.category !== state.category) return false;
         if (state.collection !== 'all' && p.collection !== state.collection) return false;
         if (state.material !== 'all' && p.material !== state.material) return false;
+        if (state.country !== 'all' && p.country !== state.country) return false;
+        if (!matchesVariant(p)) return false;
         if (state.favsOnly && !state.favorites.has(p.id)) return false;
         if (state.search.trim()) {
           const q = state.search.trim().toLowerCase();
@@ -754,6 +768,7 @@ select option:disabled { color: #71675e !important; }
         return true;
       });
 
+      if(state.sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'ru',{numeric:true}));
       document.getElementById('catalog-count').textContent = `Позиций: ${list.length}`;
       const grid = document.getElementById('catalog-grid');
       if (!list.length) {
@@ -761,7 +776,7 @@ select option:disabled { color: #71675e !important; }
         return;
       }
 
-      const signature = JSON.stringify([state.category,state.collection,state.material,state.search,state.favsOnly]);
+      const signature = JSON.stringify([state.category,state.collection,state.material,state.search,state.favsOnly,state.size,state.shape,state.country,state.sort]);
       if (signature !== state.lastCatalogFilter) { state.catalogLimit = 24; state.lastCatalogFilter = signature; }
       const shown = list.slice(0, state.catalogLimit || 24);
       document.getElementById('catalog-more')?.remove();
@@ -771,9 +786,9 @@ select option:disabled { color: #71675e !important; }
         return `
           <article class="rug-card open-card overflow-hidden flex flex-col cursor-pointer" data-id="${p.id}">
             <div class="rug-card-arch-media relative aspect-[4/3] bg-ivory-100">
-              <img src="${p.photos[0].src}" alt="${p.name}" class="w-full h-full object-cover hover:scale-[1.03] transition duration-500">
+              <img src="${p.photos[0].src}" alt="${p.name}" loading="lazy" class="w-full h-full object-contain hover:scale-[1.03] transition duration-500">
               <span class="absolute top-3 left-3 px-3 py-1 rounded-full ${p.category === 'iran' ? 'bg-[#124E54]/90 border border-gold-400/50 text-gold-100' : 'bg-[#4E1019]/90 border border-gold-400/50 text-gold-100'} text-[11px] font-medium backdrop-blur-sm">${p.country} · ${p.collection}</span>
-              <span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-full bg-black/65 text-gold-100 text-[10px]">${p.photos.length} фото поставщика</span>
+              <span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-full bg-black/65 text-gold-100 text-[10px]">${p.photos[0].src.startsWith('/assets/') ? 'Фото ожидается' : p.photos.length + ' фото поставщика'}</span>
               <button type="button" data-fav="${p.id}" aria-label="Избранное" class="fav-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow ${isFav ? 'text-oxblood-700' : 'text-ink-500'}">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
               </button>
@@ -1208,6 +1223,19 @@ select option:disabled { color: #71675e !important; }
         }
       } catch { document.getElementById('catalog-grid').textContent='Не удалось загрузить каталог. Обновите страницу.'; return; }
 
+      for(const [field,label] of [['shape','Все формы'],['size','Все размеры'],['country','Все страны']]) {
+        const select=document.getElementById('filter-'+field);
+        const values=field==='country'?PRODUCTS.map(p=>p.country):PRODUCTS.flatMap(p=>p.sizes.map(v=>variantFacets(v)[field]));
+        [...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru',{numeric:true})).forEach(v=>select.add(new Option(v,v)));
+        select.addEventListener('change',()=>{state[field]=select.value;renderCatalog();});
+      }
+      document.getElementById('filter-sort').onchange=e=>{state.sort=e.target.value;renderCatalog();};
+      document.getElementById('filter-reset').onclick=()=>{
+        for(const key of ['collection','material','shape','size','country']){state[key]='all';document.getElementById('filter-'+key).value='all';}
+        state.sort='default';document.getElementById('filter-sort').value='default';
+        state.search='';document.querySelectorAll('#header-search, #mobile-search').forEach(el=>el.value='');
+        state.favsOnly=false;document.getElementById('filter-favs-only').classList.remove('gold-cta','text-obsidian-900','font-semibold');state.category='all';document.querySelector('.cat-tab[data-cat="all"]').click();renderCatalog();
+      };
       if (window.lucide) lucide.createIcons();
       renderCatalog();
       const requestedProduct=new URLSearchParams(location.search).get('product');
