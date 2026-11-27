@@ -684,7 +684,7 @@ select option:disabled { color: #71675e !important; }
 <div class="text-sm font-medium">Консультант «Мираж»</div>
 <button class="p-1 rounded-lg hover:bg-white/10" id="ai-chat-close" type="button"><svg class="lucide lucide-x w-4 h-4" data-lucide="x" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
 </div>
-<div class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-xs min-h-[180px] max-h-[300px]" id="ai-chat-messages"><div class="flex justify-start"><div class="max-w-[85%] rounded-2xl px-3 py-2 bg-white border border-ivory-200 text-ink-900">Здравствуйте! Я консультант «Мираж». Помогу уточнить характеристики ковров, доставку по Москве и России (доставка по Москве) и условия покупки.</div></div></div>
+<div class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-xs min-h-[180px] max-h-[300px]" id="ai-chat-messages"><div class="flex justify-start"><div class="max-w-[85%] rounded-2xl px-3 py-2 bg-white border border-ivory-200 text-ink-900">Здравствуйте! Я справочник «Мираж». Отвечаю по опубликованным характеристикам и условиям. Для подтверждения цены и наличия нужен менеджер.</div></div></div>
 <form class="p-2.5 bg-white border-t border-ivory-200 flex gap-2" id="ai-chat-form">
 <input class="flex-1 text-xs bg-ivory-50 border border-ivory-300 rounded-xl px-3 py-2 focus:outline-none focus:border-gold-600" id="ai-chat-input" placeholder="Задайте вопрос..." type="text"/>
 <button class="px-3 py-2 rounded-xl bg-obsidian-900 text-gold-200 text-xs font-semibold" type="submit">→</button>
@@ -736,6 +736,26 @@ select option:disabled { color: #71675e !important; }
     const fmtPrice = (n) => (n === null || n === undefined) ? 'Стоимость уточняется' : Number(n).toLocaleString('ru-RU') + ' ₽';
     const escapeHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+    function productInquiry(p, sizeIdx=0, qty=1) {
+      return `Здравствуйте! Интересует ${p.name}\nАртикул: ${p.sku}\nРазмер: ${p.sizes[sizeIdx].label}\nКоличество: ${qty}\n${location.origin}/?product=${encodeURIComponent(p.id)}#catalog\nПодтвердите, пожалуйста, стоимость, наличие и доставку.`;
+    }
+    async function copyInquiry(text) {
+      try { await navigator.clipboard.writeText(text); showToast('Сообщение скопировано — отправьте его менеджеру'); }
+      catch { const box=document.createElement('textarea');box.value=text;document.body.append(box);box.select();const ok=document.execCommand('copy');box.remove();showToast(ok?'Сообщение скопировано':'Не удалось скопировать. Используйте кнопку Telegram.'); }
+    }
+    function telegramShare(text) {
+      return 'https://t.me/share/url?url='+encodeURIComponent(location.origin)+'&text='+encodeURIComponent(text);
+    }
+    function catalogAnswer(q) {
+      const low=q.toLocaleLowerCase('ru').trim();
+      if(/цен|стоим|скид|оплат/.test(low))return 'Цены ещё согласовываются. Онлайн-оплата пока недоступна. Откройте карточку ковра и скопируйте сообщение для уточнения стоимости у менеджера.';
+      if(/достав|самовывоз|сдэк|почт/.test(low))return 'Планируется доставка по Москве и России: курьер, СДЭК или Почта России. Автоматический расчёт и создание отправлений пока не подключены; способ, срок и стоимость нужно подтвердить у менеджера.';
+      if(/пример|возврат/.test(low))return 'Примерка на дому не предоставляется. Условия возврата указаны в разделе «Условия покупки»; обязательные права покупателя сохраняются.';
+      const found=PRODUCTS.filter(p=>p.sku.toLowerCase()===low||p.name.toLowerCase().includes(low));
+      if(found.length===1){const p=found[0];return `${p.name}. Артикул: ${p.sku}. Страна: ${p.country}. Материал: ${p.material}. Размеры: ${p.sizes.map(v=>v.label).join('; ')}. Наличие необходимо подтвердить у поставщика.`;}
+      if(found.length>1)return `Найдено товаров: ${found.length}. Уточните артикул или воспользуйтесь поиском в каталоге.`;
+      return 'Я справочник по опубликованному каталогу. Напишите точный артикул либо спросите об оплате, доставке или примерке. По другим вопросам нужен менеджер; его контакт пока не опубликован.';
+    }
     function showToast(msg) {
       const t = document.getElementById('toast');
       document.getElementById('toast-msg').textContent = msg;
@@ -965,7 +985,7 @@ select option:disabled { color: #71675e !important; }
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-auto">
               <button type="button" id="pm-add-cart" class="py-3.5 rounded-xl bg-obsidian-900 hover:bg-oxblood-700 text-gold-200 font-semibold text-sm transition">В корзину</button>
-              <button type="button" id="pm-buy-now" class="py-3.5 rounded-xl gold-cta text-obsidian-900 font-semibold text-sm transition">Оформить заказ</button>
+              <button type="button" id="pm-copy-inquiry" class="py-3 rounded-xl border border-ivory-300 text-sm">Скопировать вопрос о ковре</button><a id="pm-share-telegram" target="_blank" rel="noopener noreferrer" class="py-3 rounded-xl border border-ivory-300 text-sm text-center">Поделиться в Telegram</a><button type="button" id="pm-buy-now" class="py-3.5 rounded-xl gold-cta text-obsidian-900 font-semibold text-sm transition">Оформить заказ</button>
             </div>
           </div>
         </div>
@@ -999,6 +1019,8 @@ select option:disabled { color: #71675e !important; }
         closeProductModal();
         document.getElementById('page-terms-modal').classList.remove('hidden');
       });
+      document.getElementById('pm-copy-inquiry').onclick=()=>copyInquiry(productInquiry(p,state.activeSizeIdx));
+      document.getElementById('pm-share-telegram').href=telegramShare(productInquiry(p,state.activeSizeIdx));
       document.getElementById('pm-add-cart').addEventListener('click', () => addToCart(p.id, state.activeSizeIdx));
       document.getElementById('pm-buy-now').addEventListener('click', () => {
         addToCart(p.id, state.activeSizeIdx, false);
@@ -1337,11 +1359,14 @@ select option:disabled { color: #71675e !important; }
         e.preventDefault();
         if(!e.target.reportValidity()||!state.cart.length)return;
         document.getElementById('co-receipt-text').textContent='Вы подготовили список для согласования. Цена ещё не назначена, оплата не выполнялась, заявка не отправлена. Скачайте список и передайте менеджеру.';
-        const lines=state.cart.map(item=>{const p=PRODUCTS.find(p=>p.id===item.productId);return `${p.name} · ${p.sizes[item.sizeIdx].label} · ${item.qty} шт.`;});
+        const lines=state.cart.map(item=>{const p=PRODUCTS.find(p=>p.id===item.productId);return productInquiry(p,item.sizeIdx,item.qty);});
         const box=document.getElementById('co-receipt-box');box.replaceChildren();
         for(const text of lines){const row=document.createElement('p');row.textContent=text;box.append(row);}
         const download=document.createElement('button');download.type='button';download.textContent='Скачать список товаров';download.className='px-4 py-3 border rounded-xl mt-3';
         download.onclick=()=>{const blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mirazh-selection.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};box.append(download);
+        const copy=document.createElement('button');copy.type='button';copy.textContent='Скопировать сообщение';copy.className=download.className;copy.onclick=()=>copyInquiry(lines.join('\n\n'));box.append(copy);
+        const share=document.createElement('a');share.textContent='Поделиться в Telegram';share.className=download.className;share.href=telegramShare(lines.join('\n\n'));share.target='_blank';share.rel='noopener noreferrer';box.append(share);
+        const hint=document.createElement('p');hint.textContent='В Telegram выберите получателя и подтвердите отправку. Заявка автоматически не отправляется.';box.append(hint);
         document.getElementById('checkout-form').classList.add('hidden');document.getElementById('checkout-success').classList.remove('hidden');
       });
 
@@ -1388,7 +1413,7 @@ select option:disabled { color: #71675e !important; }
       document.getElementById('supplier-import-file').disabled = true;
 
       // Consultant Chat (No Fitting Promises!)
-      const chatMsgs = [{ from: 'bot', text: 'Здравствуйте! Я консультант «Мираж». Помогу уточнить характеристики ковров, доставку по Москве и России (доставка по Москве) и условия покупки.' }];
+      const chatMsgs = [{ from: 'bot', text: 'Здравствуйте! Я справочник «Мираж». Отвечаю по опубликованным характеристикам и условиям. Для подтверждения цены и наличия нужен менеджер.' }];
       const renderChat = () => {
         const box = document.getElementById('ai-chat-messages');
         box.innerHTML = chatMsgs.map(m => `<div class="flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}"><div class="max-w-[85%] rounded-2xl px-3 py-2 ${m.from === 'user' ? 'bg-obsidian-900 text-gold-100' : 'bg-white border border-ivory-200 text-ink-900'}">${m.text}</div></div>`).join('');
@@ -1405,10 +1430,7 @@ select option:disabled { color: #71675e !important; }
         chatMsgs.push({ from: 'user', text: escapeHtml(q) });
         inp.value = '';
         renderChat();
-        const low = q.toLowerCase();
-        let ans = 'Напишите артикул или желаемый размер — поможем подобрать вариант и уточним актуальную цену и наличие у поставщика.';
-        if (low.includes('примерк') || low.includes('возврат')) ans = 'Примерка на дому не предоставляется. Условия возврата применяются по ст. 26.1 ЗоЗПП РФ (итоговая редакция согласовывается до публикации).';
-        else if (low.includes('самовывоз') || low.includes('крым') || low.includes('доставк')) ans = 'Доставка по Москве и России (курьер по Москве, СДЭК и Почта России). Для Москвы предусмотрен курьер; по России — СДЭК и Почта России. Тарифы и сроки согласовываются.';
+        const ans = escapeHtml(catalogAnswer(q));
         setTimeout(() => { chatMsgs.push({ from: 'bot', text: ans }); renderChat(); }, 250);
       });
 
