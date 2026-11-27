@@ -4,7 +4,7 @@ module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');try{
  a.safeRequest(req);const b=req.body||{};
  if(req.method==='GET'){if(!configured())return res.json({database:false,user:null});let user=null;try{user=await a.actor(req);}catch(e){if(e.status!==401)throw e;}return res.json({database:true,user});}
  if(b.action==='login'){
-  const username=String(b.username||'').trim().toLowerCase();if(!/^[a-z0-9._-]{3,64}$/.test(username))throw a.fail(401,'Неверный логин или пароль');await a.limit('login-ip:'+String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0],50);await a.limit('login:'+username);const p=await db();const r=await p.query('SELECT * FROM mirazh_users WHERE username=$1',[username]);const user=r.rows[0];const matched=await a.passwordMatches(b.password,user?.password_hash);if(!matched||!user.active)throw a.fail(401,'Неверный логин или пароль');await a.newSession(res,user.id);return res.json({user:{id:user.id,username:user.username,role:user.role}});
+  const username=String(b.username||'').trim().toLowerCase();if(!/^[a-z0-9._@+-]{3,64}$/.test(username))throw a.fail(401,'Неверный логин или пароль');await a.limit('login-ip:'+String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0],50);await a.limit('login:'+username);const p=await db();const r=await p.query('SELECT * FROM mirazh_users WHERE username=$1',[username]);const user=r.rows[0];const matched=await a.passwordMatches(b.password,user?.password_hash);if(!matched||!user.active)throw a.fail(401,'Неверный логин или пароль');await a.newSession(res,user.id);return res.json({user:{id:user.id,username:user.username,role:user.role}});
  }
  if(b.action==='logout'){const token=a.cookie(req);if(token&&configured())await(await db()).query('DELETE FROM mirazh_sessions WHERE token_hash=$1',[a.digest(token)]);res.setHeader('Set-Cookie',`${a.cookieName}=; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=0`);return res.json({ok:true});}
  const user=await a.actor(req);
@@ -16,7 +16,7 @@ module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');try{
  a.permit(user,['owner']);
  if(b.action==='users'){const r=await(await db()).query('SELECT id,username,role,active,created_at FROM mirazh_users ORDER BY created_at');return res.json({users:r.rows});}
  if(b.action==='create-user'){
-  const username=String(b.username||'').trim().toLowerCase();if(!/^[a-z0-9._-]{3,64}$/.test(username)||!['owner','editor','viewer'].includes(b.role))throw a.fail(400,'Логин: 3–64 латинских символа, цифры, точка, дефис или подчёркивание. Выберите роль.');
+  const username=String(b.username||'').trim().toLowerCase();if(!/^[a-z0-9._@+-]{3,64}$/.test(username)||!['owner','editor','viewer'].includes(b.role))throw a.fail(400,'Логин: 3–64 латинских символа, цифры, точка, дефис или подчёркивание. Выберите роль.');
   const hash=await a.passwordHash(b.password);const id=randomUUID();await tx(async c=>{if((await c.query('SELECT id FROM mirazh_users WHERE username=$1',[username])).rows.length)throw a.fail(409,'Этот логин уже занят');await c.query('INSERT INTO mirazh_users(id,username,password_hash,role) VALUES($1,$2,$3,$4)',[id,username,hash,b.role]);await c.query('INSERT INTO mirazh_audit(id,actor,action,after_content) VALUES($1,$2,$3,$4)',[randomUUID(),user.id,'create-user',JSON.stringify({id,username,role:b.role})]);});return res.json({id,username,role:b.role});
  }
  if(b.action==='reset-password'){
