@@ -15,7 +15,9 @@ def parse(text,key):
  value,error,pos=json5.parse(text[m.end():],consume_trailing=False)
  if error: raise ValueError(error[:100])
  return value
-for host in ['https://carpet.msk.ru','https://kovry-opt.ru']:
+# IMPORT_HOSTS=kovry-opt.ru updates one supplier site; products of the other site are kept as they are.
+HOSTS=[h for h in ['https://carpet.msk.ru','https://kovry-opt.ru'] if not os.environ.get('IMPORT_HOSTS') or urlparse(h).hostname in os.environ['IMPORT_HOSTS'].split(',')]
+for host in HOSTS:
  session=requests.Session(); r=session.post(host+'/catalog/',data={'AUTH_FORM':'Y','TYPE':'AUTH','USER_LOGIN':login,'USER_PASSWORD':password},timeout=45);r.encoding='utf-8'
  if 'name="USER_PASSWORD"' in r.text:raise RuntimeError('Authentication failed: '+host)
  soup=BeautifulSoup(r.text,'html.parser')
@@ -81,7 +83,10 @@ for host in ['https://carpet.msk.ru','https://kovry-opt.ru']:
  report.append({'host':host,'pages':len(seen)})
 all_products={k:v for k,v in all_products.items() if v['sizes']}
 # Products the supplier no longer lists are kept as "Нет в наличии" instead of disappearing.
+imported={urlparse(h).hostname for h in HOSTS}
 for old in previous:
+ if old['id'] not in all_products and old.get('supplier') not in imported:
+  all_products[old['id']]=old;continue
  if old['id'] not in all_products:
   old['sizes']=[{**s,'stockStatus':'Нет в наличии'} for s in old['sizes']];all_products[old['id']]=old
 if previous and len(all_products)<len(previous)*0.6:
