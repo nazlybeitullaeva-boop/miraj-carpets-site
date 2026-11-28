@@ -115,6 +115,6 @@
     api = e.detail.api;
     if (!e.detail.database || !['owner', 'editor'].includes(e.detail.user.role)) return;
     el('stock').hidden = false;
-    try { const r = await fetch('/data/catalog.json'); catalog = await r.json(); await reload(); } catch (err) { say(err.message); }
+    try { const r = await fetch('/data/catalog.json'); catalog = await r.json(); await reload(); search(); } catch (err) { say(err.message); }
   }, { once: true });
 })();
