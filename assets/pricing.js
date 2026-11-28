@@ -29,7 +29,7 @@
     const m = String(label || '').replace(/,/g, '.').match(/(\d+(?:\.\d+)?)\s*[xх×*]\s*(\d+(?:\.\d+)?)/i);
     return m ? [Number(m[1]), Number(m[2])].sort((x, y) => x - y) : null;
   }
-  // Rolled runner ("0,8x25 м · дорожка"): sold cut to length, priced per running metre = width × price per m².
+  // Rolled runner ("0,8x25 м · ковровая дорожка"): sold cut to length, priced per running metre = width × price per m².
   function perMeter(label) {
     const d = dims(label);
     return /дорожка/i.test(String(label)) && !!d && d[1] >= 10;
@@ -41,7 +41,7 @@
     const a = area(label);
     return a === null ? null : Math.round(a * pricePerM2);
   }
-  const SHAPE_SLUG = { 'прямоугольный': 'rect', 'овальный': 'oval', 'круглый': 'round', 'квадратный': 'square', 'дорожка': 'runner' };
+  const SHAPE_SLUG = { 'прямоугольный': 'rect', 'овальный': 'oval', 'круглый': 'round', 'квадратный': 'square', 'дорожка': 'runner', 'ковровая дорожка': 'runner' };
   const shapeOf = label => (String(label).split(' · ')[1] || '').trim();
   // Colour families from the supplier's colour code in the product name (e.g. "BROWN-BEIGE").
   const COLORS = [
@@ -84,7 +84,7 @@
   const ROOMS = [['Гостиная', /гостин|зал/i], ['Спальня', /спальн/i], ['Детская', /детск/i], ['Прихожая', /прихож|коридор/i], ['Кухня', /кухн/i], ['Кабинет', /кабинет|офис/i]];
   function rooms(spec, shape) {
     const out = ROOMS.filter(([, re]) => re.test(String((spec && spec.purpose) || ''))).map(([r]) => r);
-    if (shape === 'дорожка' && !out.includes('Прихожая')) out.push('Прихожая');
+    if (/дорожка/.test(shape || '') && !out.includes('Прихожая')) out.push('Прихожая');
     return out;
   }
   // Applies prices, hides collections absent from the price list and splits one supplier

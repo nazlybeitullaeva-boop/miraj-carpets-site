@@ -7,6 +7,8 @@ const P=require('../assets/pricing.js');
 const leads=require('../lib/leads.cjs');
 const stock=require('../lib/stock.cjs');
 
+// Supplier photo hosts the site can show: kovry-opt.ru serves photos only after the server logs in.
+function photoAccess(){return {'kovry-opt.ru':!!(process.env.SUPPLIER_LOGIN&&process.env.SUPPLIER_PASSWORD),'carpet.msk.ru':true};}
 function contacts(){
   const tg=String(process.env.MANAGER_TELEGRAM||'').replace(/^@/,'');
   return {telegram:/^[A-Za-z0-9_]{5,32}$/.test(tg)?tg:null,phone:/^\+?[0-9 ()-]{10,20}$/.test(process.env.MANAGER_PHONE||'')?process.env.MANAGER_PHONE:null};
@@ -42,10 +44,10 @@ module.exports=async(req,res)=>{
         res.setHeader('Content-Type',ph.mime);res.setHeader('Cache-Control','public, max-age=86400, s-maxage=31536000, immutable');res.setHeader('X-Content-Type-Options','nosniff');
         return res.end(Buffer.from(ph.data,'base64'));
       }
-      if(!configured())return res.json({publications:[],pricing:await effectivePricing(null),contacts:contacts(),stock:{},manual:[],photos:{}});
+      if(!configured())return res.json({publications:[],pricing:await effectivePricing(null),contacts:contacts(),photoAccess:photoAccess(),stock:{},manual:[],photos:{}});
       const p=await db();
       const r=await p.query('SELECT product_id,content FROM mirazh_publications');
-      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:contacts(),...await stock.publicData(p)});
+      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:contacts(),photoAccess:photoAccess(),...await stock.publicData(p)});
     }
     if(req.method!=='POST')throw a.fail(405,'Метод не поддерживается');
     a.safeRequest(req);const body=req.body||{};

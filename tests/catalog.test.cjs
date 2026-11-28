@@ -34,7 +34,7 @@ test('colours come from supplier colour codes, designs and specs from the client
  const P=require('../assets/pricing.js');
  assert.deepEqual(P.colors('LIMA 3578A BROWN-BEIGE'),['Бежевый','Коричневый']);assert.deepEqual(P.colors('FARSI 1200 G122 FILI'),[]);
  assert.deepEqual(P.designs('Современный, классический, восточный'),['Современный']);assert.deepEqual(P.designs('Современный','Этника'),['Этника']);assert.deepEqual(P.designs('Абстракция, модерн, современная классика'),['Современный']);assert.equal(P.pile({pile:'Безворсовый (циновка)'}),'Безворсовый');assert.equal(P.pile({pile:'16 мм'}),'Длинный');assert.equal(P.pile({pile:'8–9 мм'}),'Короткий');assert.deepEqual(P.rooms({purpose:'Гостиная, зал, спальня'},'дорожка'),['Гостиная','Спальня','Прихожая']);assert.deepEqual(P.designs(null),[]);
- assert.equal(P.perMeter('0,8x25 м · дорожка'),true);assert.equal(P.sizePrice('0,8x25 м · дорожка',3000),2400);assert.equal(P.sizePrice('0,8x2 м · дорожка',3000),4800);
+ assert.equal(P.perMeter('0,8x25 м · ковровая дорожка'),true);assert.equal(P.sizePrice('0,8x25 м · ковровая дорожка',3000),2400);assert.equal(P.sizePrice('0,8x2 м · ковровая дорожка',3000),4800);
  const cat=JSON.parse(fs.readFileSync(path.join(root,'data/catalog.json')));const labels=cat.flatMap(p=>p.sizes.map(s=>s.label));
  assert.ok(!labels.some(l=>/x25 м · круглый/.test(l)),'rolls are runners, not round');assert.ok(!labels.some(l=>{const m=l.match(/^([\d,]+)x([\d,]+) м · круглый/);return m&&m[1]!==m[2];}),'round sizes have equal sides');
  const out=P.prepare([{id:'a',name:'DECO 1 GREY',collection:'DECO',sizes:[{label:'2x3 м'}]}],{collections:{DECO:{pricePerM2:3300}}},JSON.parse(fs.readFileSync(path.join(root,'data/collections.json'))));
