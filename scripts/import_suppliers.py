@@ -23,12 +23,14 @@ for host in ['https://carpet.msk.ru','https://kovry-opt.ru']:
  # Include country roots: they contain collections not always expanded in the menu.
  links.update(urljoin(host,a['href']) for a in soup.select('a[href]') if re.match(r'^/catalog/[^/]+/$',a['href']))
  def get(url):
-  for attempt in range(4):
-   rr=session.get(url,timeout=60);time.sleep(1)
+  for attempt in range(6):
+   try:rr=session.get(url,timeout=60);time.sleep(1)
+   except requests.RequestException:time.sleep(5*(attempt+1));continue  # dropped connection: wait and retry
    if rr.status_code==200:
     rr.encoding='utf-8'
     if 'name="USER_PASSWORD"' not in rr.text:return url,rr.text
-   session.post(host+'/',data={'AUTH_FORM':'Y','TYPE':'AUTH','USER_LOGIN':login,'USER_PASSWORD':password},timeout=45);time.sleep(1)
+   try:session.post(host+'/',data={'AUTH_FORM':'Y','TYPE':'AUTH','USER_LOGIN':login,'USER_PASSWORD':password},timeout=45);time.sleep(1)
+   except requests.RequestException:time.sleep(5)
   raise RuntimeError('Supplier page unavailable: '+url+' HTTP '+str(rr.status_code))
  queue=[host+'/catalog/'+country+'/' for country in (['turtsiya'] if 'carpet.msk' in host else ['turtsiya','iran','kitay'])];seen=set();count=0
  while queue:
