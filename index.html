@@ -991,11 +991,13 @@ select option:disabled { color: #71675e !important; }
       document.getElementById('pm-sku-text').textContent = `Арт. ${escapeHtml(p.sku)}`;
 
       const x = p.specs || {};
+      // The client's card template: these rows are always shown, unknown values are not invented.
+      const TEMPLATE_SPECS = ['Страна', 'Модель', 'Высота ворса', 'Плотность', 'Материал', 'Назначение', 'Производство', 'Рисунок', 'Форма', 'Тип ворса', 'Основа', 'Бахрома'];
       const known = v => v && !/^(Уточняется|См\. )/.test(v);
       const specs = [
         ['Страна', p.country],
         ['Коллекция', p.collection],
-        ['Модель', x.model],
+        ['Модель', x.model || (String(p.name).replace(/ · .*/, '').replace(new RegExp('^' + String(p.collection).replace(/[^A-Za-z0-9 ]/g, '.') + '\\s*', 'i'), '').split(/\s+/)[0] || null)],
         ['Артикул', p.sku],
         ['Размер', sz.label],
         ['Цена', fmtPrice(sz.retailPrice)+unit(sz)],
@@ -1005,7 +1007,7 @@ select option:disabled { color: #71675e !important; }
         ['Материал', x.material || p.material],
         ['Назначение', x.purpose],
         ['Производство', x.production],
-        ['Рисунок', x.design],
+        ['Рисунок', x.design || (p.designs || []).join(', ') || null],
         ['Форма', sz.label.split(' · ')[1] || null],
         ['Тип ворса', x.pileType],
         ['Основа', x.base],
@@ -1013,7 +1015,7 @@ select option:disabled { color: #71675e !important; }
         ['Вес', x.weight || (known(p.weight) ? p.weight : null)],
         ['Цвет', (p.colors || []).join(', ') || null],
         ['Особенности', x.note]
-      ].filter(([, v]) => v).map(([k, v]) => [k, escapeHtml(v)]);
+      ].map(([k, v]) => [k, v || (TEMPLATE_SPECS.includes(k) ? 'уточняйте у консультанта' : null)]).filter(([, v]) => v).map(([k, v]) => [k, escapeHtml(v)]);
 
       const tabHtml = true ? `
         <div class="bg-white rounded-2xl border border-ivory-200 p-5 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5 text-xs sm:text-sm">
