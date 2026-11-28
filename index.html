@@ -365,7 +365,7 @@ select option:disabled { color: #71675e !important; }
 <!-- Concise Luxury Mosque-Arch Footer -->
 <div class="mosque-arch-divider-top"></div>
 <footer class="carpet-woven-strip text-gold-100/90 pt-8 pb-20">
-<div class="max-w-7xl mx-auto px-4 pb-4 text-sm" id="contacts">Москва, Россия · Связь с менеджером: <a data-manager-phone hidden class="underline"></a> <a data-manager-wa hidden target="_blank" rel="noopener" class="underline">WhatsApp</a> · <a href="#catalog" class="underline">выберите ковёр и нажмите «Написать менеджеру»</a></div>
+<div class="max-w-7xl mx-auto px-4 pb-4 text-sm" id="contacts">Крым, Москва, вся Россия · Связь с менеджером: <a data-manager-phone hidden class="underline"></a> · <a data-manager-wa hidden target="_blank" rel="noopener" class="underline">WhatsApp</a> · <a data-manager-tg hidden target="_blank" rel="noopener" class="underline">Telegram</a></div>
 <div class="max-w-7xl mx-auto px-4 sm:px-6">
 <div class="flex flex-col md:flex-row items-center justify-between gap-5 pb-6 border-b border-gold-400/20">
 <!-- Brand -->
@@ -612,7 +612,7 @@ select option:disabled { color: #71675e !important; }
 <textarea class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-2.5" id="coop-comment" placeholder="Комментарий..." rows="3"></textarea>
 <button class="w-full py-3 rounded-xl bg-obsidian-900 text-gold-200 text-sm font-semibold" type="submit">Отправить заявку</button>
 <div class="hidden p-3 rounded-xl bg-emeraldDeep/10 text-emeraldDeep text-xs" id="coop-success"></div>
-<p class="text-xs text-ink-500">По вопросам сотрудничества звоните или пишите: <a data-manager-phone hidden class="underline font-semibold text-ink-900"></a> <a data-manager-wa hidden target="_blank" rel="noopener" class="underline">WhatsApp</a></p>
+<p class="text-xs text-ink-500">По вопросам сотрудничества звоните или пишите: <a data-manager-phone hidden class="underline font-semibold text-ink-900"></a> <a data-manager-wa hidden target="_blank" rel="noopener" class="underline">WhatsApp</a> <a data-manager-tg hidden target="_blank" rel="noopener" class="underline">Telegram</a></p>
 </form>
 </div>
 </div>
@@ -1511,6 +1511,7 @@ select option:disabled { color: #71675e !important; }
         const response=await fetch('/data/catalog.json'); if(!response.ok)throw Error();
         const catalog=await response.json(); let editorial={publications:[]},pricing=null;
         try { const edits=await fetch('/api/catalog',{signal:AbortSignal.timeout(4000)}); if(edits.ok){editorial=await edits.json();pricing=editorial.pricing||null;Object.assign(CONTACTS,editorial.contacts||{});} } catch {}
+        if(CONTACTS.manager||CONTACTS.telegram)document.querySelectorAll('[data-manager-tg]').forEach(a=>{a.hidden=false;a.href='https://t.me/'+(CONTACTS.manager||CONTACTS.telegram);});
         if(CONTACTS.phone)document.querySelectorAll('[data-manager-phone]').forEach(a=>{a.hidden=false;a.href='tel:'+CONTACTS.phone.replace(/[^+0-9]/g,'');a.textContent=CONTACTS.phone;});if(CONTACTS.phone)document.querySelectorAll('[data-manager-wa]').forEach(a=>{a.hidden=false;a.href='https://wa.me/'+CONTACTS.phone.replace(/\D/g,'').replace(/^8/,'7');});
         if(!pricing){const r=await fetch('/data/pricing.json');if(!r.ok)throw Error();pricing=await r.json();}
         for(const row of editorial.publications||[]){const p=catalog.find(p=>p.id===row.product_id);if(p&&row.content){if(row.content.title)p.name=row.content.title;if(row.content.description)p.editorialDescription=row.content.description;}}
