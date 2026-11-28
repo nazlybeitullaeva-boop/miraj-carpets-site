@@ -807,6 +807,38 @@ select option:disabled { color: #71675e !important; }
     }
     const FILTER_LABELS = { category: null, collection: 'Коллекция', material: 'Материал', shape: 'Форма', size: 'Размер', country: 'Страна', color: 'Цвет', design: 'Стиль', pile: 'Ворс', room: 'Комната', price: 'Цена' };
     if (typeof document.getElementById === 'function') document.getElementById('filters-toggle')?.addEventListener('click', e => { const o = document.getElementById('lux-filters').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', String(o)); });
+    // Filters, search and how far the buyer scrolled survive a reload (kept 12 hours in this browser).
+    const UI_KEY = 'mirazh-ui-v1', UI_FILTERS = ['category', 'collection', 'material', 'shape', 'size', 'country', 'sort', 'price', 'color', 'design', 'pile', 'room', 'search', 'saleOnly', 'inStockOnly', 'favsOnly', 'catalogLimit'];
+    let uiRestoring = true; // nothing is saved until the previous state has been restored
+    function saveUi() {
+      if (uiRestoring) return;
+      try { localStorage.setItem(UI_KEY, JSON.stringify({ at: Date.now(), f: Object.fromEntries(UI_FILTERS.map(k => [k, state[k]])) })); } catch {}
+    }
+    function restoreUi() {
+      let saved = null; try { saved = JSON.parse(localStorage.getItem(UI_KEY) || 'null'); } catch {}
+      uiRestoring = true;
+      if (saved && saved.at > Date.now() - 12 * 3600000 && saved.f) {
+        const f = saved.f;
+        for (const k of ['collection', 'material', 'shape', 'size', 'country', 'sort', 'price', 'color', 'design', 'pile', 'room']) {
+          const el = document.getElementById('filter-' + k); if (!el || typeof f[k] !== 'string') continue;
+          el.value = f[k]; if (el.value === f[k]) state[k] = f[k]; else el.value = state[k];
+        }
+        if (typeof f.search === 'string') { state.search = f.search.slice(0, 80); document.querySelectorAll('#header-search, #mobile-search').forEach(x => x.value = state.search); }
+        state.saleOnly = f.saleOnly === true; document.getElementById('filter-sale').classList.toggle('gold-cta', state.saleOnly);
+        state.inStockOnly = f.inStockOnly === true; document.getElementById('filter-instock').classList.toggle('gold-cta', state.inStockOnly);
+        if (f.favsOnly === true && !state.favsOnly) document.getElementById('filter-favs-only').click();
+        if (typeof f.category === 'string' && f.category !== 'all') document.querySelector('.cat-tab[data-cat="' + CSS.escape(f.category) + '"]')?.click();
+        renderCatalog();
+        if (Number.isInteger(f.catalogLimit) && f.catalogLimit > 24) { state.catalogLimit = Math.min(f.catalogLimit, 600); renderCatalog(); }
+      }
+      uiRestoring = false; saveUi();
+      // Back to the same place on the page after a reload (this tab only).
+      let y = 0; try { y = Number(sessionStorage.getItem('mirazh-scroll')) || 0; } catch {}
+      if (y > 0 && document.getElementById('product-modal').classList.contains('hidden')) requestAnimationFrame(() => window.scrollTo(0, y));
+      let t = 0; addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { try { sessionStorage.setItem('mirazh-scroll', String(Math.round(scrollY))); } catch {} }, 200); }, { passive: true });
+      let wasCheckout = false; try { wasCheckout = sessionStorage.getItem('mirazh-checkout-open') === '1'; } catch {}
+      if (wasCheckout && state.cart.length && document.getElementById('product-modal').classList.contains('hidden')) openCheckoutModal();
+    }
     function renderActiveFilters() {
       const box = document.getElementById('active-filters'); if (!box) return;
       const chips = [];
@@ -858,6 +890,7 @@ select option:disabled { color: #71675e !important; }
       if (signature !== state.lastCatalogFilter) { state.catalogLimit = 24; state.lastCatalogFilter = signature; }
       const shown = list.slice(0, state.catalogLimit || 24);
       document.getElementById('catalog-more')?.remove();
+      saveUi();
       grid.innerHTML = shown.map(p => {
         const isFav = state.favorites.has(p.id);
         const s0 = p.sizes[0];
@@ -950,9 +983,15 @@ select option:disabled { color: #71675e !important; }
       document.getElementById('product-modal').classList.remove('hidden');
       document.body.style.overflow = 'hidden';
       if (window.lucide) lucide.createIcons();
+      setProductUrl(id);
+    }
+    // Keeps the open carpet in the address bar: a reload (or a shared link) opens the same carpet and size.
+    function setProductUrl(id) {
+      try { const u = new URL(location.href); if (id) { u.searchParams.set('product', id); if (state.activeSizeIdx) u.searchParams.set('size', state.activeSizeIdx); else u.searchParams.delete('size'); u.hash = 'catalog'; } else { u.searchParams.delete('product'); u.searchParams.delete('size'); } history.replaceState(history.state, '', u); } catch {}
     }
 
     function closeProductModal() {
+      setProductUrl(null);
       document.getElementById('product-modal').classList.add('hidden');
       document.body.style.overflow = '';
     }
@@ -1101,7 +1140,7 @@ select option:disabled { color: #71675e !important; }
       area.addEventListener('click', () => openLightbox(gallery, state.activePhotoIdx));
       document.getElementById('pm-open-lb').addEventListener('click', e => { e.stopPropagation(); openLightbox(gallery, state.activePhotoIdx); });
       document.querySelectorAll('.pm-thumb').forEach(b => b.addEventListener('click', () => { state.activePhotoIdx = Number(b.dataset.phIdx); renderProductModal(); }));
-      document.querySelectorAll('.pm-sz-btn').forEach(b => b.addEventListener('click', () => { state.activeSizeIdx = Number(b.dataset.sz); renderProductModal(); }));
+      document.querySelectorAll('.pm-sz-btn').forEach(b => b.addEventListener('click', () => { state.activeSizeIdx = Number(b.dataset.sz); renderProductModal(); setProductUrl(state.activeProductId); }));
             document.getElementById('pm-open-terms').addEventListener('click', () => {
         closeProductModal();
         document.getElementById('page-terms-modal').classList.remove('hidden');
@@ -1185,7 +1224,8 @@ select option:disabled { color: #71675e !important; }
       document.getElementById('btn-proceed-checkout').disabled = !state.cart.length;
 
       if (!state.cart.length) {
-        wrap.innerHTML = '<div class="text-center py-12 text-xs text-ink-500">Корзина пуста</div>';
+        let last = ''; try { last = localStorage.getItem('mirazh-last-order') || ''; } catch {}
+        wrap.innerHTML = '<div class="text-center py-12 text-xs text-ink-500">Корзина пуста' + (/^https?:\/\/[^"<>]+\/order\.html#[A-Za-z0-9_-]+$/.test(last) ? '<a class="block mt-3 underline font-semibold text-oxblood-700" href="' + last + '">Мой последний заказ</a>' : '') + '</div>';
         return;
       }
       wrap.innerHTML = state.cart.map((item, idx) => {
@@ -1228,8 +1268,10 @@ select option:disabled { color: #71675e !important; }
       document.getElementById('cart-drawer').classList.add('hidden');
       document.getElementById('checkout-form').classList.remove('hidden');
       document.getElementById('checkout-success').classList.add('hidden');
+      restoreCheckoutForm();
       syncCheckoutDelivery();
       renderCheckoutItems();
+      try { sessionStorage.setItem('mirazh-checkout-open', '1'); } catch {}
       document.getElementById('checkout-modal').classList.remove('hidden');
       document.body.style.overflow = 'hidden';
     }
@@ -1239,6 +1281,17 @@ select option:disabled { color: #71675e !important; }
     const DELIVERY_BY_REGION={'Республика Крым':['crimea','pickup','cdek','pochta'],'Севастополь':['crimea','pickup','cdek','pochta'],'Москва и область':['courier','cdek','pochta','tk'],'Другой регион России':['cdek','pochta','tk']};
     const DELIVERY_NOTE={pickup:'Адрес и время самовывоза подскажет менеджер при подтверждении заказа.',crimea:'Привезём по Крыму и Севастополю. Стоимость и день доставки согласуем заранее.',courier:'Доставка до двери. Время и стоимость согласуем заранее.',cdek:'Укажите город и адрес пункта СДЭК или свой адрес. Стоимость рассчитает менеджер по размеру упаковки.',pochta:'Укажите индекс и адрес. Подходит для небольших ковров.',tk:'Для больших ковров. Укажите город — менеджер подберёт компанию и рассчитает стоимость.'};
     const PAYMENT={link:'картой или СБП по ссылке на оплату',on_delivery:'при получении',discuss:'обсудить с менеджером'};
+    // The buyer's checkout form survives a reload or an accidental close (kept only in this browser).
+    const CHECKOUT_FIELDS = ['co-name', 'co-phone', 'co-email', 'co-region', 'co-delivery-method', 'co-address', 'co-payment', 'co-comment'];
+    function saveCheckoutForm() {
+      try { localStorage.setItem('mirazh-checkout-v1', JSON.stringify(Object.fromEntries(CHECKOUT_FIELDS.map(id => [id, document.getElementById(id)?.value || ''])))); } catch {}
+    }
+    function restoreCheckoutForm() {
+      let saved = {}; try { saved = JSON.parse(localStorage.getItem('mirazh-checkout-v1') || '{}'); } catch {}
+      const set = id => { const f = document.getElementById(id); if (f && typeof saved[id] === 'string' && saved[id]) { f.value = saved[id]; if (f.tagName === 'SELECT' && f.value !== saved[id]) f.selectedIndex = 0; } };
+      for (const id of CHECKOUT_FIELDS) if (id !== 'co-delivery-method') set(id);
+      syncCheckoutDelivery(); set('co-delivery-method');
+    }
     function syncCheckoutDelivery() {
       const region=document.getElementById('co-region').value;
       const select=document.getElementById('co-delivery-method');
@@ -1446,7 +1499,8 @@ select option:disabled { color: #71675e !important; }
       if (window.lucide) lucide.createIcons();
       renderCatalog();
       const requestedProduct=new URLSearchParams(location.search).get('product');
-      if(PRODUCTS.some(p=>p.id===requestedProduct))openProductModal(requestedProduct);
+      const requestedSize=Number(new URLSearchParams(location.search).get('size'))||0;
+      if(PRODUCTS.some(p=>p.id===requestedProduct))openProductModal(requestedProduct,(PRODUCTS.find(p=>p.id===requestedProduct).sizes[requestedSize]?requestedSize:0));
       updateBadges();
       renderCart();
 
@@ -1525,6 +1579,9 @@ select option:disabled { color: #71675e !important; }
       document.getElementById('cart-close').addEventListener('click', () => document.getElementById('cart-drawer').classList.add('hidden'));
       document.getElementById('cart-drawer').addEventListener('click', e => { if (e.target.id === 'cart-drawer') document.getElementById('cart-drawer').classList.add('hidden'); });
       document.getElementById('btn-proceed-checkout').addEventListener('click', openCheckoutModal);
+      for (const id of CHECKOUT_FIELDS) { const f = document.getElementById(id); if (f) { f.addEventListener('input', saveCheckoutForm); f.addEventListener('change', saveCheckoutForm); } }
+      document.getElementById('checkout-close').addEventListener('click', () => { try { sessionStorage.removeItem('mirazh-checkout-open'); } catch {} });
+      document.getElementById('co-done-btn').addEventListener('click', () => { try { sessionStorage.removeItem('mirazh-checkout-open'); } catch {} });
       document.getElementById('checkout-close').addEventListener('click', () => { document.getElementById('checkout-modal').classList.add('hidden'); document.body.style.overflow = ''; });
       document.getElementById('co-done-btn').addEventListener('click', () => { document.getElementById('checkout-modal').classList.add('hidden'); document.body.style.overflow = ''; });
       document.getElementById('co-region').addEventListener('change', syncCheckoutDelivery);
@@ -1549,6 +1606,7 @@ select option:disabled { color: #71675e !important; }
         const share=document.createElement('a');share.textContent=CONTACTS.telegram?'Написать менеджеру в Telegram':'Отправить в Telegram';share.className='px-4 py-3 rounded-xl mt-3 bg-obsidian-900 text-gold-200 font-semibold inline-block';share.href=telegramShare(msg());share.onclick=()=>navigator.clipboard?.writeText(msg()).catch(()=>{});share.target='_blank';share.rel='noopener noreferrer';box.append(share);
         const hint=document.createElement('p');hint.textContent=CONTACTS.telegram?'Откроется чат с менеджером: текст уже вставлен, останется нажать «Отправить».':'В Telegram выберите получателя и подтвердите отправку.';box.append(hint);
         document.getElementById('checkout-form').classList.add('hidden');document.getElementById('checkout-success').classList.remove('hidden');
+        try { sessionStorage.removeItem('mirazh-checkout-open'); const saved = JSON.parse(localStorage.getItem('mirazh-checkout-v1') || '{}'); delete saved['co-comment']; localStorage.setItem('mirazh-checkout-v1', JSON.stringify(saved)); } catch {}
         const v=id=>document.getElementById(id)?.value||'';
         sendLead({kind:'order',name:v('co-name'),phone:v('co-phone'),email:v('co-email'),region:v('co-region'),delivery:v('co-delivery-method'),address:v('co-address'),payment:v('co-payment'),comment:v('co-comment'),
           items:state.cart.map(item=>{const p=PRODUCTS.find(p=>p.id===item.productId);return p?{id:p.id,size:p.sizes[item.sizeIdx]?.label,qty:item.qty}:null;}).filter(Boolean)}).then(d=>{
@@ -1604,10 +1662,12 @@ select option:disabled { color: #71675e !important; }
 
       // Consultant Chat (No Fitting Promises!)
       const chatMsgs = [{ from: 'bot', text: 'Здравствуйте! Я консультант «Мираж». Подскажу по коврам, размерам, ценам, наличию и доставке. Чего не знаю — передам Кемалу.' }];
+      try { const saved = JSON.parse(localStorage.getItem('mirazh-chat-v1') || 'null'); if (saved && saved.at > Date.now() - 86400000 && Array.isArray(saved.m)) chatMsgs.push(...saved.m.filter(m => m && (m.from === 'user' || m.from === 'bot') && typeof m.text === 'string').slice(-30)); } catch {}
       const renderChat = () => {
         const box = document.getElementById('ai-chat-messages');
         box.innerHTML = chatMsgs.map(m => `<div class="flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}"><div class="max-w-[85%] rounded-2xl px-3 py-2 ${m.from === 'user' ? 'bg-obsidian-900 text-gold-100' : 'bg-white border border-ivory-200 text-ink-900'}">${m.text}</div></div>`).join('');
         box.scrollTop = box.scrollHeight;
+        try { localStorage.setItem('mirazh-chat-v1', JSON.stringify({ at: Date.now(), m: chatMsgs.slice(1).filter(m => m.text !== '…').slice(-30) })); } catch {}
       };
       renderChat();
       document.getElementById('btn-toggle-ai-chat').addEventListener('click', () => document.getElementById('ai-chat-window').classList.toggle('hidden'));
@@ -1639,6 +1699,8 @@ select option:disabled { color: #71675e !important; }
       // Global Escape & Lightbox arrows
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
+          if (!document.getElementById('product-modal').classList.contains('hidden')) setProductUrl(null);
+          try { sessionStorage.removeItem('mirazh-checkout-open'); } catch {}
           ['lightbox-modal', 'product-modal', 'checkout-modal', 'admin-modal', 'page-delivery-modal', 'page-terms-modal', 'page-cooperation-modal', 'info-modal', 'cart-drawer', 'ai-chat-window'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.classList.add('hidden');
@@ -1649,6 +1711,8 @@ select option:disabled { color: #71675e !important; }
           if (e.key === 'ArrowLeft') lbStep(-1);
         }
       });
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      restoreUi();
     });
   </script>
 <div><div style="display: none; position: fixed; top: 30px; width: auto; max-width: 100%; text-align: center; left: 50%; transform: translateX(-50%); z-index: 99999999;"><div style="display: inline-block; font-size: 14px; font-weight: bold; border: 1px solid rgb(240, 195, 109); background-color: rgb(249, 237, 190); padding: 0px 10px; border-radius: 2px; box-shadow: rgba(0, 0, 0, 0.2) 0px 2px 4px;"></div></div></div></body></html>
