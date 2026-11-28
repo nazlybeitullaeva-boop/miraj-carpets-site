@@ -89,3 +89,9 @@ test('storefront requests reach the owner cabinet with server-side prices',async
  r=await request(catalogApi,{action:'lead-status',id:order.id,status:'in_work',note:'Позвонить'},key);assert.equal(r.status,200);assert.equal(r.data.lead.status,'in_work');
  const n=await global.__mirazhTestPool.query("SELECT count(*)::int AS n FROM mirazh_notifications WHERE category='lead'");assert.ok(n.rows[0].n>=2);
 });
+test('session works from a header when the browser drops the cookie; successful logins do not use up the attempt limit',async()=>{
+ let r=await request(auth,{action:'create-user',username:'inapp@example.com',password:'In-app strong pass 1',role:'owner'},key);assert.equal(r.status,200);
+ for(let i=0;i<10;i++){r=await request(auth,{action:'login',username:'inapp@example.com',password:'In-app strong pass 1'});assert.equal(r.status,200,'attempt '+i+' '+JSON.stringify(r.data));}
+ assert.match(r.data.session,/^[a-f0-9]{64}$/);
+ const me=await request(auth,{},{'x-mirazh-session':r.data.session},'GET');assert.equal(me.data.user.username,'inapp@example.com');
+});

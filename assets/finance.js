@@ -55,7 +55,7 @@
   }
   el('fin-load').onclick = guard(loadSummary);
   el('fin-export').onclick = guard(async () => {
-    const r = await fetch('/api/finance?' + qs({ view: 'export', from: el('fin-from').value, to: el('fin-to').value }), { credentials: 'same-origin', headers: { 'X-Requested-With': 'Mirazh', ...(token ? { Authorization: 'Bearer ' + token } : {}) } });
+    const r = await fetch('/api/finance?' + qs({ view: 'export', from: el('fin-from').value, to: el('fin-to').value }), { credentials: 'same-origin', headers: { 'X-Requested-With': 'Mirazh', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...((() => { try { const s = sessionStorage.getItem('mirazh-session'); return s ? { 'X-Mirazh-Session': s } : {}; } catch { return {}; } })()) } });
     if (!r.ok) throw Error((await r.json()).error); const url = URL.createObjectURL(await r.blob()); const a = node('a', '', { href: url, download: 'payments.csv' }); a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   el('fin-ai').onclick = guard(async () => { el('fin-ai').disabled = true; try { const d = await api('/api/finance', { action: 'ai-summary', from: el('fin-from').value, to: el('fin-to').value }); el('fin-ai-text').hidden = false; el('fin-ai-text').textContent = (d.source === 'gemini' ? 'Gemini (только анализ, без действий):\n' : 'Автоматическая сводка:\n') + d.text; } finally { el('fin-ai').disabled = false; } });

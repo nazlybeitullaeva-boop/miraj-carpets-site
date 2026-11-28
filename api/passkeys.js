@@ -22,7 +22,7 @@ module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');try{
   const r=await p.query('DELETE FROM mirazh_challenges WHERE id=$1 AND kind=$2 AND expires_at>now() RETURNING challenge',[b.id,'login']);if(!r.rows[0])throw a.fail(400,'Запрос истёк. Повторите вход');
   const rows=await p.query('SELECT k.*,u.username,u.role,u.active,u.created_at FROM mirazh_passkeys k JOIN mirazh_users u ON u.id=k.user_id WHERE k.id=$1',[b.response?.id]);const key=rows.rows[0];if(!key?.active||a.retired(key))throw a.fail(401,'Не удалось войти с этим ключом');
   const result=await w.verifyAuthenticationResponse({response:b.response,expectedChallenge:r.rows[0].challenge,expectedOrigin:a.origin(),expectedRPID:rpID(),requireUserVerification:true,credential:{id:key.id,publicKey:new Uint8Array(Buffer.from(key.public_key,'base64')),counter:Number(key.counter),transports:key.transports}});if(!result.verified)throw a.fail(401,'Подтверждение устройства не принято');
-  const updated=await p.query('UPDATE mirazh_passkeys SET counter=$1 WHERE id=$2 AND counter=$3 RETURNING id',[result.authenticationInfo.newCounter,key.id,key.counter]);if(!updated.rows.length)throw a.fail(409,'Повторите вход');await a.newSession(res,key.user_id);return res.json({user:{id:key.user_id,username:key.username,role:key.role}});
+  const updated=await p.query('UPDATE mirazh_passkeys SET counter=$1 WHERE id=$2 AND counter=$3 RETURNING id',[result.authenticationInfo.newCounter,key.id,key.counter]);if(!updated.rows.length)throw a.fail(409,'Повторите вход');const session=await a.newSession(res,key.user_id);return res.json({user:{id:key.user_id,username:key.username,role:key.role},session});
  }
  throw a.fail(400,'Неизвестное действие');
  }catch(e){return a.respondError(res,e);}};
