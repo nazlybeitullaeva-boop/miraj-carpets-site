@@ -7,7 +7,8 @@
   },
   "FLORIDA": {
    "country": "Турция",
-   "pricePerM2": 2400
+   "pricePerM2": 2400,
+   "hidden": true
   },
   "ETERNAL": {
    "country": "Турция",
@@ -51,7 +52,8 @@
   },
   "KOND": {
    "country": "Турция",
-   "pricePerM2": 2500
+   "pricePerM2": 2500,
+   "hidden": true
   },
   "SIENA": {
    "country": "Турция",
@@ -71,11 +73,13 @@
   },
   "VALS": {
    "country": "Турция",
-   "pricePerM2": 3200
+   "pricePerM2": 3200,
+   "hidden": true
   },
   "BOYUT": {
    "country": "Турция",
-   "pricePerM2": 3200
+   "pricePerM2": 3200,
+   "hidden": true
   },
   "VIA LIFE": {
    "country": "Турция",
@@ -83,19 +87,23 @@
   },
   "ILLUSION": {
    "country": "Турция",
-   "pricePerM2": 2000
+   "pricePerM2": 2000,
+   "hidden": true
   },
   "OLIVIA": {
    "country": "Турция",
-   "pricePerM2": 1600
+   "pricePerM2": 1600,
+   "hidden": true
   },
   "VEGAS": {
    "country": "Турция",
-   "pricePerM2": 1800
+   "pricePerM2": 1800,
+   "hidden": true
   },
   "OPTIMA": {
    "country": "Турция",
-   "pricePerM2": 2100
+   "pricePerM2": 2100,
+   "hidden": true
   },
   "SAHARA": {
    "country": "Турция",
