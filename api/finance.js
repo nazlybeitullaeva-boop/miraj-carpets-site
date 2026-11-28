@@ -22,8 +22,11 @@ function cronAllowed(req) {
 }
 async function runJobs() {
   const reconcile = await core.reconcile();
-  await core.reminders(); await core.reports(); await core.deliverSafe();
-  return { ok: true, reconcile };
+  await core.reminders(); await core.reports();
+  let backInStock = null;
+  try { if (require('../lib/db.cjs').configured()) backInStock = await require('./catalog.js').backInStock(await require('../lib/db.cjs').db()); } catch {}
+  await core.deliverSafe();
+  return { ok: true, reconcile, backInStock };
 }
 const csv = v => { const s = v === null || v === undefined ? '' : String(v); return /[",;\n]/.test(s) || /^[=+\-@]/.test(s) ? '"' + s.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""') + '"' : s; };
 

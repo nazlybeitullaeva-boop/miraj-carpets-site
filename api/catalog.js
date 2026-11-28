@@ -7,6 +7,13 @@ const P=require('../assets/pricing.js');
 const leads=require('../lib/leads.cjs');
 const stock=require('../lib/stock.cjs');
 const crm=require('../lib/crm.cjs');
+const ai=require('../lib/ai.cjs');
+const telegram=require('../lib/telegram.cjs');
+const waitlist=require('../lib/waitlist.cjs');
+const {notify,deliver}=require('../lib/notify.cjs');
+const {paymentConfig}=require('../lib/payments/config.cjs');
+const SITE=(process.env.SITE_URL||'https://uzor-doma.vercel.app').replace(/\/$/,'');
+const clientIp=req=>String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
 
 // Supplier photo hosts the site can show: kovry-opt.ru serves photos only after the server logs in.
 function photoAccess(){return {'kovry-opt.ru':!!(process.env.SUPPLIER_LOGIN&&process.env.SUPPLIER_PASSWORD),'carpet.msk.ru':true};}
@@ -14,6 +21,15 @@ function contacts(){
   const tg=String(process.env.MANAGER_TELEGRAM||'').replace(/^@/,'');
   return {telegram:/^[A-Za-z0-9_]{5,32}$/.test(tg)?tg:null,phone:/^\+?[0-9 ()-]{10,20}$/.test(process.env.MANAGER_PHONE||'')?process.env.MANAGER_PHONE:null};
 }
+async function botName(p){try{return (await p.query("SELECT value FROM mirazh_settings WHERE key='tg-bot'")).rows[0]?.value?.username||null;}catch{return null;}}
+// Everything the consultant, the bot and the back-in-stock check need, for one request.
+async function context(p){
+  const pricing=await effectivePricing(p),pub=await stock.publicData(p);
+  const note=async n=>{await notify(p,n);try{await deliver(p);}catch{}};
+  return {pool:p,contacts:contacts(),effectivePricing:()=>Promise.resolve(pricing),stock:pub.stock,limit:a.limit,siteUrl:SITE,
+    createLead:body=>leads.create(p,body,pricing),notify:note,send:(chat,text)=>telegram.send(chat,text)};
+}
+async function backInStock(p){try{const c=await context(p);return await waitlist.check(p,{notify:c.notify,send:telegram.configured()?c.send:null});}catch{return null;}}
 // Defaults from the owner's price list, overridden by prices the owner saved in the cabinet.
 async function effectivePricing(p){
   const out={note:defaults.note,collections:JSON.parse(JSON.stringify(defaults.collections))};
@@ -37,6 +53,11 @@ function validate(b){
 
 module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
+  if(req.query&&req.query.hook==='telegram'){// Telegram webhook: verified by the secret header, always answered 200 so Telegram does not resend
+    if(req.method!=='POST'||!telegram.verify(req))return res.status(401).json({ok:false});
+    try{if(configured()){const p=await db();await telegram.handle(req.body||{},await context(p));}}catch(e){console.error('telegram',e&&e.message);}
+    return res.json({ok:true});
+  }
   try{
     if(req.method==='GET'){
       if(req.query&&req.query.order){// buyer's own order page (private link)
@@ -52,7 +73,7 @@ module.exports=async(req,res)=>{
       if(!configured())return res.json({publications:[],pricing:await effectivePricing(null),contacts:contacts(),photoAccess:photoAccess(),stock:{},manual:[],photos:{}});
       const p=await db();
       const r=await p.query('SELECT product_id,content FROM mirazh_publications');
-      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:contacts(),photoAccess:photoAccess(),...await stock.publicData(p)});
+      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:{...contacts(),bot:await botName(p)},photoAccess:photoAccess(),...await stock.publicData(p)});
     }
     if(req.method!=='POST')throw a.fail(405,'Метод не поддерживается');
     a.safeRequest(req);const body=req.body||{};
@@ -63,6 +84,18 @@ module.exports=async(req,res)=>{
       if(body.website)return res.json({ok:true,number:'З-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+String(1000+Math.floor(Math.random()*9000))});
       await a.limit('lead-ip:'+ip,20);const phone=String(body.phone||'').replace(/\D/g,'');if(phone.length>=10)await a.limit('lead-phone:'+phone.slice(-10),10);const p=await db();
       return res.json({ok:true,...await leads.create(p,body,await effectivePricing(p))});
+    }
+    if(body.action==='chat'){// public: AI consultant on the site
+      if(!configured())throw a.fail(503,'Консультант временно недоступен');
+      const visitor=/^[a-z0-9-]{8,40}$/.test(String(body.visitorId||''))?body.visitorId:null;
+      if(!visitor)throw a.fail(400,'Обновите страницу');
+      await a.limit('chat-ip:'+clientIp(req),40,60);await a.limit('chat-v:'+visitor,25,60);
+      const p=await db(),ctx=await context(p),chat=await ai.loadChat(p,'web:'+visitor),text=String(body.text||'').slice(0,600);
+      const out=await ai.answer(text,chat,{...ctx,channel:'site'});
+      if(!out)return res.json({reply:null});
+      await ai.saveChat(p,chat,[{role:'user',text},{role:'model',text:out.reply}]);
+      if(out.handoff){try{await a.limit('chat-handoff:'+visitor,3,60);await ctx.createLead({kind:'ask',channel:'site',comment:text,visitorId:visitor,page:String(body.page||'').slice(0,300)});}catch{}}
+      return res.json({reply:out.reply,handoff:out.handoff});
     }
     if(body.action==='track'){// anonymous browsing history for the customer card (no personal data)
       if(!configured())return res.json({ok:true});
@@ -75,7 +108,12 @@ module.exports=async(req,res)=>{
     if(body.action==='customer-note'){a.permit(user,['owner','editor']);await tx(async c=>{await crm.addNote(c,user,body);});return res.json({ok:true});}
     if(body.action==='leads'){a.permit(user,['owner','editor']);return res.json(await leads.list(await db(),body));}
     const ownerActions={'stock-set':stock.setStock,'own-save':stock.saveManual,'own-delete':stock.deleteManual,'photo-add':stock.addPhoto,'photo-delete':stock.deletePhoto};
-    if(ownerActions[body.action]){a.permit(user,['owner','editor']);let out;await tx(async c=>{out=await ownerActions[body.action](c,user,body);});return res.json({ok:true,result:out||null});}
+    if(ownerActions[body.action]){a.permit(user,['owner','editor']);let out;await tx(async c=>{out=await ownerActions[body.action](c,user,body);});const back=body.action==='stock-set'?await backInStock(await db()):null;return res.json({ok:true,result:out||null,backInStock:back});}
+    if(body.action==='integrations'){a.permit(user,['owner']);const p=await db(),pay=paymentConfig();
+      return res.json({telegram:await telegram.status(p),ownerChat:!!process.env.TELEGRAM_CHAT_ID,ai:{configured:!!ai.configured(),model:ai.configured()||null,dailyLimit:Number(process.env.AI_DAILY_LIMIT)||400},
+        payments:{ready:pay.ready,mode:pay.mode,live:process.env.LIVE_PAYMENTS_ENABLED==='true',problems:pay.problems},contacts:contacts(),supplier:!!(process.env.SUPPLIER_LOGIN&&process.env.SUPPLIER_PASSWORD),site:SITE});}
+    if(body.action==='telegram-connect'){a.permit(user,['owner']);const out=await telegram.connect(await db(),SITE);return res.json({ok:true,...out});}
+    if(body.action==='lead-delete'){a.permit(user,['owner']);const p=await db();const r=await p.query("DELETE FROM mirazh_leads WHERE id=$1 AND status='canceled' RETURNING number",[String(body.id||'').slice(0,64)]);if(!r.rows.length)throw a.fail(409,'Удалить можно только отменённую заявку');await p.query('DELETE FROM mirazh_customer_leads WHERE lead_id=$1',[body.id]);await p.query('DELETE FROM mirazh_lead_tokens WHERE lead_id=$1',[body.id]);await p.query('INSERT INTO mirazh_audit(id,actor,action,product_id) VALUES($1,$2,$3,$4)',[randomUUID(),user.id,'lead-delete',r.rows[0].number]);return res.json({ok:true});}
     if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});return res.json({ok:true,lead:row});}
     a.permit(user,['owner']);
     const {name,value}=validate(body);
@@ -92,3 +130,4 @@ module.exports=async(req,res)=>{
   }
 };
 module.exports.effectivePricing=effectivePricing;
+module.exports.backInStock=backInStock;

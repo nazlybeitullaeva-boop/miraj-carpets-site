@@ -3,8 +3,8 @@
 // Usage: node --env-file=.env scripts/serve.cjs   (see docs/PAYMENTS.md)
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '..');
-const TYPES = { '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.css': 'text/css' };
-const STATIC = /^(index\.html|order\.html|owner\.html|sw\.js|owner\.webmanifest|owner-calculator\.html|payment\.html|robots\.txt|sitemap\.xml|assets\/[\w./-]+|catalog\/[\w./-]+|data\/(catalog|pricing|collections)\.json)$/;
+const TYPES = { '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.css': 'text/css', '.ico': 'image/x-icon' };
+const STATIC = /^(index\.html|order\.html|owner\.html|sw\.js|owner\.webmanifest|site\.webmanifest|favicon\.ico|owner-calculator\.html|payment\.html|robots\.txt|sitemap\.xml|assets\/[\w./-]+|catalog\/[\w./-]+|data\/(catalog|pricing|collections)\.json)$/;
 const VERCEL_HEADERS = (require('../vercel.json').headers || []).map(h => ({ re: new RegExp('^' + h.source.replace(/\(\.\*\)/g, '.*') + '$'), headers: h.headers }));
 const SECURITY = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': 'max-age=31536000' };
 function createServer({ port = Number(process.env.PORT) || 3000, host = process.env.HOST || '127.0.0.1' } = {}) {
@@ -21,6 +21,7 @@ function createServer({ port = Number(process.env.PORT) || 3000, host = process.
       if (landing) { route = '/api/product'; query.landing = landing[1]; }
       if (route === '/sitemap.xml') { route = '/api/product'; query.sitemap = '1'; }
       if (route === '/api/yookassa-webhook') { route = '/api/payment'; query.hook = 'yookassa'; }
+      if (route === '/api/telegram-webhook') { route = '/api/catalog'; query.hook = 'telegram'; }
       if (route.startsWith('/api/')) {
         if (!/^\/api\/[a-z-]+$/.test(route) || !fs.existsSync(path.join(root, route + '.js'))) { res.statusCode = 404; return res.end(); }
         let text = '';

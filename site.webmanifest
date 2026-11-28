@@ -1,0 +1,13 @@
+{
+  "name": "Мираж — галерея ковров",
+  "short_name": "Мираж",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#150F0D",
+  "theme_color": "#150F0D",
+  "icons": [
+    { "src": "/assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

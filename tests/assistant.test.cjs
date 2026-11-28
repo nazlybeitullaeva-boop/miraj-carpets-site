@@ -1,0 +1,109 @@
+const test = require('node:test'), assert = require('node:assert/strict'); const { newDb } = require('pg-mem');
+process.env.NODE_ENV = 'test'; process.env.DATABASE_URL = 'postgres://unit-test'; process.env.OWNER_API_TOKEN = 'unit-owner';
+process.env.MANAGER_PHONE = '+7 978 798-13-05'; process.env.MANAGER_TELEGRAM = 'Kemal_Mark_X';
+delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_MODEL; delete process.env.GEMINI_CHAT_MODEL;
+const memory = newDb(); const { Pool } = memory.adapters.createPg(); global.__mirazhTestPool = new Pool();
+const origin = 'https://uzor-doma.vercel.app';
+async function request(handler, body, headers = {}, method = 'POST', query) {
+  let status = 200, data; const res = { setHeader() {}, status(c) { status = c; return this; }, json(v) { data = v; return this; }, end() { return this; } };
+  await handler({ method, body, query, headers: { origin, 'x-requested-with': 'Mirazh', 'x-forwarded-for': headers.ip || '10.0.0.1', ...headers } }, res); return { status, data };
+}
+const api = require('../api/catalog.js'), key = { authorization: 'Bearer unit-owner' };
+const ai = require('../lib/ai.cjs'), catalog = require('../data/catalog.json');
+const realFetch = global.fetch;
+const leadsOf = async kind => (await global.__mirazhTestPool.query('SELECT * FROM mirazh_leads ORDER BY created_at')).rows.filter(l => (l.details.sub || l.kind) === kind);
+
+test('rules answer greetings, contacts and exact articles without the model', async () => {
+  const c = { phone: '+7 978 798-13-05', telegram: 'Kemal_Mark_X' };
+  assert.match(ai.rules('здравствуйте', c, [], {}), /консультант/);
+  assert.match(ai.rules('какой у вас номер телефона', c, [], {}), /978 798-13-05.*Kemal_Mark_X/);
+  const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
+  const p = list.find(x => /^[a-z0-9]+$/i.test(x.sku.split('_')[0]) && x.sku.split('_')[0].length >= 4);
+  assert.match(ai.rules(p.sku.split('_')[0].toLowerCase(), c, list, {}) || '', new RegExp(p.collection));
+  const found = ai.relevant(list, ai.norm('Иранский ковёр 2х3 есть?'), {});
+  assert.ok(found.length > 0 && found.every(x => x.country === 'Иран'));
+});
+
+test('site chat without an AI key: answers by rules, hands the rest to Kemal, blocks links and floods', async () => {
+  let r = await request(api, { action: 'chat', text: 'Привет', visitorId: 'visitor-0001' });
+  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /Здравствуйте/); assert.equal(r.data.handoff, false);
+  r = await request(api, { action: 'chat', text: 'Можно скидку 20% если возьму два?', visitorId: 'visitor-0001' });
+  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Кемал/);
+  const asks = await leadsOf('ask'); assert.equal(asks.length, 1); assert.match(asks[0].details.comment, /скидку/);
+  r = await request(api, { action: 'chat', text: 'Можно скидку 20% если возьму два?', visitorId: 'visitor-0001' });
+  assert.equal(r.data.reply, null, 'the same message twice is ignored');
+  r = await request(api, { action: 'chat', text: 'смотри https://spam.example/win', visitorId: 'visitor-0001' });
+  assert.match(r.data.reply, /Ссылки/);
+  for (let i = 0; i < 26; i++) r = await request(api, { action: 'chat', text: 'вопрос ' + i, visitorId: 'visitor-0002', ip: '10.0.0.2' });
+  assert.equal(r.status, 429);
+  r = await request(api, { action: 'chat', text: 'привет', visitorId: 'bad id' });
+  assert.equal(r.status, 400);
+});
+
+test('AI consultant: short grounded request, cache for repeated first questions, handoff when facts are missing', async () => {
+  process.env.GEMINI_API_KEY = 'unit-key'; process.env.GEMINI_CHAT_MODEL = 'gemini-unit-flash';
+  const calls = []; let answer = { answer: 'Есть иранские ковры 2×3 м, например из коллекции в каталоге.', handoff: false };
+  global.fetch = async (url, opts) => { calls.push({ url: String(url), body: JSON.parse(opts.body) }); return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(answer) }] } }] }) }; };
+  try {
+    let r = await request(api, { action: 'chat', text: 'Есть иранский ковёр 2х3?', visitorId: 'visitor-0003', ip: '10.0.0.3' });
+    assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /иранские/); assert.equal(calls.length, 1);
+    const sent = calls[0].body;
+    assert.equal(sent.generationConfig.maxOutputTokens, 400); assert.deepEqual(sent.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+    assert.match(sent.systemInstruction.parts[0].text, /НЕ выдумывай/);
+    const prompt = sent.contents.at(-1).parts[0].text; assert.match(prompt, /Иран/); assert.ok(prompt.length < 6000, 'facts stay short: ' + prompt.length);
+    r = await request(api, { action: 'chat', text: 'есть иранский ковер 2х3', visitorId: 'visitor-0004', ip: '10.0.0.4' });
+    assert.equal(calls.length, 1, 'same first question from another buyer comes from the cache'); assert.match(r.data.reply, /иранские/);
+    answer = { answer: 'не знаю', handoff: true };
+    r = await request(api, { action: 'chat', text: 'Когда привезёте новую партию из Тебриза?', visitorId: 'visitor-0005', ip: '10.0.0.5' });
+    assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Кемал/); assert.doesNotMatch(r.data.reply, /не знаю/);
+    global.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
+    r = await request(api, { action: 'chat', text: 'Какой ворс у турецких ковров?', visitorId: 'visitor-0006', ip: '10.0.0.6' });
+    assert.equal(r.data.handoff, true, 'model errors are handed to Kemal instead of failing');
+  } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
+});
+
+test('Telegram: secret-checked webhook, Business replies in Kemal chats, owner reply pauses the bot, back-in-stock subscription', async () => {
+  process.env.TELEGRAM_BOT_TOKEN = '123456:' + 'A'.repeat(35); process.env.TELEGRAM_CHAT_ID = '999';
+  const tg = require('../lib/telegram.cjs'), secret = tg.webhookSecret(), sent = [];
+  global.fetch = async (url, opts) => { const m = String(url).split('/').pop(); const body = JSON.parse(opts.body); sent.push({ m, body });
+    return { ok: true, json: async () => (m === 'getMe' ? { ok: true, result: { id: 1, username: 'mirazh_bot' } } : m === 'getWebhookInfo' ? { ok: true, result: { url: origin + '/api/telegram-webhook' } } : { ok: true, result: {} }) }; };
+  const hook = (update, h = { 'x-telegram-bot-api-secret-token': secret }) => request(api, update, h, 'POST', { hook: 'telegram' });
+  try {
+    let r = await hook({ message: { chat: { id: 5, type: 'private' }, text: 'hi' } }, {}); assert.equal(r.status, 401);
+    r = await request(api, { action: 'telegram-connect' }, key); assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.username, 'mirazh_bot');
+    const setHook = sent.find(x => x.m === 'setWebhook'); assert.equal(setHook.body.secret_token, secret); assert.ok(setHook.body.allowed_updates.includes('business_message'));
+    await hook({ business_connection: { id: 'bc1', user: { id: 777 }, is_enabled: true, rights: { can_reply: true } } });
+    sent.length = 0;
+    await hook({ business_message: { business_connection_id: 'bc1', chat: { id: 42, type: 'private' }, from: { id: 42, first_name: 'Анна' }, text: 'Здравствуйте' } });
+    const reply = sent.find(x => x.m === 'sendMessage'); assert.ok(reply, 'bot answered the buyer'); assert.equal(reply.body.business_connection_id, 'bc1'); assert.equal(reply.body.chat_id, 42);
+    await hook({ business_message: { business_connection_id: 'bc1', chat: { id: 42, type: 'private' }, from: { id: 777 }, text: 'Анна, сейчас пришлю фото' } });
+    sent.length = 0;
+    await hook({ business_message: { business_connection_id: 'bc1', chat: { id: 42, type: 'private' }, from: { id: 42 }, text: 'Спасибо, жду' } });
+    assert.equal(sent.filter(x => x.m === 'sendMessage').length, 0, 'Kemal answers himself — the bot stays silent');
+    const prod = catalog.find(p => p.sizes.length > 1);
+    r = await request(api, { action: 'stock-set', id: prod.id, status: 'out' }, key); assert.equal(r.status, 200);
+    await hook({ message: { chat: { id: 55, type: 'private' }, from: { id: 55, first_name: 'Ильяс', username: 'ilyas' }, text: `/start w_${prod.id}__0` } });
+    const w = (await leadsOf('waitlist')).find(l => l.details.telegramChat === '55'); assert.ok(w, 'waitlist lead from Telegram'); assert.ok(w.details.items[0].size);
+    r = await request(api, { action: 'lead', kind: 'waitlist', phone: '+7 900 111-22-33', items: [{ id: prod.id, size: prod.sizes[0].label }] }); assert.equal(r.status, 200, JSON.stringify(r.data));
+    sent.length = 0;
+    r = await request(api, { action: 'stock-set', id: prod.id, status: 'in' }, key); assert.equal(r.status, 200);
+    assert.equal(r.data.backInStock.available, 2);
+    const msg = sent.find(x => x.m === 'sendMessage' && x.body.chat_id === '55'); assert.match(msg.body.text, /Снова в наличии/);
+    const notes = (await global.__mirazhTestPool.query("SELECT title FROM mirazh_notifications WHERE title LIKE 'Появился в наличии%'")).rows; assert.equal(notes.length, 2);
+    r = await request(api, { action: 'stock-set', id: prod.id, status: 'in' }, key); assert.equal(r.data.backInStock.available, 0, 'each buyer is told once');
+    r = await request(api, { action: 'integrations' }, key); assert.equal(r.status, 200); assert.equal(r.data.telegram.webhook, true); assert.equal(r.data.telegram.business, 1);
+  } finally { global.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; delete process.env.TELEGRAM_CHAT_ID; }
+});
+
+test('order: delivery, payment and comment reach Kemal; only cancelled requests can be deleted', async () => {
+  const p = catalog[0];
+  let r = await request(api, { action: 'lead', kind: 'order', name: 'Мария', phone: '+7 978 000-11-22', region: 'Республика Крым', delivery: 'pickup', payment: 'on_delivery', comment: 'после 18:00', items: [{ id: p.id, size: p.sizes[0].label, qty: 1 }] }, { ip: '10.0.0.9' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const n = (await global.__mirazhTestPool.query("SELECT body FROM mirazh_notifications WHERE title LIKE 'Заказ из корзины%' ORDER BY created_at DESC LIMIT 1")).rows[0];
+  assert.match(n.body, /самовывоз в Крыму/); assert.match(n.body, /Оплата: при получении/); assert.match(n.body, /после 18:00/); assert.match(n.body, /Мария/);
+  r = await request(api, { action: 'lead-delete', id: r.data.id }, key); assert.equal(r.status, 409);
+  const id = (await leadsOf('order'))[0].id;
+  r = await request(api, { action: 'lead-status', id, status: 'canceled' }, key); assert.equal(r.status, 200);
+  r = await request(api, { action: 'lead-delete', id }, key); assert.equal(r.status, 200);
+  r = await request(api, { action: 'lead', kind: 'waitlist', items: [{ id: p.id }] }, { ip: '10.0.0.10' }); assert.equal(r.status, 400, 'waitlist needs a contact');
+});

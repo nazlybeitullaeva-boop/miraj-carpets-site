@@ -12,7 +12,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/*.test.cjs",
+    "build:css": "npx --yes tailwindcss@3.4.17 -c tailwind.config.cjs -i assets/tailwind.in.css -o assets/site.css --minify"
   },
   "engines": {
     "node": ">=22"

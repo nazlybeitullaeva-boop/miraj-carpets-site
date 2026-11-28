@@ -3,7 +3,7 @@
 (() => {
   const el = id => document.getElementById(id);
   const rub = n => Number(n).toLocaleString('ru-RU') + ' ₽';
-  const KINDS = { order: 'Заказ из корзины', consult: 'Вопрос по ковру', coop: 'Сотрудничество' };
+  const KINDS = { order: 'Заказ из корзины', consult: 'Вопрос по ковру', coop: 'Сотрудничество', waitlist: 'Ждёт поступления', ask: 'Вопрос ИИ-консультанту' };
   const STATUS = { new: 'Новая', in_work: 'В работе', done: 'Завершена', canceled: 'Отменена' };
   const NEXT = { new: [['in_work', 'Взять в работу'], ['canceled', 'Отменить']], in_work: [['done', 'Завершить'], ['canceled', 'Отменить']], done: [['in_work', 'Вернуть в работу']], canceled: [['new', 'Восстановить']] };
   let api, role, filter = 'new', timer;
@@ -25,7 +25,7 @@
       }
       box.append(ul);
     }
-    const extra = [l.total ? 'Сумма по прайсу: ' + rub(l.total) : '', d.region ? 'Регион: ' + d.region : '', d.delivery ? 'Доставка: ' + ({ courier: 'курьер по Москве', cdek: 'СДЭК', pochta: 'Почта России' }[d.delivery] || d.delivery) : '', d.address ? 'Адрес: ' + d.address : '', d.role ? 'Направление: ' + d.role : '', d.comment ? 'Комментарий: ' + d.comment : '', l.note ? 'Заметка: ' + l.note : ''].filter(Boolean);
+    const extra = [l.total ? 'Сумма по прайсу: ' + rub(l.total) : '', d.region ? 'Регион: ' + d.region : '', d.delivery ? 'Доставка: ' + ({ pickup: 'самовывоз в Крыму', crimea: 'доставка по Крыму', courier: 'курьер по Москве и области', cdek: 'СДЭК', pochta: 'Почта России', tk: 'транспортная компания' }[d.delivery] || d.delivery) : '', d.payment ? 'Оплата: ' + ({ link: 'картой/СБП по ссылке', on_delivery: 'при получении', discuss: 'обсудить' }[d.payment] || d.payment) : '', d.address ? 'Адрес: ' + d.address : '', d.role ? 'Направление: ' + d.role : '', d.comment ? 'Комментарий: ' + d.comment : '', l.note ? 'Заметка: ' + l.note : ''].filter(Boolean);
     for (const t of extra) box.append(node('div', t, 'meta'));
     if (l.customer_id) { const h = node('button', 'История клиента'); h.type = 'button'; h.onclick = () => window.dispatchEvent(new CustomEvent('mirazh:customer', { detail: l.customer_id })); box.append(h); }
     if (role === 'owner' || role === 'editor') {
@@ -35,6 +35,7 @@
         b.onclick = async () => { b.disabled = true; try { await api('/api/catalog', { action: 'lead-status', id: l.id, status: st, note: note.value }); el('status').textContent = `Заявка ${l.number}: ${STATUS[st].toLowerCase()}.`; await load(); } catch (e) { el('status').textContent = e.message; b.disabled = false; } };
         row.append(b);
       }
+      if (role === 'owner' && l.status === 'canceled') { const del = node('button', 'Удалить навсегда'); del.type = 'button'; del.className = 'secondary'; del.onclick = async () => { if (!confirm(`Удалить заявку ${l.number} без возможности восстановления?`)) return; try { await api('/api/catalog', { action: 'lead-delete', id: l.id }); await load(); } catch (e) { el('status').textContent = e.message; } }; row.append(del); }
       box.append(note, row);
     }
     return box;
