@@ -5,6 +5,7 @@ const a=require('../lib/auth.cjs');
 const defaults=require('../data/pricing.json');
 const P=require('../assets/pricing.js');
 const leads=require('../lib/leads.cjs');
+const stock=require('../lib/stock.cjs');
 
 function contacts(){
   const tg=String(process.env.MANAGER_TELEGRAM||'').replace(/^@/,'');
@@ -35,10 +36,16 @@ module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   try{
     if(req.method==='GET'){
-      if(!configured())return res.json({publications:[],pricing:await effectivePricing(null),contacts:contacts()});
+      if(req.query&&req.query.photo){// owner's uploaded photo
+        if(!configured())return res.status(404).end();
+        const ph=await stock.photo(await db(),req.query.photo);if(!ph)return res.status(404).end();
+        res.setHeader('Content-Type',ph.mime);res.setHeader('Cache-Control','public, max-age=86400, s-maxage=31536000, immutable');res.setHeader('X-Content-Type-Options','nosniff');
+        return res.end(Buffer.from(ph.data,'base64'));
+      }
+      if(!configured())return res.json({publications:[],pricing:await effectivePricing(null),contacts:contacts(),stock:{},manual:[],photos:{}});
       const p=await db();
       const r=await p.query('SELECT product_id,content FROM mirazh_publications');
-      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:contacts()});
+      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:contacts(),...await stock.publicData(p)});
     }
     if(req.method!=='POST')throw a.fail(405,'Метод не поддерживается');
     a.safeRequest(req);const body=req.body||{};
@@ -50,6 +57,8 @@ module.exports=async(req,res)=>{
     }
     const user=await a.actor(req);
     if(body.action==='leads'){a.permit(user,['owner','editor']);return res.json(await leads.list(await db(),body));}
+    const ownerActions={'stock-set':stock.setStock,'own-save':stock.saveManual,'own-delete':stock.deleteManual,'photo-add':stock.addPhoto,'photo-delete':stock.deletePhoto};
+    if(ownerActions[body.action]){a.permit(user,['owner','editor']);let out;await tx(async c=>{out=await ownerActions[body.action](c,user,body);});return res.json({ok:true,result:out||null});}
     if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});return res.json({ok:true,lead:row});}
     a.permit(user,['owner']);
     const {name,value}=validate(body);

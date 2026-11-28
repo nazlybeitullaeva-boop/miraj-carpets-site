@@ -339,7 +339,7 @@ select option:disabled { color: #71675e !important; }
 <select id="filter-country" class="hidden" aria-hidden="true" tabindex="-1"><option value="all">Все страны</option></select>
 </div>
 <div class="lux-actions">
-<button type="button" id="filter-sale" class="lux-chip">Распродажа</button>
+<button type="button" id="filter-sale" class="lux-chip">Распродажа</button><button type="button" id="filter-instock" class="lux-chip">Только в наличии</button>
 <button type="button" id="filter-favs-only" class="lux-chip"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg><span>Избранное</span></button>
 <button type="button" id="filter-reset" class="lux-reset">Сбросить</button>
 <div class="lux-count" id="catalog-count">Позиций: 0</div>
@@ -870,6 +870,12 @@ select option:disabled { color: #71675e !important; }
       return p.sizes.map((v,i)=>[v,i]).filter(([v])=>{const f=variantFacets(v);return (state.size==='all'||f.size===state.size)&&(state.shape==='all'||f.shape===state.shape)&&(state.price==='all'||(v.retailPrice!==null&&v.retailPrice>=lo&&v.retailPrice<hi));}).map(([,i])=>i);
     }
     function matchesVariant(p) { return matchingSizes(p).length > 0; }
+    const inStock = sz => /^В наличии/.test(sz.stockStatus || '');
+    function stockSummary(p) {
+      if (p.sizes.some(inStock)) return 'В наличии';
+      if (p.sizes.some(sz => /Под заказ|уточня/i.test(sz.stockStatus || ''))) return 'Под заказ';
+      return 'Нет в наличии';
+    }
     function shownPrice(p) {
       const idx=matchingSizes(p),prices=(idx.length?idx:p.sizes.map((_,i)=>i)).map(i=>p.sizes[i].retailPrice).filter(v=>v!==null);
       return {min:prices.length?Math.min(...prices):null,many:prices.length>1,first:idx.length?idx[0]:0};
@@ -884,6 +890,7 @@ select option:disabled { color: #71675e !important; }
         const text = el ? el.options[el.selectedIndex]?.text : state[k];
         chips.push([label + ': ' + text, () => { state[k] = 'all'; if (el) el.value = 'all'; }]);
       }
+      if (state.inStockOnly) chips.push(['Только в наличии', () => { state.inStockOnly = false; document.getElementById('filter-instock').classList.remove('gold-cta'); }]);
       if (state.saleOnly) chips.push(['Распродажа', () => { state.saleOnly = false; document.getElementById('filter-sale').classList.remove('gold-cta'); }]);
       if (state.search.trim()) chips.push(['Поиск: ' + state.search.trim(), () => { state.search = ''; document.querySelectorAll('#header-search, #mobile-search').forEach(x => x.value = ''); }]);
       box.replaceChildren(...chips.map(([text, clear]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'text-xs px-3 py-1.5 rounded-full bg-gold-400/20 border border-gold-400/50 text-gold-100'; b.textContent = text + '  ×'; b.setAttribute('aria-label', 'Убрать фильтр ' + text); b.onclick = () => { clear(); renderCatalog(); }; return b; }));
@@ -899,6 +906,7 @@ select option:disabled { color: #71675e !important; }
         if (!matchesVariant(p)) return false;
         if (state.favsOnly && !state.favorites.has(p.id)) return false;
         if (state.saleOnly && !p.sale) return false;
+        if (state.inStockOnly && !p.sizes.some(inStock)) return false;
         if (state.color !== 'all' && !(p.colors || []).includes(state.color)) return false;
         if (state.design !== 'all' && !(p.designs || []).includes(state.design)) return false;
         if (state.pile !== 'all' && p.pile !== state.pile) return false;
@@ -910,7 +918,7 @@ select option:disabled { color: #71675e !important; }
         return true;
       });
 
-      const noPhoto=p=>p.photos[0].src.startsWith('/assets/')?1:0;list.sort((a,b)=>noPhoto(a)-noPhoto(b));
+      const noPhoto=p=>p.photos[0].src.startsWith('/assets/')?1:0,rank=p=>({'В наличии':0,'Под заказ':1}[stockSummary(p)]??2)*2+noPhoto(p);list.sort((a,b)=>rank(a)-rank(b));
       if(state.sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'ru',{numeric:true}));
       if(state.sort==='price-asc')list.sort((a,b)=>(shownPrice(a).min??Infinity)-(shownPrice(b).min??Infinity));
       if(state.sort==='price-desc')list.sort((a,b)=>(shownPrice(b).min??-1)-(shownPrice(a).min??-1));
@@ -921,7 +929,7 @@ select option:disabled { color: #71675e !important; }
         return;
       }
 
-      const signature = JSON.stringify([state.category,state.collection,state.material,state.search,state.favsOnly,state.size,state.shape,state.country,state.sort,state.price,state.saleOnly,state.color,state.design,state.pile,state.room]);
+      const signature = JSON.stringify([state.category,state.collection,state.material,state.search,state.favsOnly,state.size,state.shape,state.country,state.sort,state.price,state.saleOnly,state.inStockOnly,state.color,state.design,state.pile,state.room]);
       renderActiveFilters();
       if (signature !== state.lastCatalogFilter) { state.catalogLimit = 24; state.lastCatalogFilter = signature; }
       const shown = list.slice(0, state.catalogLimit || 24);
@@ -934,7 +942,7 @@ select option:disabled { color: #71675e !important; }
             <div class="rug-card-arch-media relative aspect-[4/3] bg-ivory-100">
               <img src="${imgSrc(p.photos[0].src,640)}" data-orig="${p.photos[0].src}" alt="${escapeHtml(p.name)}" loading="lazy" class="w-full h-full object-contain hover:scale-[1.03] transition duration-500">
               <span class="absolute top-3 left-3 px-3 py-1 rounded-full ${p.category === 'iran' ? 'bg-[#124E54]/90 border border-gold-400/50 text-gold-100' : 'bg-[#4E1019]/90 border border-gold-400/50 text-gold-100'} text-[11px] font-medium backdrop-blur-sm">${escapeHtml(p.country)} · ${escapeHtml(p.collection)}</span>
-              <span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-full bg-black/65 text-gold-100 text-[10px]">${p.photos[0].src.startsWith('/assets/') ? 'Фото ожидается' : p.photos.length + ' фото'}</span>
+              <span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-full bg-black/65 text-gold-100 text-[10px]">${p.photos[0].src.startsWith('/assets/') ? 'Фото ожидается' : p.photos.length + ' фото'}</span>${stockSummary(p)==='Нет в наличии'?'<span class="absolute top-14 left-3 px-3 py-1 rounded-full bg-white/90 text-ink-700 text-[11px] font-semibold">Нет в наличии</span>':stockSummary(p)==='Под заказ'?'<span class="absolute top-14 left-3 px-3 py-1 rounded-full bg-white/90 text-ink-700 text-[11px] font-semibold">Под заказ</span>':''}
               <button type="button" data-fav="${p.id}" aria-label="Избранное" class="fav-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow ${isFav ? 'text-oxblood-700' : 'text-ink-500'}">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
               </button>
@@ -948,7 +956,7 @@ select option:disabled { color: #71675e !important; }
               <div class="mt-auto pt-3.5 border-t border-ivory-200 space-y-3">
                 <div>
                   <div class="text-sm font-semibold text-ink-900">${(()=>{const sp=shownPrice(p);return sp.min===null?fmtPrice(null):(sp.many?'от ':'')+fmtPrice(sp.min)+unit(p.sizes[0]);})()}${p.sale?' <span class="ml-1 px-2 py-0.5 rounded-full bg-oxblood-700 text-white text-[10px] align-middle">Распродажа</span>':''}</div>
-                  <div class="text-[11px] text-ink-500 mt-0.5">${p.pricePerM2?fmtPrice(p.pricePerM2)+' за м² · ':''}${escapeHtml(s0.stockStatus)}</div>
+                  <div class="text-[11px] text-ink-500 mt-0.5">${p.pricePerM2?fmtPrice(p.pricePerM2)+' за м² · ':''}${escapeHtml(stockSummary(p))}</div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                   <button type="button" data-id="${p.id}" class="open-prod py-2.5 rounded-xl border border-obsidian-900 text-obsidian-900 hover:bg-ivory-100 text-xs font-semibold transition">Смотреть ракурсы</button>
@@ -1111,7 +1119,7 @@ select option:disabled { color: #71675e !important; }
               <div class="text-xs font-medium text-ink-700 mb-2">Доступные размеры:</div>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 ${p.sizes.map((s, idx) => `
-                  <button type="button" data-sz="${idx}" class="pm-sz-btn px-3 py-2 rounded-xl text-left border transition ${state.activeSizeIdx === idx ? 'bg-obsidian-900 text-gold-200 border-obsidian-900' : 'bg-white text-ink-700 border-ivory-300'}"><span class="block text-xs font-semibold">${escapeHtml(sizeName(s))}</span><span class="block text-[11px] opacity-75">${s.retailPrice ? fmtPrice(s.retailPrice) + unit(s) : 'цена по запросу'}</span></button>
+                  <button type="button" data-sz="${idx}" class="pm-sz-btn px-3 py-2 rounded-xl text-left border transition ${state.activeSizeIdx === idx ? 'bg-obsidian-900 text-gold-200 border-obsidian-900' : 'bg-white text-ink-700 border-ivory-300'}"><span class="block text-xs font-semibold">${escapeHtml(sizeName(s))}</span><span class="block text-[11px] opacity-75">${s.retailPrice ? fmtPrice(s.retailPrice) + unit(s) : 'цена по запросу'}</span>${inStock(s)?'':`<span class="block text-[10px] opacity-75">${escapeHtml(s.stockStatus||'')}</span>`}</button>
                 `).join('')}
               </div>
             </div>
@@ -1393,7 +1401,11 @@ select option:disabled { color: #71675e !important; }
         if(!pricing){const r=await fetch('/data/pricing.json');if(!r.ok)throw Error();pricing=await r.json();}
         for(const row of editorial.publications||[]){const p=catalog.find(p=>p.id===row.product_id);if(p&&row.content){if(row.content.title)p.name=row.content.title;if(row.content.description)p.editorialDescription=row.content.description;}}
         let specs=null;try{const r=await fetch('/data/collections.json');if(r.ok)specs=await r.json();}catch{}
-        PRODUCTS.push(...MirazhPricing.prepare(catalog,pricing,specs));
+        // Owner's own products and photos, then stock statuses set in the cabinet.
+        for(const own of editorial.manual||[])catalog.push({...own,photos:[]});
+        for(const p of catalog){const mine=(editorial.photos||{})[p.id]||[];p.photos=[...mine.map(ph=>({src:'/api/catalog?photo='+encodeURIComponent(ph.id),label:ph.label})),...(p.photos||[]).filter(x=>x&&x.src)];if(!p.photos.length)p.photos=[{src:'/assets/photo-unavailable.svg',label:'Фото ожидается'}];}
+        const STOCK_TEXT={in:'В наличии',order:'Под заказ',out:'Нет в наличии'},stockSet=editorial.stock||{};
+        PRODUCTS.push(...MirazhPricing.prepare(catalog,pricing,specs).filter(p=>(stockSet[p.baseId]||{}).status!=='hidden').map(p=>{const o=stockSet[p.baseId];if(o){p.sizes=p.sizes.map(sz=>{const st=(o.sizes||{})[sz.label]||o.status;return st&&STOCK_TEXT[st]?{...sz,stockStatus:STOCK_TEXT[st]}:sz;});}return p;}));
 
         try {restoreSelection(JSON.parse(localStorage.getItem('mirazh-selection-v1')||'{}'));}catch{}
         for (const [id,field,label] of [['filter-collection','collection','Все'],['filter-material','material','Все']]) {
@@ -1412,9 +1424,10 @@ select option:disabled { color: #71675e !important; }
       document.getElementById('filter-price').onchange=e=>{state.price=e.target.value;renderCatalog();};
       for(const [field,list] of [['color','colors'],['design','designs'],['pile','pile'],['room','rooms']]){const sel=document.getElementById('filter-'+field);[...new Set(PRODUCTS.flatMap(p=>[].concat(p[list]||[])))].sort((a,b)=>a.localeCompare(b,'ru')).forEach(v=>sel.add(new Option(v,v)));sel.onchange=e=>{state[field]=e.target.value;renderCatalog();};}
       document.getElementById('filter-sale').onclick=e=>{state.saleOnly=!state.saleOnly;e.currentTarget.classList.toggle('gold-cta',state.saleOnly);renderCatalog();};
+      document.getElementById('filter-instock').onclick=e=>{state.inStockOnly=!state.inStockOnly;e.currentTarget.classList.toggle('gold-cta',state.inStockOnly);renderCatalog();};
       document.getElementById('filter-reset').onclick=()=>{
         for(const key of ['collection','material','shape','size','country']){state[key]='all';document.getElementById('filter-'+key).value='all';}
-        state.sort='default';document.getElementById('filter-sort').value='default';state.price='all';document.getElementById('filter-price').value='all';for(const k of ['color','design','pile','room']){state[k]='all';document.getElementById('filter-'+k).value='all';}state.saleOnly=false;document.getElementById('filter-sale').classList.remove('gold-cta');
+        state.sort='default';document.getElementById('filter-sort').value='default';state.price='all';document.getElementById('filter-price').value='all';for(const k of ['color','design','pile','room']){state[k]='all';document.getElementById('filter-'+k).value='all';}state.saleOnly=false;document.getElementById('filter-sale').classList.remove('gold-cta');state.inStockOnly=false;document.getElementById('filter-instock').classList.remove('gold-cta');
         state.search='';document.querySelectorAll('#header-search, #mobile-search').forEach(el=>el.value='');
         state.favsOnly=false;document.getElementById('filter-favs-only').classList.remove('gold-cta','text-obsidian-900','font-semibold');state.category='all';document.querySelector('.cat-tab[data-cat="all"]').click();renderCatalog();
       };

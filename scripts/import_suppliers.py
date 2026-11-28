@@ -7,7 +7,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 # Credentials come from the environment (GitHub Actions secrets) or are typed in; they are never stored.
 login=os.environ.get('SUPPLIER_LOGIN') or input('Supplier login: '); password=os.environ.get('SUPPLIER_PASSWORD') or input('Supplier password: ')
 previous=json.loads(Path('data/catalog.json').read_text(encoding='utf-8')) if Path('data/catalog.json').exists() else []
-# Full rebuild: products and sizes the supplier no longer has disappear from the site.
+# Full rebuild: sizes and products the supplier no longer has stay on the site as "Нет в наличии".
 all_products={};report=[]
 def parse(text,key):
  m=re.search(r'\b'+key+r'\s*:\s*',text)
@@ -59,8 +59,9 @@ for host in ['https://carpet.msk.ru','https://kovry-opt.ru']:
        label=values.get('RAZMER') or values.get('SIZE') or variant.get('name') or 'Размер уточняется'
        shape=values.get('FORMA','');shape={'P':'прямоугольный','OV':'овальный','D':'дорожка','K':'круглый','KR':'круглый','KV':'квадратный'}.get(shape,shape);dm=re.search(r'(\d+(?:,\d+)?)x(\d+(?:,\d+)?)',str(values.get('RAZMER') or ''))
        if dm and dm[1]==dm[2] and shape in ('овальный','прямоугольный'):shape='круглый' if shape=='овальный' else 'квадратный'  # equal sides: round / square;qty=variant.get('inStock')
-       if qty is not None and float(qty or 0)<=0:continue  # sold out at the supplier
-       sizes.append({'label':str(label)+' м'+(' · '+str(shape) if shape else ''),'retailPrice':None,'stockStatus':('В наличии у поставщика' if float(qty or 0)>0 else 'Наличие уточняется'),'supplierVariantId':str(variant['id'])})
+       # Sold-out sizes stay on the site marked as such; the owner can override any status in the cabinet.
+       stock='Нет в наличии' if qty is not None and float(qty or 0)<=0 else ('В наличии у поставщика' if float(qty or 0)>0 else 'Наличие уточняется')
+       sizes.append({'label':str(label)+' м'+(' · '+str(shape) if shape else ''),'retailPrice':None,'stockStatus':stock,'supplierVariantId':str(variant['id'])})
       gallery=[]
       preview=item.get('preview') or {};src=preview.get('SRC')
       for photo in ([{'src':src}] if src else [])+item.get('gallery',[]):
@@ -76,6 +77,10 @@ for host in ['https://carpet.msk.ru','https://kovry-opt.ru']:
   queue=list(dict.fromkeys(queue))
  report.append({'host':host,'pages':len(seen)})
 all_products={k:v for k,v in all_products.items() if v['sizes']}
+# Products the supplier no longer lists are kept as "Нет в наличии" instead of disappearing.
+for old in previous:
+ if old['id'] not in all_products:
+  old['sizes']=[{**s,'stockStatus':'Нет в наличии'} for s in old['sizes']];all_products[old['id']]=old
 if previous and len(all_products)<len(previous)*0.6:
  raise RuntimeError(f'Import looks incomplete: {len(all_products)} products vs {len(previous)} before; catalog left unchanged')
 Path('data/catalog.json').write_text(json.dumps(list(all_products.values()),ensure_ascii=False),encoding='utf-8')
