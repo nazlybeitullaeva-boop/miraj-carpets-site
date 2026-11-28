@@ -775,9 +775,17 @@ select option:disabled { color: #71675e !important; }
     }
     const CONTACTS = { telegram: null, phone: null };
     // Every request from the site is stored for the owner's cabinet (prices are recalculated on the server).
+    // Browsing history for the owner's customer card: a random id per browser, no personal data.
+    const VISITOR = (() => { try { let v = localStorage.getItem('mirazh-visitor'); if (!/^[a-z0-9-]{8,40}$/.test(v || '')) { v = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); localStorage.setItem('mirazh-visitor', v); } return v; } catch { return null; } })();
+    const trackedViews = new Set();
+    function track(kind, productId, extra = {}) {
+      if (!VISITOR) return;
+      if (kind === 'view') { if (trackedViews.has(productId)) return; trackedViews.add(productId); }
+      try { fetch('/api/catalog', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'track', visitorId: VISITOR, kind, productId, ...extra }) }).catch(() => {}); } catch {}
+    }
     async function sendLead(payload) {
       try {
-        const r = await fetch('/api/catalog', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'lead', page: location.href.slice(0, 300), ...payload }), signal: AbortSignal.timeout(8000) });
+        const r = await fetch('/api/catalog', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'lead', visitorId: VISITOR, page: location.href.slice(0, 300), ...payload }), signal: AbortSignal.timeout(8000) });
         const d = await r.json().catch(() => ({}));
         return r.ok ? d : { error: d.error || 'Не удалось передать заявку' };
       } catch { return { error: 'Нет связи с сервером' }; }
@@ -923,6 +931,7 @@ select option:disabled { color: #71675e !important; }
       document.querySelectorAll('.fav-btn').forEach(b => b.addEventListener('click', e => {
         e.stopPropagation();
         const id = b.dataset.fav;
+        if (!state.favorites.has(id)) track('fav', (PRODUCTS.find(p => p.id === id) || {}).baseId || id);
         state.favorites.has(id) ? state.favorites.delete(id) : state.favorites.add(id);
         updateBadges();
         renderCatalog();
@@ -968,6 +977,7 @@ select option:disabled { color: #71675e !important; }
     function openProductModal(id, sizeIdx = 0) {
       state.activeProductId = id;
       state.activeSizeIdx = sizeIdx;
+      { const pv = PRODUCTS.find(x => x.id === id); if (pv) track('view', pv.baseId || id); }
       state.activePhotoIdx = 0;
       state.activeTab = 'specs';
       renderProductModal();
@@ -1123,7 +1133,7 @@ select option:disabled { color: #71675e !important; }
         closeProductModal();
         document.getElementById('page-terms-modal').classList.remove('hidden');
       });
-            const tg=document.getElementById('pm-share-telegram'),wa=document.getElementById('pm-ask-wa'),inq=productInquiry(p,state.activeSizeIdx);tg.href=telegramShare(inq);wa.href=whatsappLink(inq);const ask=()=>{navigator.clipboard?.writeText(inq).catch(()=>{});sendLead({kind:'consult',items:[{id:p.id,size:p.sizes[state.activeSizeIdx]?.label,qty:1}]});showToast('Сообщение скопировано и вставлено в чат — нажмите «Отправить»');};tg.onclick=ask;wa.onclick=ask;
+            const tg=document.getElementById('pm-share-telegram'),wa=document.getElementById('pm-ask-wa'),inq=productInquiry(p,state.activeSizeIdx);tg.href=telegramShare(inq);wa.href=whatsappLink(inq);const ask=()=>{navigator.clipboard?.writeText(inq).catch(()=>{});track('consult',p.baseId||p.id,{size:p.sizes[state.activeSizeIdx]?.label});sendLead({kind:'consult',items:[{id:p.id,size:p.sizes[state.activeSizeIdx]?.label,qty:1}]});showToast('Сообщение скопировано и вставлено в чат — нажмите «Отправить»');};tg.onclick=ask;wa.onclick=ask;
       document.getElementById('pm-add-cart').addEventListener('click', () => addToCart(p.id, state.activeSizeIdx));
       document.getElementById('pm-buy-now').addEventListener('click', () => {
         addToCart(p.id, state.activeSizeIdx, false);
@@ -1142,6 +1152,7 @@ select option:disabled { color: #71675e !important; }
     // ==================== CART & CHECKOUT ====================
     function addToCart(productId, sizeIdx = 0, notify = true) {
       if (!PRODUCTS.some(p => p.id === productId && p.sizes[sizeIdx])) return;
+      { const pp = PRODUCTS.find(p => p.id === productId); track('cart', pp.baseId || productId, { size: pp.sizes[sizeIdx].label }); }
       const ex = state.cart.find(i => i.productId === productId && i.sizeIdx === sizeIdx);
       if (ex) ex.qty = Math.min(99,ex.qty+1);
       else state.cart.push({ productId, sizeIdx, qty: 1 });
@@ -1401,7 +1412,8 @@ select option:disabled { color: #71675e !important; }
       box.querySelectorAll('[data-search-open]').forEach(b => b.onclick = () => { closeSearch(); openProductModal(b.dataset.searchOpen); });
     }
     function applySearch() {
-      state.search = document.getElementById('search-overlay-input').value; document.querySelectorAll('#header-search, #mobile-search').forEach(x => x.value = state.search);
+      state.search = document.getElementById('search-overlay-input').value;
+      if (state.search.trim()) track('search', null, { q: state.search.trim().slice(0, 80) }); document.querySelectorAll('#header-search, #mobile-search').forEach(x => x.value = state.search);
       closeSearch(); renderCatalog(); document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' });
     }
 
@@ -1551,7 +1563,7 @@ select option:disabled { color: #71675e !important; }
         const lines=state.cart.map(item=>{const p=PRODUCTS.find(p=>p.id===item.productId);return p?productInquiry(p,item.sizeIdx,item.qty):null;}).filter(Boolean);
         // One complete message for the manager: every carpet, size, price, total and the buyer's contacts.
         const fv=id=>document.getElementById(id)?.value||'';
-        const msg=(num)=>['Здравствуйте! Хочу заказать'+(num?` (заявка ${num})`:'')+':',...state.cart.map((item,i)=>{const p=PRODUCTS.find(p=>p.id===item.productId);if(!p)return '';const sz=p.sizes[item.sizeIdx]||p.sizes[0];return `${i+1}) ${p.name}\n   ${p.collection} · ${p.country} · арт. ${p.sku}\n   ${sz.perMeter?'ковровая дорожка, ширина '+String(sz.label).split('x')[0]+' м, длина '+item.qty+' м':sz.label+' × '+item.qty+' шт.'}\n   ${fmtPrice(sz.retailPrice)}${sz.perMeter?' за пог. м':''}\n   ${location.origin}/?product=${encodeURIComponent(p.id)}#catalog`;}).filter(Boolean),`Итого по прайсу: ${fmtPrice(total||null)}`,`Имя: ${fv('co-name')}`,`Телефон: ${fv('co-phone')}`,`Доставка: ${fv('co-region')}, ${fv('co-address')}`,'Подтвердите, пожалуйста, наличие, доставку и оплату.'].join('\n\n');
+        const msg=(num,url)=>['Здравствуйте! Хочу заказать'+(num?` (заявка ${num})`:'')+':',...state.cart.map((item,i)=>{const p=PRODUCTS.find(p=>p.id===item.productId);if(!p)return '';const sz=p.sizes[item.sizeIdx]||p.sizes[0];return `${i+1}) ${p.name}\n   ${p.collection} · ${p.country} · арт. ${p.sku}\n   ${sz.perMeter?'ковровая дорожка, ширина '+String(sz.label).split('x')[0]+' м, длина '+item.qty+' м':sz.label+' × '+item.qty+' шт.'}\n   ${fmtPrice(sz.retailPrice)}${sz.perMeter?' за пог. м':''}\n   ${location.origin}/?product=${encodeURIComponent(p.id)}#catalog`;}).filter(Boolean),`Итого по прайсу: ${fmtPrice(total||null)}`,`Имя: ${fv('co-name')}`,`Телефон: ${fv('co-phone')}`,`Доставка: ${fv('co-region')}, ${fv('co-address')}`,'Подтвердите, пожалуйста, наличие, доставку и оплату.',url?'Мой заказ: '+url:''].filter(Boolean).join('\n\n');
         const box=document.getElementById('co-receipt-box');box.replaceChildren();
         for(const text of lines){const row=document.createElement('p');row.textContent=text;box.append(row);}
         const download=document.createElement('button');download.type='button';download.textContent='Скачать список товаров';download.className='px-4 py-3 border rounded-xl mt-3';
@@ -1565,7 +1577,7 @@ select option:disabled { color: #71675e !important; }
         sendLead({kind:'order',name:v('co-name'),phone:v('co-phone'),email:v('co-email'),region:v('co-region'),delivery:v('co-delivery-method'),address:v('co-address'),
           items:state.cart.map(item=>{const p=PRODUCTS.find(p=>p.id===item.productId);return p?{id:p.id,size:p.sizes[item.sizeIdx]?.label,qty:item.qty}:null;}).filter(Boolean)}).then(d=>{
           const t=document.getElementById('co-receipt-text');
-          if(d.number){t.textContent=`Заявка ${d.number} передана владельцу. `+t.textContent;share.href=telegramShare(msg(d.number));wa.href=whatsappLink(msg(d.number));copy.onclick=()=>copyInquiry(msg(d.number));}
+          if(d.number){const orderUrl=d.token?location.origin+'/order.html#'+d.token:'';t.textContent=`Заявка ${d.number} передана владельцу. `+t.textContent;if(orderUrl){const a=document.createElement('a');a.href=orderUrl;a.target='_blank';a.className='block mt-2 underline font-semibold';a.textContent='Ваш заказ '+d.number+': сумма и статус — сохраните эту ссылку';t.after(a);try{localStorage.setItem('mirazh-last-order',orderUrl);}catch{}}share.href=telegramShare(msg(d.number,orderUrl));wa.href=whatsappLink(msg(d.number,orderUrl));copy.onclick=()=>copyInquiry(msg(d.number,orderUrl));}
           else t.textContent='Заявка не сохранилась на сайте ('+d.error+'). Отправьте список менеджеру через Telegram — он увидит всё выбранное. '+t.textContent;
         });
       });
@@ -1595,7 +1607,7 @@ select option:disabled { color: #71675e !important; }
       // Privacy Modal
       document.querySelectorAll('.info-modal-btn').forEach(b => b.addEventListener('click', () => {
         document.getElementById('info-modal-title').textContent = 'Политика конфиденциальности';
-        document.getElementById('info-modal-body').innerHTML = '<p>Персональные данные обрабатываются исключительно для оформления и доставки заказов в соответствии с ФЗ-152.</p>';
+        document.getElementById('info-modal-body').innerHTML = '<p>Персональные данные обрабатываются исключительно для оформления и доставки заказов в соответствии с ФЗ-152. Чтобы менеджер мог быстрее помочь, сайт запоминает, какие ковры вы смотрели и добавляли в корзину в этом браузере; эти сведения связываются с вашей заявкой только после того, как вы сами её отправите.</p>';
         document.getElementById('info-modal').classList.remove('hidden');
       }));
       document.getElementById('info-modal-close').addEventListener('click', () => document.getElementById('info-modal').classList.add('hidden'));

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Ваш заказ — Мираж</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}
+body{margin:0;background:#f6f2ec;color:#30231e;font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:640px;margin:auto;padding:20px}
+.brand{font:italic 700 38px Georgia,serif;color:#b18d3d;text-align:center;margin:12px 0 0}
+.sub{text-align:center;letter-spacing:.3em;font-size:11px;color:#7a6a5e;margin-bottom:18px}
+.card{background:#fffdf9;border:1px solid #d8cdb9;border-radius:18px;padding:18px;margin:12px 0}
+h1{font:400 26px Georgia,serif;margin:0 0 4px}.muted{color:#7a6a5e;font-size:14px}
+.status{display:inline-block;padding:4px 12px;border-radius:999px;background:#1c1411;color:#e2be72;font-size:14px;margin-top:8px}
+.item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #eee3d3}.item:last-child{border:0}
+.item a{color:#30231e}.sum{white-space:nowrap;font-weight:600}
+.total{display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin-top:10px}
+ol.steps{list-style:none;padding:0;margin:0}ol.steps li{position:relative;padding:0 0 14px 26px}
+ol.steps li:before{content:'';position:absolute;left:5px;top:6px;width:10px;height:10px;border-radius:50%;background:#b18d3d}
+ol.steps li:after{content:'';position:absolute;left:9px;top:18px;bottom:0;width:2px;background:#e5d9c3}ol.steps li:last-child:after{display:none}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.btns a{display:block;text-align:center;padding:13px;border-radius:12px;font-weight:600;text-decoration:none}
+.wa{background:#16703c;color:#fff}.tg{background:#1f6aa5;color:#fff}.back{display:block;text-align:center;margin:18px 0;color:#8d1c30}
+.err{text-align:center;padding:30px 10px}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">Мираж</div><div class="sub">ГАЛЕРЕЯ КОВРОВ</div>
+  <div id="root"><div class="card err">Загружаем заказ…</div></div>
+  <a class="back" href="/">← Вернуться в магазин</a>
+</main>
+<script>
+(async () => {
+  const root = document.getElementById('root'), token = location.hash.slice(1);
+  const rub = n => n ? Number(n).toLocaleString('ru-RU') + ' ₽' : 'по запросу';
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+  try {
+    const r = await fetch('/api/catalog?order=' + encodeURIComponent(token)); const d = await r.json();
+    if (!r.ok) throw Error(d.error || 'Заказ не найден');
+    const o = d.order, c = d.contacts || {};
+    const head = el('div', 'card'); head.append(el('h1', '', 'Заказ ' + o.number), el('div', 'muted', 'Оформлен ' + new Date(o.createdAt).toLocaleString('ru-RU') + (o.name ? ' · ' + o.name : '')), el('span', 'status', o.statusText || o.status));
+    const items = el('div', 'card'); items.append(el('div', 'muted', 'Ковры'));
+    for (const i of o.items) {
+      const row = el('div', 'item'), left = el('div'); const a = el('a', '', i.name); a.href = '/?product=' + encodeURIComponent(i.id) + '#catalog';
+      left.append(a, el('div', 'muted', [i.size, '× ' + i.qty].filter(Boolean).join(' '))); row.append(left, el('div', 'sum', rub(i.sum))); items.append(row);
+    }
+    const tot = el('div', 'total'); tot.append(el('span', '', 'Итого по прайсу'), el('span', '', rub(o.total))); items.append(tot);
+    items.append(el('div', 'muted', 'Окончательную сумму, наличие и доставку подтверждает менеджер.'));
+    const hist = el('div', 'card'); hist.append(el('div', 'muted', 'История заказа')); const ol = el('ol', 'steps');
+    for (const h of o.history) { const li = el('li'); li.append(el('strong', '', h.text), el('div', 'muted', new Date(h.at).toLocaleString('ru-RU'))); ol.append(li); }
+    hist.append(ol);
+    const help = el('div', 'card'); help.append(el('div', 'muted', 'Вопросы по заказу'));
+    const msg = `Здравствуйте! Вопрос по заказу ${o.number}: ${location.href}`, btns = el('div', 'btns');
+    if (c.phone) { const w = el('a', 'wa', 'WhatsApp'); w.href = 'https://wa.me/' + c.phone.replace(/\D/g, '').replace(/^8/, '7') + '?text=' + encodeURIComponent(msg); w.target = '_blank'; btns.append(w); }
+    const t = el('a', 'tg', 'Telegram'); t.href = c.telegram ? 'https://t.me/' + c.telegram + '?text=' + encodeURIComponent(msg) : 'https://t.me/share/url?url=' + encodeURIComponent(location.href) + '&text=' + encodeURIComponent(msg); t.target = '_blank'; btns.append(t);
+    help.append(btns);
+    root.replaceChildren(head, items, hist, help);
+  } catch (e) { root.replaceChildren(el('div', 'card err', e.message + '. Проверьте ссылку или напишите менеджеру.')); }
+})();
+</script>
+</body>
+</html>

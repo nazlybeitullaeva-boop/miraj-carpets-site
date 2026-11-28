@@ -27,6 +27,7 @@
     }
     const extra = [l.total ? 'Сумма по прайсу: ' + rub(l.total) : '', d.region ? 'Регион: ' + d.region : '', d.delivery ? 'Доставка: ' + ({ courier: 'курьер по Москве', cdek: 'СДЭК', pochta: 'Почта России' }[d.delivery] || d.delivery) : '', d.address ? 'Адрес: ' + d.address : '', d.role ? 'Направление: ' + d.role : '', d.comment ? 'Комментарий: ' + d.comment : '', l.note ? 'Заметка: ' + l.note : ''].filter(Boolean);
     for (const t of extra) box.append(node('div', t, 'meta'));
+    if (l.customer_id) { const h = node('button', 'История клиента'); h.type = 'button'; h.onclick = () => window.dispatchEvent(new CustomEvent('mirazh:customer', { detail: l.customer_id })); box.append(h); }
     if (role === 'owner' || role === 'editor') {
       const row = node('div', undefined, 'row'), note = node('textarea'); note.placeholder = 'Заметка (видна команде)'; note.maxLength = 1000; note.value = l.note || '';
       for (const [st, label] of NEXT[l.status] || []) {

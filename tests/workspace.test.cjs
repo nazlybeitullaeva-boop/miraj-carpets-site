@@ -125,3 +125,24 @@ test('in-site notifications: device subscribes, a new lead is pushed once, singl
  const list=await new Promise(async res=>{let out;await fin({method:'GET',query:{view:'notifications'},headers:{authorization:'Bearer unit-owner'}},{setHeader(){},status(){return this;},json(v){out=v;res(out);return this;}});});
  const n=list.notifications.find(x=>x.read_at===null);r=await request(fin,{action:'read-notification',id:n.id},key);assert.equal(r.status,200);
 });
+test('customer history: browsing before the request, the purchase, status and notes after; buyer sees own order by private link',async()=>{
+ const api=require('../api/catalog.js'),cat=require('../data/catalog.json'),prod=cat[3],vid='v-'+Date.now().toString(36)+'abcd';
+ let r=await request(api,{action:'track',visitorId:vid,kind:'view',productId:prod.id});assert.equal(r.status,200,JSON.stringify(r.data));
+ r=await request(api,{action:'track',visitorId:vid,kind:'cart',productId:prod.id,size:prod.sizes[0].label});assert.equal(r.status,200);
+ r=await request(api,{action:'track',visitorId:'bad id!',kind:'view'});assert.equal(r.status,400);
+ r=await request(api,{action:'lead',kind:'order',name:'Мария',phone:'8 (911) 222-33-44',visitorId:vid,items:[{id:prod.id,size:prod.sizes[0].label,qty:1}]});assert.equal(r.status,200);
+ const token=r.data.token;assert.ok(token);
+ const notes=await global.__mirazhTestPool.query("SELECT body FROM mirazh_notifications WHERE dedupe_key=$1",['lead:'+r.data.id]);assert.match(notes.rows[0].body,/Мария, 8 \(911\) 222-33-44/);
+ r=await request(api,{action:'customers'},key);const cust=r.data.customers.find(c=>c.phone_key==='79112223344');assert.ok(cust);assert.equal(cust.requests,1);
+ r=await request(api,{action:'leads'},key);const lead=r.data.leads.find(l=>l.customer_id===cust.id);assert.ok(lead);
+ r=await request(api,{action:'lead-status',id:lead.id,status:'done',note:'Оплатил при получении'},key);assert.equal(r.status,200);
+ r=await request(api,{action:'customer-note',customerId:cust.id,text:'Доставлен, клиент доволен'},key);assert.equal(r.status,200);
+ r=await request(api,{action:'customer',id:cust.id},key);
+ const kinds=r.data.timeline.map(e=>e.kind+':'+e.phase);
+ assert.ok(kinds.includes('view:before')&&kinds.includes('cart:before'),kinds.join());assert.ok(kinds.includes('note:after'),kinds.join());assert.equal(r.data.bought,1);
+ r=await request(api,{action:'lead',kind:'consult',phone:'+7 911 222 33 44',items:[{id:prod.id,size:prod.sizes[0].label}]});
+ r=await request(api,{action:'customers'},key);assert.equal(r.data.customers.filter(c=>c.phone_key==='79112223344').length,1,'same customer by phone');
+ let out;await api({method:'GET',query:{order:token},headers:{}},{setHeader(){},status(c){this.c=c;return this;},json(v){out=v;return this;}});
+ assert.equal(out.order.status,'done');assert.ok(out.order.history.some(h=>h.status==='done'));assert.equal(out.order.items.length,1);
+ await api({method:'GET',query:{order:'x'.repeat(24)},headers:{}},{setHeader(){},status(c){this.c=c;out=c;return this;},json(){return this;}});assert.equal(out,404);
+});

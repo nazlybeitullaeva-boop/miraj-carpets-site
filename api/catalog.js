@@ -6,6 +6,7 @@ const defaults=require('../data/pricing.json');
 const P=require('../assets/pricing.js');
 const leads=require('../lib/leads.cjs');
 const stock=require('../lib/stock.cjs');
+const crm=require('../lib/crm.cjs');
 
 // Supplier photo hosts the site can show: kovry-opt.ru serves photos only after the server logs in.
 function photoAccess(){return {'kovry-opt.ru':!!(process.env.SUPPLIER_LOGIN&&process.env.SUPPLIER_PASSWORD),'carpet.msk.ru':true};}
@@ -38,6 +39,10 @@ module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   try{
     if(req.method==='GET'){
+      if(req.query&&req.query.order){// buyer's own order page (private link)
+        if(!configured())return res.status(404).json({error:'Заказ не найден'});
+        try{return res.json({order:await crm.orderByToken(await db(),req.query.order),contacts:contacts()});}catch(e){return res.status(e.status||503).json({error:e.status?e.message:'Сервис временно недоступен'});}
+      }
       if(req.query&&req.query.photo){// owner's uploaded photo
         if(!configured())return res.status(404).end();
         const ph=await stock.photo(await db(),req.query.photo);if(!ph)return res.status(404).end();
@@ -57,7 +62,15 @@ module.exports=async(req,res)=>{
       await a.limit('lead-ip:'+ip,20);const p=await db();
       return res.json({ok:true,...await leads.create(p,body,await effectivePricing(p))});
     }
+    if(body.action==='track'){// anonymous browsing history for the customer card (no personal data)
+      if(!configured())return res.json({ok:true});
+      const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
+      await a.limit('track-ip:'+ip,400);await crm.track(await db(),body);return res.json({ok:true});
+    }
     const user=await a.actor(req);
+    if(body.action==='customers'){a.permit(user,['owner','editor']);return res.json({customers:await crm.customers(await db(),body)});}
+    if(body.action==='customer'){a.permit(user,['owner','editor']);return res.json(await crm.history(await db(),body.id));}
+    if(body.action==='customer-note'){a.permit(user,['owner','editor']);await tx(async c=>{await crm.addNote(c,user,body);});return res.json({ok:true});}
     if(body.action==='leads'){a.permit(user,['owner','editor']);return res.json(await leads.list(await db(),body));}
     const ownerActions={'stock-set':stock.setStock,'own-save':stock.saveManual,'own-delete':stock.deleteManual,'photo-add':stock.addPhoto,'photo-delete':stock.deletePhoto};
     if(ownerActions[body.action]){a.permit(user,['owner','editor']);let out;await tx(async c=>{out=await ownerActions[body.action](c,user,body);});return res.json({ok:true,result:out||null});}
