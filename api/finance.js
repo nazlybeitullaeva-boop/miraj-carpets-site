@@ -57,6 +57,7 @@ module.exports = async (req, res) => {
       if (q.view === 'orders') return res.json({ orders: await core.listOrders(user, q) });
       if (q.view === 'payments') return res.json({ payments: await core.listPayments(user, q) });
       if (q.view === 'order') return res.json(await core.orderDetails(user, String(q.id || '')));
+      if (q.view === 'push-key') return res.json({ key: process.env.VAPID_PUBLIC_KEY || null });
       if (q.view === 'notifications') {
         const p = await db(), args = [];
         let where = '';
@@ -90,6 +91,15 @@ module.exports = async (req, res) => {
       case 'approve-refund': a.permit(user, OWNER); await reauth(user, b.password); return res.json(await core.approveRefund(user, b));
       case 'retry-refund': a.permit(user, OWNER); return res.json(await core.executeRefund(b.refundId));
       case 'manual-confirm': a.permit(user, OWNER); await reauth(user, b.password); await core.manualConfirm(user, b); return res.json({ ok: true });
+      case 'read-notification': a.permit(user, READ); await (await db()).query('UPDATE mirazh_notifications SET read_at=now() WHERE id=$1 AND read_at IS NULL', [String(b.id || '')]); return res.json({ ok: true });
+      case 'push-subscribe': {
+        a.permit(user, READ); const s = b.subscription || {};
+        if (!/^https:\/\/[^\s]{10,800}$/.test(String(s.endpoint || '')) || !s.keys || typeof s.keys.p256dh !== 'string' || typeof s.keys.auth !== 'string') throw a.fail(400, 'Некорректная подписка');
+        await (await db()).query('INSERT INTO mirazh_push_subs(endpoint,keys,user_id) VALUES($1,$2,$3) ON CONFLICT (endpoint) DO UPDATE SET keys=EXCLUDED.keys,user_id=EXCLUDED.user_id', [s.endpoint, JSON.stringify({ p256dh: s.keys.p256dh, auth: s.keys.auth }), user.id]);
+        return res.json({ ok: true });
+      }
+      case 'push-unsubscribe': a.permit(user, READ); await (await db()).query('DELETE FROM mirazh_push_subs WHERE endpoint=$1', [String(b.endpoint || '')]); return res.json({ ok: true });
+      case 'push-test': { a.permit(user, READ); const p = await db(); await notifyLib.notify(p, { category: 'system', title: 'Проверка уведомлений', body: 'Уведомления на этом устройстве работают.' }); await notifyLib.deliverPush(p); return res.json({ ok: true }); }
       case 'read-notifications': a.permit(user, READ); await (await db()).query('UPDATE mirazh_notifications SET read_at=now() WHERE read_at IS NULL'); return res.json({ ok: true });
       case 'save-notification-settings': {
         a.permit(user, OWNER); const value = notifyLib.validatePreferences(b.preferences);

@@ -49,6 +49,7 @@
     filter = b.dataset.lstatus; document.querySelectorAll('[data-lstatus]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
     load().catch(e => { el('status').textContent = e.message; });
   });
+  window.addEventListener('mirazh:notifications', () => { if (api && !el('leads').hidden) load().catch(() => {}); });
   window.addEventListener('mirazh:open', e => {
     api = e.detail.api; role = e.detail.user.role;
     if (!e.detail.database || !['owner', 'editor'].includes(role)) return;

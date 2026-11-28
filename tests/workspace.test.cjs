@@ -111,3 +111,17 @@ test('owner controls stock, own products and photos; storefront gets them; anony
  await api({method:'GET',query:{photo:photoId},headers:{}},res);assert.equal(ct,'image/png');assert.ok(Buffer.isBuffer(body)&&body.length>10);
  r=await request(api,{action:'own-delete',id:own.id},key);assert.equal(r.status,200);
 });
+test('in-site notifications: device subscribes, a new lead is pushed once, single notification can be marked read',async()=>{
+ const fin=require('../api/finance.js'),catalogApi=require('../api/catalog.js'),notify=require('../lib/notify.cjs');
+ let r=await request(fin,{action:'push-subscribe',subscription:{endpoint:'https://push.example.com/abc123456789',keys:{p256dh:'k1',auth:'k2'}}});assert.equal(r.status,401);
+ r=await request(fin,{action:'push-subscribe',subscription:{endpoint:'https://push.example.com/abc123456789',keys:{p256dh:'k1',auth:'k2'}}},key);assert.equal(r.status,200,JSON.stringify(r.data));
+ const prod=require('../data/catalog.json')[0];
+ r=await request(catalogApi,{action:'lead',kind:'consult',items:[{id:prod.id,size:prod.sizes[0].label}]});assert.equal(r.status,200);
+ const sent=[];const sender=async(sub,payload)=>{sent.push([sub.endpoint,JSON.parse(payload)]);};
+ await notify.deliverPush(global.__mirazhTestPool,{sender});
+ assert.ok(sent.some(([e,p])=>e==='https://push.example.com/abc123456789'&&/Вопрос консультанту/.test(p.title)&&p.url==='/owner.html#leads'),JSON.stringify(sent));
+ const before=sent.length;await notify.deliverPush(global.__mirazhTestPool,{sender});assert.equal(sent.length,before,'not sent twice');
+ r=await request(fin,{},key,'GET');
+ const list=await new Promise(async res=>{let out;await fin({method:'GET',query:{view:'notifications'},headers:{authorization:'Bearer unit-owner'}},{setHeader(){},status(){return this;},json(v){out=v;res(out);return this;}});});
+ const n=list.notifications.find(x=>x.read_at===null);r=await request(fin,{action:'read-notification',id:n.id},key);assert.equal(r.status,200);
+});
