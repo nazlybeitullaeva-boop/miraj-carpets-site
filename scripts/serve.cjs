@@ -5,15 +5,21 @@ const http = require('node:http'), fs = require('node:fs'), path = require('node
 const root = path.resolve(__dirname, '..');
 const TYPES = { '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.css': 'text/css' };
 const STATIC = /^(index\.html|order\.html|owner\.html|sw\.js|owner\.webmanifest|owner-calculator\.html|payment\.html|robots\.txt|sitemap\.xml|assets\/[\w./-]+|catalog\/[\w./-]+|data\/(catalog|pricing|collections)\.json)$/;
+const VERCEL_HEADERS = (require('../vercel.json').headers || []).map(h => ({ re: new RegExp('^' + h.source.replace(/\(\.\*\)/g, '.*') + '$'), headers: h.headers }));
 const SECURITY = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': 'max-age=31536000' };
 function createServer({ port = Number(process.env.PORT) || 3000, host = process.env.HOST || '127.0.0.1' } = {}) {
   const server = http.createServer(async (req, res) => {
     for (const [k, v] of Object.entries(SECURITY)) res.setHeader(k, v);
+    // Same response headers as on Vercel (vercel.json), including the Content-Security-Policy.
+    for (const h of VERCEL_HEADERS) if (h.re.test(req.url.split('?')[0])) for (const x of h.headers) res.setHeader(x.key, x.value);
     const u = new URL(req.url, 'http://localhost');
     try {
       let route = u.pathname, query = Object.fromEntries(u.searchParams);
       const product = route.match(/^\/catalog\/([\w-]+)\/?$/);
       if (product) { route = '/api/product'; query.id = product[1]; }
+      const landing = route.match(/^\/kovry\/([\w-]+)\/?$/);
+      if (landing) { route = '/api/product'; query.landing = landing[1]; }
+      if (route === '/sitemap.xml') { route = '/api/product'; query.sitemap = '1'; }
       if (route === '/api/yookassa-webhook') { route = '/api/payment'; query.hook = 'yookassa'; }
       if (route.startsWith('/api/')) {
         if (!/^\/api\/[a-z-]+$/.test(route) || !fs.existsSync(path.join(root, route + '.js'))) { res.statusCode = 404; return res.end(); }

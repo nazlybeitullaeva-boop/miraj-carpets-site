@@ -146,3 +146,11 @@ test('customer history: browsing before the request, the purchase, status and no
  assert.equal(out.order.status,'done');assert.ok(out.order.history.some(h=>h.status==='done'));assert.equal(out.order.items.length,1);
  await api({method:'GET',query:{order:'x'.repeat(24)},headers:{}},{setHeader(){},status(c){this.c=c;out=c;return this;},json(){return this;}});assert.equal(out,404);
 });
+test('anti-spam: honeypot requests are not stored; one phone cannot flood requests',async()=>{
+ const api=require('../api/catalog.js'),prod=require('../data/catalog.json')[0];
+ const before=(await global.__mirazhTestPool.query('SELECT count(*)::int AS n FROM mirazh_leads')).rows[0].n;
+ let r=await request(api,{action:'lead',kind:'order',name:'Bot',phone:'+7 999 000 00 01',website:'http://spam',items:[{id:prod.id,size:prod.sizes[0].label}]});assert.equal(r.status,200);assert.match(r.data.number,/^З-/);
+ assert.equal((await global.__mirazhTestPool.query('SELECT count(*)::int AS n FROM mirazh_leads')).rows[0].n,before);
+ let last;for(let i=0;i<12;i++){last=await request(api,{action:'lead',kind:'consult',phone:'+7 999 555 44 33',items:[{id:prod.id,size:prod.sizes[0].label}]},{'x-forwarded-for':'10.0.0.'+i});}
+ assert.equal(last.status,429);
+});

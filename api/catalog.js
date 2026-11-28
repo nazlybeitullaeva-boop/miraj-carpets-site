@@ -59,7 +59,9 @@ module.exports=async(req,res)=>{
     if(body.action==='lead'){// public: storefront request for the owner
       if(!configured())throw a.fail(503,'Приём заявок временно недоступен');
       const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
-      await a.limit('lead-ip:'+ip,20);const p=await db();
+      // Bots fill the hidden "website" field: answer as if accepted, store nothing.
+      if(body.website)return res.json({ok:true,number:'З-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+String(1000+Math.floor(Math.random()*9000))});
+      await a.limit('lead-ip:'+ip,20);const phone=String(body.phone||'').replace(/\D/g,'');if(phone.length>=10)await a.limit('lead-phone:'+phone.slice(-10),10);const p=await db();
       return res.json({ok:true,...await leads.create(p,body,await effectivePricing(p))});
     }
     if(body.action==='track'){// anonymous browsing history for the customer card (no personal data)
