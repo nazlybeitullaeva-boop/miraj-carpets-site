@@ -365,7 +365,7 @@ select option:disabled { color: #71675e !important; }
 <!-- Concise Luxury Mosque-Arch Footer -->
 <div class="mosque-arch-divider-top"></div>
 <footer class="carpet-woven-strip text-gold-100/90 pt-8 pb-20">
-<div class="max-w-7xl mx-auto px-4 pb-4 text-sm" id="contacts">Крым, Москва, вся Россия · Связь с менеджером: <a data-manager-phone hidden class="underline"></a> · <a data-manager-wa hidden target="_blank" rel="noopener" class="underline">WhatsApp</a> · <a data-manager-tg hidden target="_blank" rel="noopener" class="underline">Telegram</a></div>
+<div class="max-w-7xl mx-auto px-4 pb-4 text-sm" id="contacts">Крым, Москва, вся Россия · Связь с менеджером: <a data-manager-tg hidden target="_blank" rel="noopener" class="underline">Telegram</a> · <a data-manager-wa hidden target="_blank" rel="noopener" class="underline">WhatsApp</a> · <a data-manager-phone hidden class="underline"></a></div>
 <div class="max-w-7xl mx-auto px-4 sm:px-6">
 <div class="flex flex-col md:flex-row items-center justify-between gap-5 pb-6 border-b border-gold-400/20">
 <!-- Brand -->
@@ -612,7 +612,7 @@ select option:disabled { color: #71675e !important; }
 <textarea class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-2.5" id="coop-comment" placeholder="Комментарий..." rows="3"></textarea>
 <button class="w-full py-3 rounded-xl bg-obsidian-900 text-gold-200 text-sm font-semibold" type="submit">Отправить заявку</button>
 <div class="hidden p-3 rounded-xl bg-emeraldDeep/10 text-emeraldDeep text-xs" id="coop-success"></div>
-<p class="text-xs text-ink-500">По вопросам сотрудничества звоните или пишите: <a data-manager-phone hidden class="underline font-semibold text-ink-900"></a> <a data-manager-wa hidden target="_blank" rel="noopener" class="underline">WhatsApp</a> <a data-manager-tg hidden target="_blank" rel="noopener" class="underline">Telegram</a></p>
+<p class="text-xs text-ink-500">По вопросам сотрудничества звоните или пишите: <a data-manager-tg hidden target="_blank" rel="noopener" class="underline">Telegram</a> <a data-manager-wa hidden target="_blank" rel="noopener" class="underline">WhatsApp</a> <a data-manager-phone hidden class="underline font-semibold text-ink-900"></a></p>
 </form>
 </div>
 </div>
@@ -1158,8 +1158,8 @@ select option:disabled { color: #71675e !important; }
               <div class="sm:col-span-2 rounded-xl p-3" style="background:#5b1a24;color:#fff">
                 <div class="text-sm font-semibold text-center mb-2">Уточнить у консультанта</div>
                 <div class="grid grid-cols-2 gap-2">
-                  <a id="pm-ask-wa" target="_blank" rel="noopener noreferrer" style="background:#fff;color:#16703c;display:block" class="py-3 rounded-lg text-sm text-center font-semibold">WhatsApp</a>
                   <a id="pm-share-telegram" target="_blank" rel="noopener noreferrer" style="background:#fff;color:#1f6aa5;display:block" class="py-3 rounded-lg text-sm text-center font-semibold">Telegram</a>
+                  <a id="pm-ask-wa" target="_blank" rel="noopener noreferrer" style="background:#fff;color:#16703c;display:block" class="py-3 rounded-lg text-sm text-center font-semibold">WhatsApp</a>
                 </div>
                 <div class="text-[11px] text-center mt-2" style="opacity:.8">Сообщение с ковром, размером и ценой уже готово — останется нажать «Отправить»</div>
               </div><button type="button" id="pm-add-cart" class="py-3.5 rounded-xl border border-obsidian-900 text-obsidian-900 bg-white font-semibold text-sm transition">В корзину</button>
@@ -1654,7 +1654,7 @@ select option:disabled { color: #71675e !important; }
         download.onclick=()=>{const blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mirazh-selection.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};box.append(download);
         const copy=document.createElement('button');copy.type='button';copy.textContent='Скопировать сообщение';copy.className=download.className;copy.onclick=()=>copyInquiry(msg());box.append(copy);
         const wa=document.createElement('a');wa.textContent='Написать менеджеру в WhatsApp';wa.className='px-4 py-3 rounded-xl mt-3 font-semibold inline-block';wa.style.cssText='background:#16703c;color:#fff;margin-right:8px';wa.href=whatsappLink(msg());wa.target='_blank';wa.rel='noopener noreferrer';wa.onclick=()=>navigator.clipboard?.writeText(msg()).catch(()=>{});box.append(wa);
-        const share=document.createElement('a');share.textContent=CONTACTS.telegram?'Написать менеджеру в Telegram':'Отправить в Telegram';share.className='px-4 py-3 rounded-xl mt-3 bg-obsidian-900 text-gold-200 font-semibold inline-block';share.href=telegramShare(msg());share.onclick=()=>navigator.clipboard?.writeText(msg()).catch(()=>{});share.target='_blank';share.rel='noopener noreferrer';box.append(share);
+        const share=document.createElement('a');share.textContent=CONTACTS.telegram?'Написать менеджеру в Telegram':'Отправить в Telegram';share.className='px-4 py-3 rounded-xl mt-3 bg-obsidian-900 text-gold-200 font-semibold inline-block';share.href=telegramShare(msg());share.onclick=()=>navigator.clipboard?.writeText(msg()).catch(()=>{});share.target='_blank';share.rel='noopener noreferrer';box.append(share);box.insertBefore(share,wa);share.style.marginRight='8px';wa.style.marginRight='0';
         const hint=document.createElement('p');hint.textContent=CONTACTS.telegram?'Откроется чат с менеджером: текст уже вставлен, останется нажать «Отправить».':'В Telegram выберите получателя и подтвердите отправку.';box.append(hint);
         document.getElementById('checkout-form').classList.add('hidden');document.getElementById('checkout-success').classList.remove('hidden');
         try { sessionStorage.removeItem('mirazh-checkout-open'); const saved = JSON.parse(localStorage.getItem('mirazh-checkout-v1') || '{}'); delete saved['co-comment']; localStorage.setItem('mirazh-checkout-v1', JSON.stringify(saved)); } catch {}
