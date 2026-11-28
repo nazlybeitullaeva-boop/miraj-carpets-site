@@ -931,7 +931,10 @@ select option:disabled { color: #71675e !important; }
       const signature = JSON.stringify([state.category,state.collection,state.material,state.search,state.favsOnly,state.size,state.shape,state.country,state.sort,state.price,state.saleOnly,state.inStockOnly,state.color,state.design,state.pile,state.room]);
       renderActiveFilters();
       if (signature !== state.lastCatalogFilter) { state.catalogLimit = 24; state.lastCatalogFilter = signature; }
-      const shown = list.slice(0, state.catalogLimit || 24);
+      // Whole rows only: the number of carpets shown is rounded up to the number of columns on this screen (2–5).
+      const cols = Math.max(1, (typeof getComputedStyle === 'function' && grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 1) || 1);
+      const limit = Math.ceil((state.catalogLimit || 24) / cols) * cols;
+      const shown = list.slice(0, limit);
       document.getElementById('catalog-more')?.remove();
       saveUi();
       grid.innerHTML = shown.map(p => {
@@ -1777,6 +1780,8 @@ select option:disabled { color: #71675e !important; }
       });
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       restoreUi();
+      let colsSeen = 0, rt = 0;
+      addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { const g = document.getElementById('catalog-grid'); const c = getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length; if (colsSeen && c !== colsSeen) renderCatalog(); colsSeen = c; }, 250); });
     });
   </script>
 <div><div style="display: none; position: fixed; top: 30px; width: auto; max-width: 100%; text-align: center; left: 50%; transform: translateX(-50%); z-index: 99999999;"><div style="display: inline-block; font-size: 14px; font-weight: bold; border: 1px solid rgb(240, 195, 109); background-color: rgb(249, 237, 190); padding: 0px 10px; border-radius: 2px; box-shadow: rgba(0, 0, 0, 0.2) 0px 2px 4px;"></div></div></div></body></html>
