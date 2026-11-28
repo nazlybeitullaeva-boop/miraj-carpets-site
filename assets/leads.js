@@ -32,6 +32,13 @@
     if (l.customer_id) { const h = node('button', 'История клиента'); h.type = 'button'; h.onclick = () => window.dispatchEvent(new CustomEvent('mirazh:customer', { detail: l.customer_id })); box.append(h); }
     if (role === 'owner' || role === 'editor') {
       const row = node('div', undefined, 'row'), note = node('textarea'); note.placeholder = 'Заметка (видна команде)'; note.maxLength = 1000; note.value = l.note || '';
+      if (d.visitorId || d.telegramChat) {
+        for (const rp of d.replies || []) box.append(node('div', `↳ Ответ (${rp.by || ''}, ${new Date(rp.at).toLocaleString('ru-RU')}): ${rp.text}`, 'meta'));
+        const answer = node('textarea'); answer.placeholder = d.telegramChat ? 'Ответ клиенту — уйдёт в его Telegram от имени ИИ-менеджера' : 'Ответ клиенту — появится в чате на сайте'; answer.maxLength = 1000;
+        const send = node('button', 'Ответить клиенту'); send.type = 'button';
+        send.onclick = async () => { if (answer.value.trim().length < 2) return; send.disabled = true; try { const r = await api('/api/catalog', { action: 'lead-reply', id: l.id, text: answer.value }); el('status').textContent = `Ответ отправлен ${r.where}.`; await load(); } catch (e) { el('status').textContent = e.message; send.disabled = false; } };
+        box.append(answer, send);
+      }
       if (l.kind === 'order' && !(d.payment && d.payment.status === 'confirmed')) {
         const paid = node('button', d.payment && d.payment.status === 'claimed' ? 'Оплата получена' : 'Отметить оплату'); paid.type = 'button';
         paid.onclick = async () => { const def = (d.payment && d.payment.amount) || l.total || ''; const v = prompt(`Сумма, которая пришла по заказу ${l.number}, ₽`, def); if (v === null) return; paid.disabled = true; try { await api('/api/catalog', { action: 'lead-paid', id: l.id, amount: Number(String(v).replace(/\D/g, '')) || undefined }); el('status').textContent = `Оплата по заказу ${l.number} записана.`; await load(); } catch (e) { el('status').textContent = e.message; paid.disabled = false; } };

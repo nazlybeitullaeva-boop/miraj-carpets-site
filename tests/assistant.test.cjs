@@ -28,7 +28,7 @@ test('site chat without an AI key: answers by rules, hands the rest to the AI ma
   let r = await request(api, { action: 'chat', text: 'Привет', visitorId: 'visitor-0001' });
   assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /Здравствуйте/); assert.equal(r.data.handoff, false);
   r = await request(api, { action: 'chat', text: 'Можно скидку 20% если возьму два?', visitorId: 'visitor-0001' });
-  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /менеджер/); assert.doesNotMatch(r.data.reply, /Кемал/);
+  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Уточню/); assert.doesNotMatch(r.data.reply, /Кемал/);
   const asks = await leadsOf('ask'); assert.equal(asks.length, 1); assert.match(asks[0].details.comment, /скидку/);
   r = await request(api, { action: 'chat', text: 'Можно скидку 20% если возьму два?', visitorId: 'visitor-0001' });
   assert.equal(r.data.reply, null, 'the same message twice is ignored');
@@ -55,7 +55,7 @@ test('AI consultant: short grounded request, cache for repeated first questions,
     assert.equal(calls.length, 1, 'same first question from another buyer comes from the cache'); assert.match(r.data.reply, /иранские/);
     answer = { answer: 'не знаю', handoff: true };
     r = await request(api, { action: 'chat', text: 'Когда привезёте новую партию из Тебриза?', visitorId: 'visitor-0005', ip: '10.0.0.5' });
-    assert.equal(r.data.handoff, true); assert.match(r.data.reply, /менеджер/); assert.doesNotMatch(r.data.reply, /не знаю/);
+    assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Уточню/); assert.doesNotMatch(r.data.reply, /не знаю/);
     global.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
     r = await request(api, { action: 'chat', text: 'Какой ворс у турецких ковров?', visitorId: 'visitor-0006', ip: '10.0.0.6' });
     assert.equal(r.data.handoff, true, 'model errors are handed to Kemal instead of failing');
@@ -162,4 +162,23 @@ test('interiors: the real carpet photo goes to the image model; the result is sa
     const row = (await global.__mirazhTestPool.query('SELECT mime FROM mirazh_photos WHERE id=$1', [ph.id])).rows[0]; assert.equal(row.mime, 'image/jpeg');
     r = await request(api, { action: 'interior-generate', productId: prod.id, room: 'bedroom' }); assert.equal(r.status, 401, 'buyers cannot spend the image budget');
   } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; }
+});
+
+test('one assistant: an unanswered site question waits in the chat; the owner answers from the cabinet and the buyer sees it there; Telegram answers go to the same chat', async () => {
+  let r = await request(api, { action: 'chat', text: 'Можно приехать посмотреть ковры вживую в субботу?', visitorId: 'visitor-0777', ip: '10.0.0.77' });
+  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /отвечу вам прямо здесь/); assert.doesNotMatch(r.data.reply, /Кемал|менеджер/i);
+  const ask = (await leadsOf('ask')).find(l => l.details.visitorId === 'visitor-0777'); assert.ok(ask, 'question stored with the visitor');
+  r = await request(api, { action: 'chat-poll', visitorId: 'visitor-0777' }); assert.deepEqual(r.data.messages, []);
+  r = await request(api, { action: 'lead-reply', id: ask.id, text: 'Да, в субботу с 10 до 18, адрес пришлю.' }); assert.equal(r.status, 401);
+  r = await request(api, { action: 'lead-reply', id: ask.id, text: 'Да, в субботу с 10 до 18, адрес пришлю.' }, key); assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.where, /сайте/);
+  r = await request(api, { action: 'chat-poll', visitorId: 'visitor-0777' }); assert.equal(r.data.messages.length, 1); assert.match(r.data.messages[0].text, /в субботу/);
+  r = await request(api, { action: 'chat-poll', visitorId: 'visitor-0777', since: r.data.messages[0].at }); assert.equal(r.data.messages.length, 0, 'seen answers are not repeated');
+  // Telegram Business question answered from the cabinet goes back through the bot
+  process.env.TELEGRAM_BOT_TOKEN = '123456:' + 'C'.repeat(35); const sent = [];
+  global.fetch = async (url, opts) => { sent.push({ m: String(url).split('/').pop(), body: JSON.parse(opts.body) }); return { ok: true, json: async () => ({ ok: true, result: {} }) }; };
+  try {
+    r = await request(api, { action: 'lead', kind: 'ask', comment: 'Есть доставка в Ялту завтра?', telegramChat: '9001', chatKey: 'tg-b:9001', bizConn: 'bc77', channel: 'telegram' }, { ip: '10.0.0.78' });
+    r = await request(api, { action: 'lead-reply', id: r.data.id, text: 'Да, завтра после обеда.' }, key); assert.equal(r.status, 200, JSON.stringify(r.data));
+    const msg = sent.find(x => x.m === 'sendMessage'); assert.equal(msg.body.chat_id, '9001'); assert.equal(msg.body.business_connection_id, 'bc77');
+  } finally { global.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; }
 });

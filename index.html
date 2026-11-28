@@ -1699,7 +1699,23 @@ select option:disabled { color: #71675e !important; }
         try { localStorage.setItem('mirazh-chat-v1', JSON.stringify({ at: Date.now(), m: chatMsgs.slice(1).filter(m => m.text !== '…').slice(-30) })); } catch {}
       };
       renderChat();
-      document.getElementById('btn-toggle-ai-chat').addEventListener('click', () => document.getElementById('ai-chat-window').classList.toggle('hidden'));
+      document.getElementById('btn-toggle-ai-chat').addEventListener('click', () => { document.getElementById('ai-chat-window').classList.toggle('hidden'); pollOwner(); });
+      // Answers the manager typed in the cabinet arrive in this chat (checked while a question is waiting, up to 3 days).
+      let pollTimer = 0;
+      async function pollOwner() {
+        let since = '', waiting = 0; try { since = localStorage.getItem('mirazh-chat-seen') || ''; waiting = Number(localStorage.getItem('mirazh-chat-wait')) || 0; } catch {}
+        if (!waiting || waiting < Date.now() - 3 * 86400000) return;
+        try {
+          const r = await fetch('/api/catalog', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'chat-poll', visitorId: VISITOR, since }) });
+          const d = await r.json(); if (!r.ok || !Array.isArray(d.messages) || !d.messages.length) return;
+          for (const m of d.messages) chatMsgs.push({ from: 'bot', text: escapeHtml(m.text) });
+          try { localStorage.setItem('mirazh-chat-seen', d.messages[d.messages.length - 1].at); } catch {}
+          renderChat();
+          const w = document.getElementById('ai-chat-window'); if (w.classList.contains('hidden')) { w.classList.remove('hidden'); showToast('Пришёл ответ на ваш вопрос'); }
+        } catch {}
+      }
+      function startChatPoll() { clearInterval(pollTimer); pollTimer = setInterval(() => { if (!document.hidden) pollOwner(); }, 25000); }
+      try { if ((Number(localStorage.getItem('mirazh-chat-wait')) || 0) > Date.now() - 3 * 86400000) { startChatPoll(); setTimeout(pollOwner, 1500); } } catch {}
       document.getElementById('ai-chat-close').addEventListener('click', () => document.getElementById('ai-chat-window').classList.add('hidden'));
       document.getElementById('ai-chat-form').addEventListener('submit', e => {
         e.preventDefault();
@@ -1717,8 +1733,9 @@ select option:disabled { color: #71675e !important; }
             chatMsgs.pop();
             let text = ok && d.reply ? escapeHtml(d.reply) : escapeHtml(d.error || catalogAnswer(q));
             if (!ok || d.handoff) {
-              const msg = 'Здравствуйте! Вопрос с сайта «Мираж»: ' + q;
-              text += `<div class="grid grid-cols-2 gap-1.5 mt-2"><a href="${whatsappLink(msg)}" target="_blank" rel="noopener noreferrer" class="text-center py-2 rounded-lg font-semibold" style="background:#16703c;color:#fff">WhatsApp</a><a href="${telegramShare(msg)}" target="_blank" rel="noopener noreferrer" class="text-center py-2 rounded-lg font-semibold" style="background:#1f6aa5;color:#fff">Telegram</a></div>`;
+              const msg = 'Здравствуйте! Продолжаю разговор с сайта «Мираж». Мой вопрос: ' + q;
+              text += `<a href="${telegramShare(msg)}" target="_blank" rel="noopener noreferrer" class="block text-center py-2 mt-2 rounded-lg font-semibold" style="background:#1f6aa5;color:#fff">Продолжить в Telegram</a>`;
+              if (ok) { try { localStorage.setItem('mirazh-chat-wait', String(Date.now())); } catch {} startChatPoll(); }
             }
             if (d.reply !== null || !ok) chatMsgs.push({ from: 'bot', text });
             renderChat(); if (btn) btn.disabled = false;

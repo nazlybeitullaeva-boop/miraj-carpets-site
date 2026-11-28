@@ -98,6 +98,13 @@ module.exports=async(req,res)=>{
       if(out.handoff){try{await a.limit('chat-handoff:'+visitor,3,60);await ctx.createLead({kind:'ask',channel:'site',comment:text,visitorId:visitor,page:String(body.page||'').slice(0,300)});}catch{}}
       return res.json({reply:out.reply,handoff:out.handoff});
     }
+    if(body.action==='chat-poll'){// public: answers typed by the owner in the cabinet for this site chat
+      if(!configured())return res.json({messages:[]});
+      const visitor=/^[a-z0-9-]{8,40}$/.test(String(body.visitorId||''))?body.visitorId:null;if(!visitor)return res.json({messages:[]});
+      await a.limit('chat-poll:'+clientIp(req),240,60);
+      const since=Date.parse(body.since||'')||0,chat=await ai.loadChat(await db(),'web:'+visitor);
+      return res.json({messages:chat.history.filter(h=>h.owner&&Date.parse(h.at)>since).map(h=>({text:h.text,at:h.at}))});
+    }
     if(body.action==='track'){// anonymous browsing history for the customer card (no personal data)
       if(!configured())return res.json({ok:true});
       const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
@@ -117,6 +124,16 @@ module.exports=async(req,res)=>{
     if(body.action==='telegram-connect'){a.permit(user,['owner']);const out=await telegram.connect(await db(),SITE);return res.json({ok:true,...out});}
     if(body.action==='lead-delete'){a.permit(user,['owner']);const p=await db();const r=await p.query("DELETE FROM mirazh_leads WHERE id=$1 AND status='canceled' RETURNING number",[String(body.id||'').slice(0,64)]);if(!r.rows.length)throw a.fail(409,'Удалить можно только отменённую заявку');await p.query('DELETE FROM mirazh_customer_leads WHERE lead_id=$1',[body.id]);await p.query('DELETE FROM mirazh_lead_tokens WHERE lead_id=$1',[body.id]);await p.query('INSERT INTO mirazh_audit(id,actor,action,product_id) VALUES($1,$2,$3,$4)',[randomUUID(),user.id,'lead-delete',r.rows[0].number]);return res.json({ok:true});}
     if(body.action==='lead-paid'){a.permit(user,['owner','editor']);let out;await tx(async c=>{out=await require('../lib/chatpay.cjs').confirm(c,user,body);});return res.json({ok:true,lead:out});}
+    if(body.action==='lead-reply'){a.permit(user,['owner','editor']);const p=await db();
+      const text=String(body.text||'').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g,' ').trim().slice(0,1000);if(text.length<2)throw a.fail(400,'Напишите ответ');
+      const lead=(await p.query('SELECT * FROM mirazh_leads WHERE id=$1',[String(body.id||'').slice(0,64)])).rows[0];if(!lead)throw a.fail(404,'Заявка не найдена');
+      const d=lead.details||{};let where='';
+      if(d.telegramChat&&telegram.configured()){const r=await telegram.send(d.telegramChat,text,d.bizConn?{business_connection_id:d.bizConn}:{});if(!r.ok)throw a.fail(502,'Telegram не доставил ответ');where='в Telegram';if(d.chatKey)await ai.ownerReply(p,d.chatKey,text);}
+      else if(d.visitorId){await ai.ownerReply(p,'web:'+d.visitorId,text);where='в чат на сайте';}
+      else throw a.fail(409,'У этой заявки нет чата — ответьте по телефону или в мессенджере');
+      const replies=[...(d.replies||[]),{text,at:new Date().toISOString(),by:user.username}].slice(-20);
+      await p.query("UPDATE mirazh_leads SET details=$2,status=CASE WHEN status='new' THEN 'in_work' ELSE status END,handled_by=$3,updated_at=now() WHERE id=$1",[lead.id,JSON.stringify({...d,replies}),user.username]);
+      return res.json({ok:true,where});}
     if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});return res.json({ok:true,lead:row});}
     a.permit(user,['owner']);
     const {name,value}=validate(body);
