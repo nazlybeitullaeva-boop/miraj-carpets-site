@@ -161,5 +161,10 @@
       "path": "/api/finance?cron=1",
       "schedule": "17 4 * * *"
     }
-  ]
+  ],
+  "functions": {
+    "api/catalog.js": {
+      "maxDuration": 60
+    }
+  }
 }

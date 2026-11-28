@@ -16,7 +16,7 @@ const leadsOf = async kind => (await global.__mirazhTestPool.query('SELECT * FRO
 test('rules answer greetings, contacts and exact articles without the model', async () => {
   const c = { phone: '+7 978 798-13-05', telegram: 'Kemal_Mark_X' };
   assert.match(ai.rules('здравствуйте', c, [], {}), /консультант/);
-  assert.match(ai.rules('какой у вас номер телефона', c, [], {}), /978 798-13-05.*Kemal_Mark_X/);
+  assert.match(ai.rules('какой у вас номер телефона', c, [], {}), /Kemal_Mark_X.*978 798-13-05/);
   const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
   const p = list.find(x => /^[a-z0-9]+$/i.test(x.sku.split('_')[0]) && x.sku.split('_')[0].length >= 4);
   assert.match(ai.rules(p.sku.split('_')[0].toLowerCase(), c, list, {}) || '', new RegExp(p.collection));
@@ -24,11 +24,11 @@ test('rules answer greetings, contacts and exact articles without the model', as
   assert.ok(found.length > 0 && found.every(x => x.country === 'Иран'));
 });
 
-test('site chat without an AI key: answers by rules, hands the rest to Kemal, blocks links and floods', async () => {
+test('site chat without an AI key: answers by rules, hands the rest to the AI manager, blocks links and floods', async () => {
   let r = await request(api, { action: 'chat', text: 'Привет', visitorId: 'visitor-0001' });
   assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /Здравствуйте/); assert.equal(r.data.handoff, false);
   r = await request(api, { action: 'chat', text: 'Можно скидку 20% если возьму два?', visitorId: 'visitor-0001' });
-  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Кемал/);
+  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /менеджер/); assert.doesNotMatch(r.data.reply, /Кемал/);
   const asks = await leadsOf('ask'); assert.equal(asks.length, 1); assert.match(asks[0].details.comment, /скидку/);
   r = await request(api, { action: 'chat', text: 'Можно скидку 20% если возьму два?', visitorId: 'visitor-0001' });
   assert.equal(r.data.reply, null, 'the same message twice is ignored');
@@ -55,7 +55,7 @@ test('AI consultant: short grounded request, cache for repeated first questions,
     assert.equal(calls.length, 1, 'same first question from another buyer comes from the cache'); assert.match(r.data.reply, /иранские/);
     answer = { answer: 'не знаю', handoff: true };
     r = await request(api, { action: 'chat', text: 'Когда привезёте новую партию из Тебриза?', visitorId: 'visitor-0005', ip: '10.0.0.5' });
-    assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Кемал/); assert.doesNotMatch(r.data.reply, /не знаю/);
+    assert.equal(r.data.handoff, true); assert.match(r.data.reply, /менеджер/); assert.doesNotMatch(r.data.reply, /не знаю/);
     global.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
     r = await request(api, { action: 'chat', text: 'Какой ворс у турецких ковров?', visitorId: 'visitor-0006', ip: '10.0.0.6' });
     assert.equal(r.data.handoff, true, 'model errors are handed to Kemal instead of failing');
@@ -106,4 +106,60 @@ test('order: delivery, payment and comment reach Kemal; only cancelled requests 
   r = await request(api, { action: 'lead-status', id, status: 'canceled' }, key); assert.equal(r.status, 200);
   r = await request(api, { action: 'lead-delete', id }, key); assert.equal(r.status, 200);
   r = await request(api, { action: 'lead', kind: 'waitlist', items: [{ id: p.id }] }, { ip: '10.0.0.10' }); assert.equal(r.status, 400, 'waitlist needs a contact');
+});
+
+test('Telegram AI manager: order from the chat, payment by transfer goes to the CRM, owner confirms; site order number links the chat', async () => {
+  process.env.TELEGRAM_BOT_TOKEN = '123456:' + 'B'.repeat(35); process.env.GEMINI_API_KEY = 'unit-key'; process.env.GEMINI_CHAT_MODEL = 'gemini-unit-flash';
+  const tg = require('../lib/telegram.cjs'), secret = tg.webhookSecret(), sent = [];
+  const prod = catalog.find(p => p.collection === 'BIANCA' && p.sizes.some(s => /^3x4 м/.test(s.label)));
+  const size = prod.sizes.find(s => /^3x4 м/.test(s.label)).label;
+  let model = { answer: 'Отлично, оформляю! Куда доставить?', handoff: false, intent: 'order', order: { productId: prod.id, size, qty: 1, name: 'Ахмед', phone: '+7 978 111-00-11', city: 'Симферополь', delivery: 'crimea' } };
+  global.fetch = async (url, opts) => {
+    const u = String(url);
+    if (u.includes('generativelanguage')) return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(model) }] } }] }) };
+    const m = u.split('/').pop(); sent.push({ m, body: JSON.parse(opts.body) }); return { ok: true, json: async () => ({ ok: true, result: {} }) };
+  };
+  const hook = update => request(api, update, { 'x-telegram-bot-api-secret-token': secret }, 'POST', { hook: 'telegram' });
+  try {
+    await hook({ message: { chat: { id: 701, type: 'private' }, from: { id: 701, first_name: 'Ахмед', username: 'ahmed_k' }, text: 'Беру BIANCA F427AC 3 на 4' } });
+    const reply = sent.find(x => x.m === 'sendMessage').body.text; assert.match(reply, /Заявка З-\d{6}-\d{4} оформлена/);
+    let order = (await leadsOf('order')).find(l => l.details.chatKey === 'tg:701'); assert.ok(order, 'order created from the chat'); assert.equal(order.total, 30000); assert.equal(order.details.telegramUser, 'ahmed_k');
+    sent.length = 0; model = { answer: 'Спасибо!', handoff: false, intent: 'none' };
+    await hook({ message: { chat: { id: 701, type: 'private' }, from: { id: 701, username: 'ahmed_k' }, text: 'Перевёл 30 000 ₽' } });
+    assert.match(sent.find(x => x.m === 'sendMessage').body.text, /Оплату по заказу З-.* на 30\s000 ₽ записали/);
+    order = (await leadsOf('order')).find(l => l.details.chatKey === 'tg:701');
+    assert.equal(order.details.payment.status, 'claimed'); assert.equal(order.details.payment.amount, 30000); assert.equal(order.status, 'in_work');
+    const note = (await global.__mirazhTestPool.query("SELECT body FROM mirazh_notifications WHERE title LIKE 'Оплата по заказу%'")).rows[0]; assert.match(note.body, /30\s000 ₽/);
+    let r = await request(api, { action: 'lead-paid', id: order.id }, key); assert.equal(r.status, 200, JSON.stringify(r.data));
+    order = (await leadsOf('order')).find(l => l.id === order.id); assert.equal(order.status, 'done'); assert.equal(order.details.payment.status, 'confirmed');
+    // site order: its number in the chat links it, then a receipt photo records the payment
+    const p0 = catalog[0];
+    r = await request(api, { action: 'lead', kind: 'order', name: 'Лейла', phone: '+7 978 222-33-44', region: 'Севастополь', delivery: 'pickup', items: [{ id: p0.id, size: p0.sizes[0].label, qty: 1 }] }, { ip: '10.0.0.21' });
+    const num = r.data.number; sent.length = 0;
+    await hook({ message: { chat: { id: 702, type: 'private' }, from: { id: 702, username: 'leila' }, text: `Здравствуйте! Хочу заказать (заявка ${num}):` } });
+    await hook({ message: { chat: { id: 702, type: 'private' }, from: { id: 702, username: 'leila' }, photo: [{ file_id: 'small' }, { file_id: 'big' }] } });
+    const siteOrder = (await leadsOf('order')).find(l => l.number === num);
+    assert.equal(siteOrder.details.chatKey, 'tg:702'); assert.equal(siteOrder.details.payment.status, 'claimed'); assert.equal(siteOrder.details.payment.receipt, true);
+  } finally { global.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
+});
+
+test('interiors: the real carpet photo goes to the image model; the result is saved as «Интерьер: …» photo, JPEG, once per room', async () => {
+  process.env.GEMINI_API_KEY = 'unit-key';
+  const png = await require('sharp')({ create: { width: 64, height: 48, channels: 3, background: '#884422' } }).png().toBuffer();
+  const calls = [];
+  global.fetch = async (url, opts) => {
+    const u = String(url); calls.push(u);
+    if (u.includes('/api/product?img=')) return { ok: true, headers: { get: () => 'image/jpeg' }, arrayBuffer: async () => png };
+    const body = JSON.parse(opts.body); assert.ok(body.contents[0].parts[0].inline_data, 'carpet photo is sent'); assert.match(body.contents[0].parts[1].text, /EXACTLY/);
+    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: png.toString('base64') } }] } }] }) };
+  };
+  try {
+    const prod = catalog.find(p => (p.photos || []).some(x => /^https:\/\/(kovry-opt|carpet\.msk)/.test(x.src)));
+    let r = await request(api, { action: 'interior-generate', productId: prod.id, room: 'living' }, key);
+    assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.label, 'Интерьер: гостиная');
+    r = await request(api, { action: 'interior-generate', productId: prod.id, room: 'living' }, key); assert.equal(r.status, 409, 'same room twice is refused');
+    r = await request(api, {}, {}, 'GET'); const ph = r.data.photos[prod.id].find(x => x.label === 'Интерьер: гостиная'); assert.ok(ph);
+    const row = (await global.__mirazhTestPool.query('SELECT mime FROM mirazh_photos WHERE id=$1', [ph.id])).rows[0]; assert.equal(row.mime, 'image/jpeg');
+    r = await request(api, { action: 'interior-generate', productId: prod.id, room: 'bedroom' }); assert.equal(r.status, 401, 'buyers cannot spend the image budget');
+  } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; }
 });

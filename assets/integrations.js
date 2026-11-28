@@ -13,15 +13,18 @@
     const d = await api('/api/catalog', { action: 'integrations' }), t = d.telegram || {}, box = el('intg-list');
     const rows = [
       row(!!(d.contacts.phone), 'Телефон и WhatsApp', d.contacts.phone ? `${d.contacts.phone} — кнопки WhatsApp на сайте ведут на этот номер.` : 'Добавьте MANAGER_PHONE в настройках Vercel.'),
-      row(!!(d.contacts.telegram), 'Telegram для покупателей', d.contacts.telegram ? `@${d.contacts.telegram} — готовые сообщения с заказом открываются в этом чате.` : 'Добавьте MANAGER_TELEGRAM.'),
+      row(!!d.contacts.manager, 'ИИ-менеджер в Telegram', d.contacts.manager ? `@${d.contacts.manager} — кнопки Telegram и вопросы с сайта уходят ему.` : 'Добавьте AI_MANAGER_TELEGRAM (имя бизнес-аккаунта ИИ-менеджера). Пока сообщения идут на MANAGER_TELEGRAM.'),
+      row(!!(d.contacts.telegram), 'Telegram Кемала', d.contacts.telegram ? `@${d.contacts.telegram} — готовые сообщения с заказом открываются в этом чате.` : 'Добавьте MANAGER_TELEGRAM.'),
       row(!!t.token, 'Telegram-бот', t.token ? (t.webhook ? `Бот @${t.username || '…'} подключён к сайту.${t.lastError ? ' Последняя ошибка Telegram: ' + t.lastError : ''}` : 'Токен добавлен — нажмите «Подключить бота».') : 'Создайте бота в @BotFather и добавьте TELEGRAM_BOT_TOKEN в Vercel.'),
       row(!!d.ownerChat, 'Уведомления в Telegram', d.ownerChat ? 'Заказы и вопросы приходят вам в Telegram.' : 'Добавьте TELEGRAM_CHAT_ID (ваш chat id), чтобы заказы приходили в Telegram.'),
       row(t.business > 0 && t.businessCanReply, 'Telegram Business (ваши личные чаты)', t.business > 0 ? (t.businessCanReply ? 'ИИ отвечает клиентам в ваших чатах. Если вы пишете клиенту сами — бот молчит в этом чате 12 часов.' : 'Разрешите боту отвечать: Настройки → Telegram Business → Чат-боты.') : 'Telegram → Настройки → Telegram для бизнеса → Чат-боты → выберите бота и разрешите отвечать. Нужен Telegram Premium.'),
       row(d.ai.configured, 'ИИ-консультант', d.ai.configured ? `Работает (модель ${d.ai.model}, не больше ${d.ai.dailyLimit} обращений к ИИ в день). Вопросы без ответа уходят вам.` : 'Сейчас отвечает по правилам и передаёт остальное вам. Для ИИ добавьте GEMINI_API_KEY и GEMINI_CHAT_MODEL.'),
-      row(d.payments.ready, 'ЮKassa (онлайн-оплата)', d.payments.ready ? `Подключена, режим: ${d.payments.mode === 'live' ? (d.payments.live ? 'боевой' : 'боевой, но выключен (LIVE_PAYMENTS_ENABLED)') : 'тестовый'}.` : ((d.payments.problems || []).join('; ') || 'Добавьте ключи ЮKassa') + '. Ключи берутся в личном кабинете ЮKassa → Интеграция → Ключи API.'),
+      row(d.interiors && d.interiors.configured, 'Фото в интерьере (ИИ)', d.interiors && d.interiors.configured ? 'Работает: раздел «Наличие» → «Фото в интерьере».' : 'Добавьте GEMINI_API_KEY — заработает генерация фото ковров в интерьере.'),
+      row(true, 'Оплата', 'На сайте оплаты нет: реквизиты присылает менеджер в переписке, ИИ-менеджер сам записывает оплату в заказ (кнопка «Оплата получена» для подтверждения).'),
+      false && row(d.payments.ready, 'ЮKassa (онлайн-оплата)', d.payments.ready ? `Подключена, режим: ${d.payments.mode === 'live' ? (d.payments.live ? 'боевой' : 'боевой, но выключен (LIVE_PAYMENTS_ENABLED)') : 'тестовый'}.` : ((d.payments.problems || []).join('; ') || 'Добавьте ключи ЮKassa') + '. Ключи берутся в личном кабинете ЮKassa → Интеграция → Ключи API.'),
       row(d.supplier, 'Кабинет поставщика', d.supplier ? 'Фото и наличие kovry-opt.ru подключены.' : 'Добавьте SUPPLIER_LOGIN и SUPPLIER_PASSWORD.')
     ];
-    box.replaceChildren(...rows);
+    box.replaceChildren(...rows.filter(Boolean));
     el('intg-connect').hidden = !t.token;
   }
   el('intg-connect').onclick = async () => {

@@ -25,11 +25,18 @@
       }
       box.append(ul);
     }
-    const extra = [l.total ? 'Сумма по прайсу: ' + rub(l.total) : '', d.region ? 'Регион: ' + d.region : '', d.delivery ? 'Доставка: ' + ({ pickup: 'самовывоз в Крыму', crimea: 'доставка по Крыму', courier: 'курьер по Москве и области', cdek: 'СДЭК', pochta: 'Почта России', tk: 'транспортная компания' }[d.delivery] || d.delivery) : '', d.payment ? 'Оплата: ' + ({ link: 'картой/СБП по ссылке', on_delivery: 'при получении', discuss: 'обсудить' }[d.payment] || d.payment) : '', d.address ? 'Адрес: ' + d.address : '', d.role ? 'Направление: ' + d.role : '', d.comment ? 'Комментарий: ' + d.comment : '', l.note ? 'Заметка: ' + l.note : ''].filter(Boolean);
+    const extra = [l.total ? 'Сумма по прайсу: ' + rub(l.total) : '', d.region ? 'Регион: ' + d.region : '', d.delivery ? 'Доставка: ' + ({ pickup: 'самовывоз в Крыму', crimea: 'доставка по Крыму', courier: 'курьер по Москве и области', cdek: 'СДЭК', pochta: 'Почта России', tk: 'транспортная компания' }[d.delivery] || d.delivery) : '', typeof d.payment === 'string' && d.payment ? 'Оплата: ' + ({ link: 'картой/СБП по ссылке', on_delivery: 'при получении', discuss: 'обсудить' }[d.payment] || d.payment) : '',
+      d.payment && d.payment.status ? (d.payment.status === 'confirmed' ? '✓ Оплата получена' : '⏳ Клиент сообщил об оплате, проверьте поступление') + (d.payment.amount ? ': ' + rub(d.payment.amount) : '') + (d.payment.receipt ? ' · чек в чате' : '') : '',
+      d.channel === 'telegram' ? 'Из Telegram' + (d.telegramUser ? ' · @' + d.telegramUser : '') : '', d.address ? 'Адрес: ' + d.address : '', d.role ? 'Направление: ' + d.role : '', d.comment ? 'Комментарий: ' + d.comment : '', l.note ? 'Заметка: ' + l.note : ''].filter(Boolean);
     for (const t of extra) box.append(node('div', t, 'meta'));
     if (l.customer_id) { const h = node('button', 'История клиента'); h.type = 'button'; h.onclick = () => window.dispatchEvent(new CustomEvent('mirazh:customer', { detail: l.customer_id })); box.append(h); }
     if (role === 'owner' || role === 'editor') {
       const row = node('div', undefined, 'row'), note = node('textarea'); note.placeholder = 'Заметка (видна команде)'; note.maxLength = 1000; note.value = l.note || '';
+      if (l.kind === 'order' && !(d.payment && d.payment.status === 'confirmed')) {
+        const paid = node('button', d.payment && d.payment.status === 'claimed' ? 'Оплата получена' : 'Отметить оплату'); paid.type = 'button';
+        paid.onclick = async () => { const def = (d.payment && d.payment.amount) || l.total || ''; const v = prompt(`Сумма, которая пришла по заказу ${l.number}, ₽`, def); if (v === null) return; paid.disabled = true; try { await api('/api/catalog', { action: 'lead-paid', id: l.id, amount: Number(String(v).replace(/\D/g, '')) || undefined }); el('status').textContent = `Оплата по заказу ${l.number} записана.`; await load(); } catch (e) { el('status').textContent = e.message; paid.disabled = false; } };
+        row.append(paid);
+      }
       for (const [st, label] of NEXT[l.status] || []) {
         const b = node('button', label); b.type = 'button';
         b.onclick = async () => { b.disabled = true; try { await api('/api/catalog', { action: 'lead-status', id: l.id, status: st, note: note.value }); el('status').textContent = `Заявка ${l.number}: ${STATUS[st].toLowerCase()}.`; await load(); } catch (e) { el('status').textContent = e.message; b.disabled = false; } };

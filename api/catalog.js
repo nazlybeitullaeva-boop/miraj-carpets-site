@@ -19,7 +19,8 @@ const clientIp=req=>String(req.headers['x-forwarded-for']||req.socket?.remoteAdd
 function photoAccess(){return {'kovry-opt.ru':!!(process.env.SUPPLIER_LOGIN&&process.env.SUPPLIER_PASSWORD),'carpet.msk.ru':true};}
 function contacts(){
   const tg=String(process.env.MANAGER_TELEGRAM||'').replace(/^@/,'');
-  return {telegram:/^[A-Za-z0-9_]{5,32}$/.test(tg)?tg:null,phone:/^\+?[0-9 ()-]{10,20}$/.test(process.env.MANAGER_PHONE||'')?process.env.MANAGER_PHONE:null};
+  const mg=String(process.env.AI_MANAGER_TELEGRAM||'').replace(/^@/,'');
+  return {manager:/^[A-Za-z0-9_]{5,32}$/.test(mg)?mg:null,telegram:/^[A-Za-z0-9_]{5,32}$/.test(tg)?tg:null,phone:/^\+?[0-9 ()-]{10,20}$/.test(process.env.MANAGER_PHONE||'')?process.env.MANAGER_PHONE:null};
 }
 async function botName(p){try{return (await p.query("SELECT value FROM mirazh_settings WHERE key='tg-bot'")).rows[0]?.value?.username||null;}catch{return null;}}
 // Everything the consultant, the bot and the back-in-stock check need, for one request.
@@ -109,11 +110,13 @@ module.exports=async(req,res)=>{
     if(body.action==='leads'){a.permit(user,['owner','editor']);return res.json(await leads.list(await db(),body));}
     const ownerActions={'stock-set':stock.setStock,'own-save':stock.saveManual,'own-delete':stock.deleteManual,'photo-add':stock.addPhoto,'photo-delete':stock.deletePhoto};
     if(ownerActions[body.action]){a.permit(user,['owner','editor']);let out;await tx(async c=>{out=await ownerActions[body.action](c,user,body);});const back=body.action==='stock-set'?await backInStock(await db()):null;return res.json({ok:true,result:out||null,backInStock:back});}
+    if(body.action==='interior-generate'){a.permit(user,['owner','editor']);const out=await require('../lib/interiors.cjs').generate(await db(),user,body);return res.json({ok:true,...out});}
     if(body.action==='integrations'){a.permit(user,['owner']);const p=await db(),pay=paymentConfig();
-      return res.json({telegram:await telegram.status(p),ownerChat:!!process.env.TELEGRAM_CHAT_ID,ai:{configured:!!ai.configured(),model:ai.configured()||null,dailyLimit:Number(process.env.AI_DAILY_LIMIT)||400},
+      return res.json({telegram:await telegram.status(p),ownerChat:!!process.env.TELEGRAM_CHAT_ID,interiors:{configured:require('../lib/interiors.cjs').configured()},ai:{configured:!!ai.configured(),model:ai.configured()||null,dailyLimit:Number(process.env.AI_DAILY_LIMIT)||400},
         payments:{ready:pay.ready,mode:pay.mode,live:process.env.LIVE_PAYMENTS_ENABLED==='true',problems:pay.problems},contacts:contacts(),supplier:!!(process.env.SUPPLIER_LOGIN&&process.env.SUPPLIER_PASSWORD),site:SITE});}
     if(body.action==='telegram-connect'){a.permit(user,['owner']);const out=await telegram.connect(await db(),SITE);return res.json({ok:true,...out});}
     if(body.action==='lead-delete'){a.permit(user,['owner']);const p=await db();const r=await p.query("DELETE FROM mirazh_leads WHERE id=$1 AND status='canceled' RETURNING number",[String(body.id||'').slice(0,64)]);if(!r.rows.length)throw a.fail(409,'Удалить можно только отменённую заявку');await p.query('DELETE FROM mirazh_customer_leads WHERE lead_id=$1',[body.id]);await p.query('DELETE FROM mirazh_lead_tokens WHERE lead_id=$1',[body.id]);await p.query('INSERT INTO mirazh_audit(id,actor,action,product_id) VALUES($1,$2,$3,$4)',[randomUUID(),user.id,'lead-delete',r.rows[0].number]);return res.json({ok:true});}
+    if(body.action==='lead-paid'){a.permit(user,['owner','editor']);let out;await tx(async c=>{out=await require('../lib/chatpay.cjs').confirm(c,user,body);});return res.json({ok:true,lead:out});}
     if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});return res.json({ok:true,lead:row});}
     a.permit(user,['owner']);
     const {name,value}=validate(body);

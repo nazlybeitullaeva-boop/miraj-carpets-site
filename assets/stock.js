@@ -73,13 +73,25 @@
       del.onclick = async () => { if (!confirm('Удалить товар «' + p.name + '» с сайта вместе с его фото?')) return; try { await api('/api/catalog', { action: 'own-delete', id }); current = null; el('stock-editor').replaceChildren(); say('Товар удалён.'); await reload(); } catch (e) { say(e.message); } };
       extra.push(del);
     }
+    // AI interiors (like altyn-kovri.ru): the real photo of this carpet placed into rooms.
+    const ROOMS = { living: 'гостиная', bedroom: 'спальня', dining: 'столовая', hallway: 'прихожая', kids: 'детская' };
+    const roomSel = node('select', {}, ...Object.entries(ROOMS).map(([v, t]) => node('option', { value: v, textContent: t })));
+    const gen = node('button', { type: 'button', textContent: 'Сделать фото в интерьере (ИИ)' });
+    gen.onclick = async () => {
+      gen.disabled = true; say('Нейросеть ставит ковёр в интерьер, это 10–30 секунд…');
+      try { const r = await api('/api/catalog', { action: 'interior-generate', productId: id, room: roomSel.value, again: true }); say(`Готово: «${r.label}». Проверьте, что рисунок совпадает с ковром; если нет — удалите фото.`); await reload(); open(id); }
+      catch (e) { say(e.message); } finally { gen.disabled = false; }
+    };
     box.replaceChildren(head,
       node('div', { className: 'table' }, node('table', {}, node('thead', {}, node('tr', {}, ...['Размер', 'У поставщика', 'На сайте'].map(t => node('th', { textContent: t })))), node('tbody', {}, ...rows.map(r => r.tr)))),
       node('div', { className: 'actions' }, save, ...extra),
       node('h3', { textContent: 'Свои фото товара' }),
       node('p', { className: 'note', textContent: 'Например, фото в интерьере из другой нейросети. Рисунок и цвет ковра на фото должны совпадать с настоящими. До 12 фото, каждое до 2,5 МБ (большие уменьшаются автоматически).' }),
       node('div', { className: 'photo-grid' }, ...photos),
-      node('div', { className: 'actions' }, file, label, upload));
+      node('div', { className: 'actions' }, file, label, upload),
+      node('h3', { textContent: 'Фото в интерьере (ИИ)' }),
+      node('p', { className: 'note', textContent: 'Как у Алтына: нейросеть берёт настоящее фото этого ковра и ставит его в комнату. На сайте такое фото идёт вторым и подписано «визуализация». Удалите фото, если рисунок ковра искажён.' }),
+      node('div', { className: 'actions' }, roomSel, gen));
   }
   // Resize in the browser so uploads stay small: longest side up to 1800 px, JPEG.
   function shrink(f) {
@@ -111,6 +123,23 @@
       e.target.reset(); say('Товар добавлен на сайт. Цена считается по прайсу коллекции. Добавьте ему фото ниже.'); await reload(); open(r.result.id);
     } catch (err) { say(err.message); }
   };
+  // Batch: one interior for every carpet that has a supplier photo and no interior yet; runs while the page is open.
+  let batchStop = false;
+  async function batch(btn, stopBtn) {
+    const list = catalog.filter(p => !p.own && (p.photos || []).some(x => /^https:\/\/(kovry-opt\.ru|carpet\.msk\.ru)\//.test(x.src || '')) && !(data.photos[p.id] || []).some(ph => /интерьер/i.test(ph.label || '')));
+    if (!list.length) { say('У всех ковров с фото уже есть интерьер.'); return; }
+    if (!confirm(`Сделать по одному фото в интерьере для ${list.length} ковров? Это займёт время и тратит лимит Gemini (примерно ${list.length} изображений). Страницу не закрывайте; можно остановить в любой момент.`)) return;
+    batchStop = false; btn.disabled = true; stopBtn.hidden = false; let ok = 0, bad = 0;
+    for (const [i, p] of list.entries()) {
+      if (batchStop) break;
+      say(`Интерьеры: ${i + 1} из ${list.length} — ${p.name}… (готово ${ok}, ошибок ${bad})`);
+      try { await api('/api/catalog', { action: 'interior-generate', productId: p.id }); ok++; }
+      catch (e) { bad++; if (/GEMINI_API_KEY|ключ|лимит|429/.test(e.message)) { say(e.message); break; } }
+    }
+    say(`Интерьеры: готово ${ok}, ошибок ${bad}.${batchStop ? ' Остановлено.' : ''}`); btn.disabled = false; stopBtn.hidden = true; await reload();
+  }
+  el('interiors-all').onclick = () => batch(el('interiors-all'), el('interiors-stop'));
+  el('interiors-stop').onclick = () => { batchStop = true; };
   window.addEventListener('mirazh:open', async e => {
     api = e.detail.api;
     if (!e.detail.database || !['owner', 'editor'].includes(e.detail.user.role)) return;
