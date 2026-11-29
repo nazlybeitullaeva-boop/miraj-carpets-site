@@ -45,7 +45,7 @@ node scripts/dev-server.cjs            # локальный стенд: http://l
 
 Хостинг — Vercel, проект `uzor-doma`. База — Neon Postgres (бесплатный тариф), подключена через `DATABASE_URL`. Все ключи хранятся только в Vercel → Settings → Environment Variables; список с пояснениями — в [.env.example](.env.example).
 
-Production сейчас собирается из ветки `claude/wonderful-albattani-fwpbhb`. Рекомендуемый порядок описан в [docs/HANDOVER.md](docs/HANDOVER.md): слить её в `main` и назначить `main` production-веткой в Vercel.
+Production собирается автоматически из ветки `main`: каждый push в `main` сразу выкатывается на сайт. Новую работу ведите в отдельной ветке (Vercel сделает preview-ссылку), затем сливайте через pull request.
 
 ## Документация
 
