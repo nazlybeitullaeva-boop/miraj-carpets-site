@@ -78,6 +78,7 @@ module.exports=async(req,res)=>{
       }
       if(!configured())return res.json({publications:[],pricing:await effectivePricing(null),contacts:contacts(),photoAccess:photoAccess(),stock:{},manual:[],photos:{}});
       const p=await db();
+      await telegram.ensure(p,SITE);
       const r=await p.query('SELECT product_id,content FROM mirazh_publications');
       let hits=[];try{hits=await crm.hits(p);}catch{}
       return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:{...contacts(),bot:await botName(p)},hits,photoAccess:photoAccess(),...await stock.publicData(p)});
