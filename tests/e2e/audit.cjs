@@ -13,7 +13,7 @@ const watch = (p, bag) => {
 };
 (async () => {
   const b = await chromium.launch();
-  const pages = ['/', '/owner.html', '/order.html', '/payment.html', '/owner-calculator.html', '/kovry/kollekcii/', '/kovry/kollekciya-viere/', '/kovry/kovry-krym/', '/kovry/kovrovye-dorozhki/', '/catalog/kovry-opt-48492/'];
+  const pages = ['/', '/owner.html', '/order.html', '/payment.html', '/owner-calculator.html', '/kovry/kollekcii/', '/kovry/kollekciya-viere/', '/kovry/kovry-rossiya/', '/kovry/kovrovye-dorozhki/', '/catalog/kovry-opt-48492/'];
   for (const [tag, ctx] of [['desktop', { viewport: { width: 1440, height: 900 } }], ['phone', devices['iPhone 13']], ['tablet', { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }]]) {
     const c = await b.newContext(ctx);
     for (const path of pages) {
@@ -96,10 +96,10 @@ const watch = (p, bag) => {
     await p.evaluate(() => openCheckoutModal()); await p.waitForTimeout(300);
     await p.fill('#co-phone', '').catch(() => {}); await p.locator('#checkout-form button[type=submit], #checkout-form button:not([type=button]):not(.msel-btn)').last().click().catch(() => {}); await p.waitForTimeout(300);
     ok(`${tag}: пустая форма заказа не уходит`, !(await p.isVisible('#checkout-success')));
-    for (const region of ['Республика Крым', 'Севастополь', 'Москва и область', 'Другой регион России']) {
+    for (const region of ['Москва и область', 'Другой регион России']) {
       await p.selectOption('#co-region', region); await p.waitForTimeout(100);
       const opts = await p.$$eval('#co-delivery-method option', o => o.map(x => x.value));
-      const notes = []; for (const o of opts) { await p.selectOption('#co-delivery-method', o); notes.push(await p.textContent('#co-pickup-note')); }
+      const notes = []; for (const o of opts) { await p.selectOption('#co-delivery-method', o); notes.push(await p.textContent('#co-delivery-note')); }
       ok(`${tag}: доставка для «${region}»`, opts.length >= 2 && notes.every(t => t && t.length > 10 && !/undefined/.test(t)), opts.join(','));
     }
     await p.keyboard.press('Escape');
