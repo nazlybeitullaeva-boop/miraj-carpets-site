@@ -131,6 +131,18 @@ select option, select optgroup { color: #241c17 !important; background-color: #f
 select option:disabled { color: #71675e !important; }
 </style>
 <style id="room-preview-css">.z-\[60\]{z-index:60}.bg-black\/75{background-color:rgb(0 0 0/.75)}.bg-obsidian-900\/60{background-color:rgb(21 15 13/.6)}.bg-gold-100{background-color:#F7F1E5}.hover\:bg-gold-200:hover{background-color:#E8D9BC}.border-2{border-width:2px}.border-4{border-width:4px}.border-dashed{border-style:dashed}.border-gold-500{border-color:#BFA05E}.border-gold-400\/60{border-color:rgb(212 182 120/.6)}.border-gold-200\/30{border-color:rgb(232 217 188/.3)}.border-t-gold-200{border-top-color:#E8D9BC}.disabled\:opacity-50:disabled{opacity:.5}.disabled\:cursor-not-allowed:disabled{cursor:not-allowed}.list-disc{list-style-type:disc}.ml-1{margin-left:.25rem}.pl-4{padding-left:1rem}.opacity-80{opacity:.8}.text-lg{font-size:1.125rem;line-height:1.75rem}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}@keyframes spin{to{transform:rotate(360deg)}}.animate-spin{animation:spin 1s linear infinite}@media (min-width:640px){.sm\:hidden{display:none}}@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
+<style id="card-gallery-css">
+.card-gallery{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y;aspect-ratio:1/1;background:#f6f2eb}
+.card-gallery::-webkit-scrollbar{display:none}
+.card-gallery>img{flex:0 0 100%;width:100%;height:100%;object-fit:contain;scroll-snap-align:start;scroll-snap-stop:always;user-select:none;-webkit-user-drag:none}
+.card-gal-dots{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:5px;z-index:2;pointer-events:none}
+.card-gal-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.65);box-shadow:0 0 0 1px rgba(0,0,0,.25);transition:background .2s,transform .2s}
+.card-gal-dots i.on{background:#D4B678;transform:scale(1.3)}
+.card-gal-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:34px;height:34px;min-height:34px!important;border-radius:50%;background:rgba(21,15,13,.72);color:#E8D9BC;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s}
+.card-gal-prev{left:8px}.card-gal-next{right:8px}
+.rug-card:hover .card-gal-nav,.card-gal-nav:focus-visible{opacity:1}
+@media (hover:none){.card-gal-nav{display:none}}
+</style>
 </head>
 <body class="selection:bg-obsidian-900 selection:text-gold-200">
 <!-- Shared Pearlescent SVG Gradient -->
@@ -846,9 +858,10 @@ select option:disabled { color: #71675e !important; }
         return `
           <article class="rug-card open-card overflow-hidden flex flex-col cursor-pointer" data-id="${p.id}">
             <div class="rug-card-arch-media relative aspect-[4/3] bg-ivory-100">
-              <img src="${p.photos[0].src}" alt="${escapeHtml(p.name)}" loading="lazy" class="w-full h-full object-contain hover:scale-[1.03] transition duration-500">
+              <div class="card-gallery" data-gallery="${p.id}">${p.photos.map((ph, i) => `<img src="${escapeHtml(ph.src)}" alt="${escapeHtml(p.name)} — фото ${i + 1}" loading="lazy" decoding="async" draggable="false">`).join('')}</div>
+              ${p.photos.length > 1 ? `<button type="button" class="card-gal-nav card-gal-prev" data-gal-step="-1" aria-label="Предыдущее фото">‹</button><button type="button" class="card-gal-nav card-gal-next" data-gal-step="1" aria-label="Следующее фото">›</button><div class="card-gal-dots" aria-hidden="true">${p.photos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
               <span class="absolute top-3 left-3 px-3 py-1 rounded-full ${p.category === 'iran' ? 'bg-[#124E54]/90 border border-gold-400/50 text-gold-100' : 'bg-[#4E1019]/90 border border-gold-400/50 text-gold-100'} text-[11px] font-medium backdrop-blur-sm">${escapeHtml(p.country)} · ${escapeHtml(p.collection)}</span>
-              <span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-full bg-black/65 text-gold-100 text-[10px]">${p.photos[0].src.startsWith('/assets/') ? 'Фото ожидается' : p.photos.length + ' фото поставщика'}</span>
+              <span class="absolute bottom-2.5 left-3 z-[2] px-2.5 py-0.5 rounded-full bg-black/65 text-gold-100 text-[10px]">${p.photos[0].src.startsWith('/assets/') ? 'Фото ожидается' : p.photos.length > 1 ? `<span data-gal-count>1</span>/${p.photos.length} фото` : '1 фото поставщика'}</span>
               <button type="button" data-fav="${p.id}" aria-label="Избранное" class="fav-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow ${isFav ? 'text-oxblood-700' : 'text-ink-500'}">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
               </button>
@@ -873,7 +886,11 @@ select option:disabled { color: #71675e !important; }
           </article>`;
       }).join('');
 
-      document.querySelectorAll('.open-card').forEach(card => card.addEventListener('click', () => openProductModal(card.dataset.id)));
+      document.querySelectorAll('.open-card').forEach(card => card.addEventListener('click', () => {
+        const g = card.querySelector('.card-gallery');
+        openProductModal(card.dataset.id, 0, g ? Math.round(g.scrollLeft / (g.clientWidth || 1)) : 0);
+      }));
+      initCardGalleries();
       document.querySelectorAll('.open-prod').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); openProductModal(el.dataset.id); }));
       document.querySelectorAll('.fav-btn').forEach(b => b.addEventListener('click', e => {
         e.stopPropagation();
@@ -918,10 +935,35 @@ select option:disabled { color: #71675e !important; }
     }
 
     // ==================== PRODUCT MODAL ====================
-    function openProductModal(id, sizeIdx = 0) {
+    // Swipeable photo strip inside each catalog card (native scroll-snap: finger swipe on phones, arrows on desktop).
+    function initCardGalleries() {
+      document.querySelectorAll('.card-gallery').forEach(g => {
+        const media = g.parentElement;
+        const dots = media.querySelectorAll('.card-gal-dots i');
+        const count = media.querySelector('[data-gal-count]');
+        const current = () => Math.round(g.scrollLeft / (g.clientWidth || 1));
+        let raf = 0;
+        g.addEventListener('scroll', () => {
+          cancelAnimationFrame(raf);
+          raf = requestAnimationFrame(() => {
+            const i = current();
+            dots.forEach((d, k) => d.classList.toggle('on', k === i));
+            if (count) count.textContent = i + 1;
+          });
+        }, { passive: true });
+        media.querySelectorAll('[data-gal-step]').forEach(b => b.addEventListener('click', e => {
+          e.stopPropagation();
+          const n = g.children.length;
+          const next = (current() + Number(b.dataset.galStep) + n) % n;
+          g.scrollTo({ left: next * g.clientWidth, behavior: 'smooth' });
+        }));
+      });
+    }
+
+    function openProductModal(id, sizeIdx = 0, photoIdx = 0) {
       state.activeProductId = id;
       state.activeSizeIdx = sizeIdx;
-      state.activePhotoIdx = 0;
+      state.activePhotoIdx = Math.max(0, Math.min(photoIdx, (PRODUCTS.find(x => x.id === id)?.photos.length || 1) - 1));
       state.activeTab = 'specs';
       renderProductModal();
       document.getElementById('product-modal').classList.remove('hidden');
