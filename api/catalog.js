@@ -13,7 +13,7 @@ const waitlist=require('../lib/waitlist.cjs');
 const {notify,deliver}=require('../lib/notify.cjs');
 const {paymentConfig}=require('../lib/payments/config.cjs');
 const SITE=(process.env.SITE_URL||'https://uzor-doma.vercel.app').replace(/\/$/,'');
-const room=require('../lib/room-preview.cjs');
+const room=require('../lib/room-preview.cjs');const cm=require('../lib/chatmedia.cjs');
 // Room preview limits: shared through the database; per server instance when no database is connected (local stand).
 const roomHits=new Map();
 async function roomLimit(bucket,max){
@@ -95,7 +95,8 @@ module.exports=async(req,res)=>{
     if(req.method!=='POST')throw a.fail(405,'Метод не поддерживается');
     a.safeRequest(req);const body=req.body||{};
     // Public forms carry a few short fields: a huge body is junk, not a request (owner photo uploads are not limited here).
-    if(['lead','chat','chat-poll','track'].includes(body.action)&&Number(req.headers['content-length']||JSON.stringify(body).length)>32768)throw a.fail(413,'Слишком длинное сообщение');
+    const media=body.action==='chat'&&(body.photos!=null||body.voice!=null);// photos / voice message: up to the platform's 4.5 MB body
+    if(['lead','chat','chat-poll','track'].includes(body.action)&&Number(req.headers['content-length']||JSON.stringify(body).length)>(media?4500000:32768))throw a.fail(413,media?'Файлы слишком большие — отправьте меньше фото или голосовое покороче':'Слишком длинное сообщение');
     if(body.action==='lead'){// public: storefront request for the owner
       if(!configured())throw a.fail(503,'Приём заявок временно недоступен');
       const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
@@ -115,13 +116,24 @@ module.exports=async(req,res)=>{
       if(!configured())throw a.fail(503,'Консультант временно недоступен');
       const visitor=/^[a-z0-9-]{8,40}$/.test(String(body.visitorId||''))?body.visitorId:null;
       if(!visitor)throw a.fail(400,'Обновите страницу');
+      const photos=media?cm.parsePhotos(body.photos):[],voice=media?cm.parseVoice(body.voice):null;// validate before spending limit slots
       await a.limit('chat-ip:'+clientIp(req),40,60);await a.limit('chat-v:'+visitor,25,60);
-      const p=await db(),ctx=await context(p),chat=await ai.loadChat(p,'web:'+visitor),text=String(body.text||'').slice(0,600);
-      const out=await ai.answer(text,chat,{...ctx,channel:'site'});
-      if(!out)return res.json({reply:null});
-      await ai.saveChat(p,chat,[{role:'user',text},{role:'model',text:out.reply}]);
-      if(out.handoff){try{await a.limit('chat-handoff:'+visitor,3,60);await ctx.createLead({kind:'ask',channel:'site',comment:text,visitorId:visitor,page:String(body.page||'').slice(0,300)});}catch{}}
-      return res.json({reply:out.reply,handoff:out.handoff});
+      if(media){await a.limit('chat-media-ip:'+clientIp(req),30,60);await a.limit('chat-media-v:'+visitor,20,60);}
+      const p=await db(),ctx=await context(p),chat=await ai.loadChat(p,'web:'+visitor);
+      let text=String(body.text||'').slice(0,600),transcript=null;
+      if(voice){
+        try{transcript=await cm.transcribe(voice);}catch(e){if(e.status===503)throw e;transcript=null;}
+        if(transcript===null&&!photos.length){await cm.forwardToOwner({voice,caption:'🎤 Голосовое из чата сайта (не распозналось), посетитель '+visitor}).catch(()=>{});throw a.fail(502,'Не удалось распознать голосовое. Повторите или напишите текстом.');}
+        if(transcript)text=(text?text+'\n':'')+transcript.slice(0,600);
+        if(!text&&!photos.length)return res.json({reply:'Не расслышал вас 🙏 Запишите ещё раз или напишите текстом.',handoff:false,transcript:''});
+      }
+      const saved=(photos.length?`[фото ×${photos.length}] `:'')+(voice?'🎤 ':'')+text;
+      const out=await ai.answer(text,chat,{...ctx,channel:'site',images:photos});
+      if(photos.length||(voice&&out&&out.handoff))await cm.forwardToOwner({photos,voice:out&&out.handoff?voice:null,caption:`${photos.length?'📷':'🎤'} Из чата сайта, посетитель ${visitor}${text?':\n'+text:''}`}).catch(()=>{});
+      if(!out)return res.json({reply:null,transcript});
+      await ai.saveChat(p,chat,[{role:'user',text:saved},{role:'model',text:out.reply}]);
+      if(out.handoff){try{await a.limit('chat-handoff:'+visitor,3,60);await ctx.createLead({kind:'ask',channel:'site',comment:saved,visitorId:visitor,page:String(body.page||'').slice(0,300)});}catch{}}
+      return res.json({reply:out.reply,handoff:out.handoff,transcript});
     }
     if(body.action==='chat-poll'){// public: answers typed by the owner in the cabinet for this site chat
       if(!configured())return res.json({messages:[]});

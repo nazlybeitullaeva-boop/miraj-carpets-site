@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com/" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Forum&amp;family=Inter:wght@400;500;600&amp;family=Pattaya&amp;display=swap" rel="stylesheet"/>
-<link rel="stylesheet" href="/assets/site.css"/>
+<link rel="stylesheet" href="/assets/site.css"/><link rel="stylesheet" href="/assets/chat.css"/>
 <script src="/assets/vendor/lucide.min.js" defer></script><script src="/assets/select.js" defer></script><script>document.addEventListener("DOMContentLoaded",()=>{if(window.lucide)lucide.createIcons();});</script>
 <style>
     html { scroll-behavior: smooth; }
@@ -167,7 +167,7 @@
 <style id="responsive-fixes">
 html { -webkit-text-size-adjust:100%; } body { margin:0; } img { max-width:100%; } .flex-1 { min-width:0; }
 section[id] { scroll-margin-top:100px; }
-#ai-chat-window { width:min(380px,calc(100vw - 24px)); } #ai-chat-input {min-width:0;}
+
 #lb-stage {overflow:auto;touch-action:pan-x pan-y;} #lb-img {object-fit:contain;}
 @media(max-width:639px){
 .feat-strip .pearl-medallion{display:none}.feat-strip>div{justify-content:center;text-align:center}
@@ -179,7 +179,7 @@ header button {flex-shrink:0;} header .gap-3 {gap:8px;} header .gap-2 {gap:6px;}
 #pm-body .grid-cols-2 {grid-template-columns:repeat(2,minmax(0,1fr));}
 #cart-drawer>div {height:100dvh;} #cart-items-list {padding:12px;min-height:0;} #cart-items-list .flex {flex-wrap:wrap;} #cart-items-list .truncate {white-space:normal;}
 #co-items-summary .flex {flex-wrap:wrap;} #co-viewer {min-width:0;} #btn-open-admin-fab {display:none;}
-#ai-chat-window {max-height:70dvh;} #lb-img {max-width:100%;max-height:70dvh;} .fixed.bottom-5 {bottom:12px;right:12px;max-width:calc(100vw - 24px);}
+#lb-img {max-width:100%;max-height:70dvh;} .fixed.bottom-5 {bottom:12px;right:12px;max-width:calc(100vw - 24px);}
 h1 {font-size:clamp(30px,8.6vw,44px)!important;} .rug-card .add-btn {min-height:40px;} .rug-card .fav-btn {min-height:0;}
 }
 .lux-toggle{display:none}
@@ -771,17 +771,7 @@ select option:disabled { color: #71675e !important; }
 </div>
 <!-- Floating Consultant + Owner Buttons -->
 <div class="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
-<div class="hidden w-[320px] sm:w-[360px] bg-ivory-50 rounded-2xl border border-gold-400/50 shadow-2xl overflow-hidden flex flex-col max-h-[70vh]" id="ai-chat-window">
-<div class="bg-obsidian-900 text-white px-4 py-3 flex items-center justify-between">
-<div class="text-sm font-medium">Консультант «Мираж»</div>
-<button class="p-1 rounded-lg hover:bg-white/10" id="ai-chat-close" type="button"><svg class="lucide lucide-x w-4 h-4" data-lucide="x" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
-</div>
-<div class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-xs min-h-[180px] max-h-[300px]" id="ai-chat-messages"><div class="flex justify-start"><div class="max-w-[85%] rounded-2xl px-3 py-2 bg-white border border-ivory-200 text-ink-900">Здравствуйте! Я справочник «Мираж». Отвечаю по опубликованным характеристикам и условиям. Для подтверждения цены и наличия нужен менеджер.</div></div></div>
-<form class="p-2.5 bg-white border-t border-ivory-200 flex gap-2" id="ai-chat-form">
-<input class="flex-1 text-xs bg-ivory-50 border border-ivory-300 rounded-xl px-3 py-2 focus:outline-none focus:border-gold-600" id="ai-chat-input" placeholder="Задайте вопрос..." type="text"/>
-<button class="px-3 py-2 rounded-xl bg-obsidian-900 text-gold-200 text-xs font-semibold" type="submit">→</button>
-</form>
-</div>
+<div class="hidden mc" id="ai-chat-window" role="dialog" aria-label="Чат с консультантом «Мираж»"></div>
 <div class="flex items-center gap-2">
 <button class="px-4 py-2.5 text-xs text-[#F3E5C8] hover:text-white rounded-full shadow-xl border border-[#D5AC5A]/60 bg-obsidian-900/95 transition" id="btn-open-admin-fab" style="display:none" type="button">Кабинет</button>
 <button class="ai-fab" id="btn-toggle-ai-chat" type="button" aria-label="Открыть чат с консультантом"><span class="ai-fab-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8M8 13h5"></path></svg><i class="ai-fab-dot"></i></span><span class="ai-fab-text"><b>Консультант</b><small>онлайн · задайте вопрос</small></span></button>
@@ -791,6 +781,7 @@ select option:disabled { color: #71675e !important; }
 <div class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[80] bg-obsidian-900 text-gold-100 border border-gold-400/40 px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm" id="toast">
 <span id="toast-msg"></span>
 </div>
+<script src="/assets/chat.js"></script>
 <script src="/assets/pricing.js"></script>
 <script>
     // ==================== VERIFIED SUPPLIER CATALOG DATA ====================
@@ -2048,58 +2039,8 @@ select option:disabled { color: #71675e !important; }
       document.getElementById('admin-close').addEventListener('click', () => document.getElementById('admin-modal').classList.add('hidden'));
       document.getElementById('supplier-import-file').disabled = true;
 
-      // Consultant Chat (No Fitting Promises!)
-      const chatMsgs = [{ from: 'bot', text: 'Здравствуйте! Я консультант «Мираж». Подскажу по коврам, размерам, ценам, наличию и доставке. Сложные вопросы помогу передать менеджеру.' }];
-      try { const saved = JSON.parse(localStorage.getItem('mirazh-chat-v1') || 'null'); if (saved && saved.at > Date.now() - 86400000 && Array.isArray(saved.m)) chatMsgs.push(...saved.m.filter(m => m && (m.from === 'user' || m.from === 'bot') && typeof m.text === 'string').slice(-30)); } catch {}
-      const renderChat = () => {
-        const box = document.getElementById('ai-chat-messages');
-        box.innerHTML = chatMsgs.map(m => `<div class="flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}"><div class="max-w-[85%] rounded-2xl px-3 py-2 ${m.from === 'user' ? 'bg-obsidian-900 text-gold-100' : 'bg-white border border-ivory-200 text-ink-900'}">${m.text}</div></div>`).join('');
-        box.scrollTop = box.scrollHeight;
-        try { localStorage.setItem('mirazh-chat-v1', JSON.stringify({ at: Date.now(), m: chatMsgs.slice(1).filter(m => m.text !== '…').slice(-30) })); } catch {}
-      };
-      renderChat();
-      document.getElementById('btn-toggle-ai-chat').addEventListener('click', e => { const open = !document.getElementById('ai-chat-window').classList.toggle('hidden'); e.currentTarget.classList.toggle('open', open); pollOwner(); });
-      // Answers the manager typed in the cabinet arrive in this chat (checked while a question is waiting, up to 3 days).
-      let pollTimer = 0;
-      async function pollOwner() {
-        let since = '', waiting = 0; try { since = localStorage.getItem('mirazh-chat-seen') || ''; waiting = Number(localStorage.getItem('mirazh-chat-wait')) || 0; } catch {}
-        if (!waiting || waiting < Date.now() - 3 * 86400000) return;
-        try {
-          const r = await fetch('/api/catalog', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'chat-poll', visitorId: VISITOR, since }) });
-          const d = await r.json(); if (!r.ok || !Array.isArray(d.messages) || !d.messages.length) return;
-          for (const m of d.messages) chatMsgs.push({ from: 'bot', text: escapeHtml(m.text) });
-          try { localStorage.setItem('mirazh-chat-seen', d.messages[d.messages.length - 1].at); } catch {}
-          renderChat();
-          const w = document.getElementById('ai-chat-window'); if (w.classList.contains('hidden')) { w.classList.remove('hidden'); showToast('Пришёл ответ на ваш вопрос'); }
-        } catch {}
-      }
-      function startChatPoll() { clearInterval(pollTimer); pollTimer = setInterval(() => { if (!document.hidden) pollOwner(); }, 25000); }
-      try { if ((Number(localStorage.getItem('mirazh-chat-wait')) || 0) > Date.now() - 3 * 86400000) { startChatPoll(); setTimeout(pollOwner, 1500); } } catch {}
-      document.getElementById('ai-chat-close').addEventListener('click', () => document.getElementById('ai-chat-window').classList.add('hidden'));
-      document.getElementById('ai-chat-form').addEventListener('submit', e => {
-        e.preventDefault();
-        const inp = document.getElementById('ai-chat-input');
-        const q = inp.value.trim();
-        if (!q) return;
-        chatMsgs.push({ from: 'user', text: escapeHtml(q) });
-        inp.value = '';
-        renderChat();
-        chatMsgs.push({ from: 'bot', text: '…' }); renderChat();
-        const btn = e.target.querySelector('button:not(.msel-btn)'); if (btn) btn.disabled = true;
-        fetch('/api/catalog', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'chat', text: q, visitorId: VISITOR, page: location.href.slice(0, 300) }) })
-          .then(r => r.json().then(d => ({ ok: r.ok, d }))).catch(() => ({ ok: false, d: {} }))
-          .then(({ ok, d }) => {
-            chatMsgs.pop();
-            let text = ok && d.reply ? escapeHtml(d.reply) : escapeHtml(d.error || catalogAnswer(q));
-            if (!ok || d.handoff) {
-              const msg = 'Здравствуйте! Продолжаю разговор с сайта «Мираж». Мой вопрос: ' + q;
-              text += `<a href="${telegramShare(msg)}" target="_blank" rel="noopener noreferrer" class="block text-center py-2 mt-2 rounded-lg font-semibold" style="background:#1f6aa5;color:#fff">Продолжить в Telegram</a>`;
-              if (ok) { try { localStorage.setItem('mirazh-chat-wait', String(Date.now())); } catch {} startChatPoll(); }
-            }
-            if (d.reply !== null || !ok) chatMsgs.push({ from: 'bot', text });
-            renderChat(); if (btn) btn.disabled = false;
-          });
-      });
+      // Consultant chat (Telegram-style: text, photos, voice messages) — assets/chat.js
+      window.initMirazhChat && initMirazhChat({ visitor: VISITOR, escapeHtml, telegramShare, catalogAnswer, showToast });
 
       // Global Escape & Lightbox arrows
       document.addEventListener('keydown', e => {
