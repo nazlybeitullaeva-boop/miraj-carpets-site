@@ -74,7 +74,8 @@ module.exports=async(req,res)=>{
       if(!configured())return res.json({publications:[],pricing:await effectivePricing(null),contacts:contacts(),photoAccess:photoAccess(),stock:{},manual:[],photos:{}});
       const p=await db();
       const r=await p.query('SELECT product_id,content FROM mirazh_publications');
-      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:{...contacts(),bot:await botName(p)},photoAccess:photoAccess(),...await stock.publicData(p)});
+      let hits=[];try{hits=await crm.hits(p);}catch{}
+      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:{...contacts(),bot:await botName(p)},hits,photoAccess:photoAccess(),...await stock.publicData(p)});
     }
     if(req.method!=='POST')throw a.fail(405,'Метод не поддерживается');
     a.safeRequest(req);const body=req.body||{};

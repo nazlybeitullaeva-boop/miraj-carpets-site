@@ -3,7 +3,7 @@
 (() => {
   const el = id => document.getElementById(id);
   const rub = n => Number(n).toLocaleString('ru-RU') + ' ₽';
-  const KINDS = { order: 'Заказ из корзины', consult: 'Вопрос по ковру', coop: 'Сотрудничество', waitlist: 'Ждёт поступления', ask: 'Вопрос ИИ-консультанту' };
+  const KINDS = { order: 'Заказ из корзины', consult: 'Вопрос по ковру', coop: 'Сотрудничество', waitlist: 'Ждёт поступления', ask: 'Вопрос ИИ-консультанту', callback: '📞 Перезвонить' };
   const STATUS = { new: 'Новая', in_work: 'В работе', done: 'Завершена', canceled: 'Отменена' };
   const NEXT = { new: [['in_work', 'Взять в работу'], ['canceled', 'Отменить']], in_work: [['done', 'Завершить'], ['canceled', 'Отменить']], done: [['in_work', 'Вернуть в работу']], canceled: [['new', 'Восстановить']] };
   let api, role, filter = 'new', timer;

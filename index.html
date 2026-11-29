@@ -113,6 +113,34 @@
 .card-dots{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:4px;pointer-events:none;z-index:2}
 .card-dots span{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 .card-dots span.on{background:#fff;width:16px;border-radius:3px}
+.picks{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;margin-bottom:2px}
+.pick{flex-shrink:0;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid #d8ccb4;background:#fff;color:#493f3a;font-size:13px;font-weight:500;transition:.2s}
+.pick small{font-size:11px;color:#9a7c3e;font-weight:600}.pick:hover{border-color:#150f0d}
+.pick.on{background:#150f0d;color:#e8d9bc;border-color:#150f0d}.pick.on small{color:#d4b678}
+.pick-badges{position:absolute;left:8px;top:34px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;z-index:2}
+.pick-badges span{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.badge-hit{background:#c0392b;color:#fff}.badge-new{background:#1b5240;color:#fff}.badge-prem{background:linear-gradient(135deg,#e6c98a,#b8924a);color:#1d1412}
+.room-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:768px){.room-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+.room-tile{position:relative;display:block;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#211514;text-align:left}
+.room-tile img{width:100%;height:100%;object-fit:cover;transition:transform .5s}.room-tile:hover img{transform:scale(1.05)}
+.room-tile:after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(21,15,13,.85),rgba(21,15,13,.05) 60%)}
+.room-name{position:absolute;left:14px;bottom:30px;z-index:1;color:#f5efe4;font-family:Forum,Georgia,serif;font-size:22px;line-height:1.1}
+.room-count{position:absolute;left:14px;bottom:10px;z-index:1;color:#d4b678;font-size:12px}
+.sim{margin:4px 0 26px}.sim-row{display:flex;gap:12px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.sim-card{flex:0 0 150px;scroll-snap-align:start;text-align:left;background:#fff;border:1px solid #e7dec9;border-radius:14px;overflow:hidden}
+@media(min-width:640px){.sim-card{flex-basis:180px}}
+.sim-card img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#f3ede3}
+.sim-name{display:block;padding:8px 10px 2px;font-size:12px;line-height:1.3;color:#1c1614;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sim-price{display:block;padding:0 10px 10px;font-size:13px;font-weight:700;color:#1c1614}
+.quick-order{margin-top:2px}.quick-toggle{width:100%;padding:12px;border-radius:12px;border:1px dashed #9a7c3e;background:#fbf5f4;color:#5c1821;font-weight:600;font-size:14px}
+.quick-form{display:grid;gap:8px;margin-top:8px}.quick-form input{border:1px solid #d8ccb4;border-radius:12px;padding:11px 12px;font-size:15px;background:#fff}
+.quick-form button{padding:12px;border-radius:12px}.quick-note{font-size:11px;color:#7a6e66}.quick-done{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(27,82,64,.1);color:#1b5240;font-size:13px}
+.col-tabs{display:flex;gap:8px;margin-bottom:14px;overflow-x:auto}.col-tabs button{padding:8px 16px;border-radius:999px;border:1px solid #d8ccb4;background:#fff;font-size:13px}.col-tabs button.on{background:#150f0d;color:#e8d9bc;border-color:#150f0d}
+.col-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(min-width:768px){.col-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
+.col-card{text-align:left;background:#fff;border:1px solid #e7dec9;border-radius:14px;overflow:hidden;transition:.2s}.col-card:hover{border-color:#bfa05e;box-shadow:0 10px 24px -12px rgba(21,15,13,.25)}
+.col-card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#f3ede3}.col-info{display:block;padding:10px 12px}.col-info b{display:block;font-family:Forum,Georgia,serif;font-weight:400;font-size:19px;color:#1c1614}.col-info small{display:block;font-size:12px;color:#7a6e66}
+.faq details{background:#fff;border:1px solid #e7dec9;border-radius:12px;padding:10px 14px;margin-top:8px}.faq summary{cursor:pointer;font-weight:600;color:#1c1614;font-size:14px;list-style:none}.faq summary:after{content:"+";float:right;color:#9a7c3e;font-weight:700}.faq details[open] summary:after{content:"–"}.faq p{font-size:13px;color:#493f3a;margin-top:6px;line-height:1.5}
 .msel{position:relative;min-width:0}
 .msel-native{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;left:0;bottom:0}
 .msel-btn{display:block;width:100%;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -216,6 +244,7 @@ select option:disabled { color: #71675e !important; }
 <!-- Desktop Nav -->
 <nav class="hidden lg:flex items-center gap-7 text-sm text-gold-100/90">
 <a class="hover:text-gold-400 transition" href="/#catalog">Каталог</a>
+<button class="hover:text-gold-400 transition" data-open-collections type="button">Коллекции</button>
 <button class="open-page-btn hover:text-gold-400 transition" data-open-page="delivery" type="button">Доставка и оплата</button>
 <button class="open-page-btn hover:text-gold-400 transition" data-open-page="terms" type="button">Условия покупки</button>
 <button class="open-page-btn hover:text-gold-400 transition" data-open-page="cooperation" type="button">Сотрудничество</button>
@@ -249,6 +278,8 @@ select option:disabled { color: #71675e !important; }
 </div>
 <div class="grid grid-cols-2 gap-2 text-sm">
 <a class="mobile-nav-link px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100" href="/#catalog">Каталог</a>
+<button class="px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100 text-left" data-open-collections type="button">Коллекции</button>
+<button class="px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100 text-left" data-open-callback type="button">Перезвоните мне</button>
 <button class="open-page-btn px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100 text-left" data-open-page="delivery" type="button">Доставка и оплата</button>
 <button class="open-page-btn px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100 text-left" data-open-page="terms" type="button">Условия покупки</button>
 <button class="open-page-btn px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100 text-left" data-open-page="cooperation" type="button">Сотрудничество</button>
@@ -279,9 +310,7 @@ select option:disabled { color: #71675e !important; }
             Смотреть каталог
             <svg class="lucide lucide-arrow-right w-4 h-4" data-lucide="arrow-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
 </a>
-<button class="open-page-btn inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] backdrop-blur-md border border-gold-400/40 text-white font-medium text-sm transition" data-open-page="delivery" type="button">
-            Доставка и условия
-          </button>
+<button class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] backdrop-blur-md border border-gold-400/40 text-white font-medium text-sm transition" data-open-callback type="button">Перезвоните мне</button>
 </div>
 </div>
 </div>
@@ -322,6 +351,11 @@ select option:disabled { color: #71675e !important; }
 </div>
 </section>
 <div class="mosque-arch-divider-bottom"></div>
+<!-- Rooms: pick a carpet for a room -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-9" id="rooms">
+<div class="flex items-end justify-between gap-3 mb-3"><h2 class="font-display text-[24px] sm:text-3xl text-ink-900 leading-tight">Ковёр для вашей комнаты</h2><button type="button" class="hidden sm:inline text-sm text-oxblood-700 underline" data-open-collections>Все коллекции →</button></div>
+<div class="room-tiles" id="room-tiles"></div>
+</section>
 <!-- Main Catalog -->
 <section class="pt-5 pb-10 sm:pt-8 sm:pb-14" id="catalog">
 <div class="max-w-7xl mx-auto px-4 sm:px-6">
@@ -338,6 +372,7 @@ select option:disabled { color: #71675e !important; }
 <button class="cat-tab shrink-0 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-white border border-ivory-300 text-ink-700 hover:border-obsidian-900 transition" data-cat="china" type="button">Китай</button>
 </div>
 </div>
+<div class="picks no-scrollbar" id="picks" role="tablist" aria-label="Подборки"></div>
 <!-- Premium filter panel -->
 <div class="luxury-filter-strip lux-filters rounded-2xl p-3 sm:p-5 mb-4" id="lux-filters">
 <button type="button" id="filters-toggle" class="lux-toggle" aria-expanded="false" aria-controls="lux-grid"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Фильтры и сортировка</span><b id="filters-count" hidden></b></button>
@@ -365,7 +400,7 @@ select option:disabled { color: #71675e !important; }
 <!-- Concise Luxury Mosque-Arch Footer -->
 <div class="mosque-arch-divider-top"></div>
 <footer class="carpet-woven-strip text-gold-100/90 pt-8 pb-20">
-<div class="max-w-7xl mx-auto px-4 pb-4 text-sm" id="contacts">Крым, Москва, вся Россия · Связь с менеджером: <a data-manager-tg hidden target="_blank" rel="noopener" class="underline">Telegram</a> · <a data-manager-wa hidden target="_blank" rel="noopener" class="underline">WhatsApp</a> · <a data-manager-phone hidden class="underline"></a></div>
+<div class="max-w-7xl mx-auto px-4 pb-4 text-sm" id="contacts">Крым, Москва, вся Россия · Связь с менеджером: <a data-manager-tg hidden target="_blank" rel="noopener" class="underline">Telegram</a> · <a data-manager-wa hidden target="_blank" rel="noopener" class="underline">WhatsApp</a> · <a data-manager-phone hidden class="underline"></a> · <button type="button" data-open-callback class="underline">Перезвоните мне</button></div>
 <div class="max-w-7xl mx-auto px-4 sm:px-6">
 <div class="flex flex-col md:flex-row items-center justify-between gap-5 pb-6 border-b border-gold-400/20">
 <!-- Brand -->
@@ -395,7 +430,7 @@ select option:disabled { color: #71675e !important; }
 <button class="info-modal-btn hover:text-gold-400 transition" data-info-modal="privacy" type="button">Конфиденциальность</button>
 </div>
 </div>
-<nav aria-label="Разделы каталога" class="max-w-7xl mx-auto px-4 py-4 text-xs text-gold-100/60 leading-relaxed"><a class="underline hover:text-gold-400" href="/kovry/kovry-krym/">Ковры в Крыму</a> · <a class="underline hover:text-gold-400" href="/kovry/kovry-moskva/">Ковры в Москве</a> · <a class="underline hover:text-gold-400" href="/kovry/kovry-rossiya/">Доставка по России</a> · <a class="underline hover:text-gold-400" href="/kovry/iranskie-kovry/">Иранские ковры</a> · <a class="underline hover:text-gold-400" href="/kovry/tureckie-kovry/">Турецкие ковры</a> · <a class="underline hover:text-gold-400" href="/kovry/kitajskie-kovry/">Китайские ковры</a> · <a class="underline hover:text-gold-400" href="/kovry/kovrovye-dorozhki/">Ковровые дорожки</a> · <a class="underline hover:text-gold-400" href="/kovry/kruglye-kovry/">Круглые ковры</a> · <a class="underline hover:text-gold-400" href="/kovry/ovalnye-kovry/">Овальные ковры</a> · <a class="underline hover:text-gold-400" href="/kovry/rasprodazha-kovrov/">Распродажа</a></nav></footer>
+<nav aria-label="Разделы каталога" class="max-w-7xl mx-auto px-4 py-4 text-xs text-gold-100/60 leading-relaxed"><a class="underline hover:text-gold-400" href="/kovry/kovry-krym/">Ковры в Крыму</a> · <a class="underline hover:text-gold-400" href="/kovry/kovry-moskva/">Ковры в Москве</a> · <a class="underline hover:text-gold-400" href="/kovry/kovry-rossiya/">Доставка по России</a> · <a class="underline hover:text-gold-400" href="/kovry/iranskie-kovry/">Иранские ковры</a> · <a class="underline hover:text-gold-400" href="/kovry/tureckie-kovry/">Турецкие ковры</a> · <a class="underline hover:text-gold-400" href="/kovry/kitajskie-kovry/">Китайские ковры</a> · <a class="underline hover:text-gold-400" href="/kovry/kovrovye-dorozhki/">Ковровые дорожки</a> · <a class="underline hover:text-gold-400" href="/kovry/kruglye-kovry/">Круглые ковры</a> · <a class="underline hover:text-gold-400" href="/kovry/ovalnye-kovry/">Овальные ковры</a> · <a class="underline hover:text-gold-400" href="/kovry/rasprodazha-kovrov/">Распродажа</a> · <a class="underline hover:text-gold-400" href="/kovry/kollekcii/">Все коллекции</a></nav></footer>
 <!-- ==================== PRODUCT DETAIL MODAL (SWIPE + ZOOM GALLERY) ==================== -->
 <div class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto p-0 sm:p-5" id="product-modal" style="-webkit-overflow-scrolling:touch;overscroll-behavior:contain">
 <div class="max-w-5xl mx-auto bg-ivory-50 sm:rounded-2xl border border-gold-400/40 shadow-2xl overflow-hidden min-h-screen sm:min-h-0 sm:my-4">
@@ -514,13 +549,13 @@ select option:disabled { color: #71675e !important; }
 <div class="text-xs text-ink-700 bg-ivory-100 rounded-xl px-3 py-2">Оплата на сайте не нужна: менеджер подтвердит заказ и пришлёт реквизиты в переписке. Можно оплатить и при получении — по договорённости.</div>
 <textarea class="w-full text-sm bg-ivory-50 border border-ivory-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-gold-600" id="co-comment" maxlength="500" rows="2" placeholder="Комментарий: удобное время, этаж, вопросы (необязательно)"></textarea>
 </div>
-<!-- 3. Terms before checkout (No fitting; return terms pending legal agreement) -->
+<!-- 3. Terms before checkout -->
 <div class="bg-white rounded-2xl border border-oxblood-700/30 p-4 sm:p-5 space-y-2.5 text-xs">
-<div class="font-semibold text-oxblood-700">Условия покупки и возврата</div>
-<p class="text-ink-700 leading-relaxed">Примерка ковров на дому не предоставляется. Перед оформлением проверьте артикул, размер и фотографии выбранного ковра в галерее. Условия возврата применяются в соответствии со ст. 26.1 Закона РФ «О защите прав потребителей» (итоговая редакция формулировки находится на согласовании).</p>
+<div class="font-semibold text-oxblood-700">Условия покупки</div>
+<p class="text-ink-700 leading-relaxed">Примерка ковров на дому не предоставляется. Перед оформлением проверьте артикул, размер и фотографии выбранного ковра в галерее.</p>
 <label class="inline-flex items-start gap-2 cursor-pointer pt-1">
 <input class="mt-0.5 rounded accent-obsidian-900" id="co-terms-ack" required="" type="checkbox"/>
-<span class="font-medium text-ink-900">Ознакомлен(а) с условиями покупки, отсутствием примерки и порядком возврата *</span>
+<span class="font-medium text-ink-900">Ознакомлен(а) с условиями покупки и отсутствием примерки *</span>
 </label>
 </div>
 </div>
@@ -558,6 +593,23 @@ select option:disabled { color: #71675e !important; }
 </div>
 </div>
 <!-- ==================== INFO PAGES MODALS ==================== -->
+<div class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto p-3 sm:p-6" id="collections-overlay">
+<div class="max-w-6xl mx-auto bg-ivory-50 rounded-2xl border border-gold-400/40 shadow-2xl overflow-hidden my-4">
+<div class="bg-obsidian-900 text-white px-5 sm:px-6 py-4 flex items-center justify-between gap-3"><h3 class="font-display text-2xl oriental-gold-text">Коллекции</h3><button type="button" class="p-1.5 rounded-lg hover:bg-white/10 text-gold-200" data-close-overlay aria-label="Закрыть">✕</button></div>
+<div class="p-4 sm:p-6"><div class="col-tabs" id="col-tabs"><button type="button" data-c="all" class="on">Все</button><button type="button" data-c="Турция">Турция</button><button type="button" data-c="Иран">Иран</button><button type="button" data-c="Китай">Китай</button></div><div class="col-grid" id="col-grid"></div><p class="text-center text-sm mt-4"><a class="underline text-oxblood-700" href="/kovry/kollekcii/">Описание каждой коллекции: материал, ворс, для какой комнаты →</a></p></div>
+</div></div>
+<div class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto p-3 sm:p-6" id="callback-modal">
+<div class="max-w-md mx-auto bg-ivory-50 rounded-2xl border border-gold-400/40 shadow-2xl overflow-hidden my-10">
+<div class="bg-obsidian-900 text-white px-5 py-4 flex items-center justify-between"><h3 class="font-display text-2xl oriental-gold-text">Перезвоните мне</h3><button type="button" class="p-1.5 rounded-lg hover:bg-white/10 text-gold-200" data-close-overlay aria-label="Закрыть">✕</button></div>
+<form class="p-5 space-y-3" id="callback-form">
+<p class="text-sm text-ink-700">Оставьте номер — менеджер перезвонит, поможет подобрать ковёр по размеру и бюджету.</p>
+<input class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-3" id="cb-phone" type="tel" required autocomplete="tel" placeholder="Телефон *">
+<input class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-3" id="cb-name" type="text" autocomplete="given-name" placeholder="Имя">
+<select class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3 py-3" id="cb-time"><option value="как можно скорее">Как можно скорее</option><option value="утром">Утром</option><option value="днём">Днём</option><option value="вечером">Вечером</option></select>
+<textarea class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-2.5" id="cb-comment" rows="2" maxlength="300" placeholder="Что ищете? Например: овальный ковёр 2×3 в гостиную"></textarea>
+<button class="w-full py-3.5 rounded-xl gold-cta text-obsidian-900 font-semibold" id="cb-submit">Жду звонка</button>
+<p class="text-xs text-ink-500 text-center" id="cb-done"></p>
+</form></div></div>
 <div class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto p-3 sm:p-6" id="page-delivery-modal">
 <div class="max-w-2xl mx-auto bg-ivory-50 rounded-2xl border border-gold-400/40 shadow-2xl overflow-hidden my-6">
 <div class="bg-obsidian-900 text-white px-6 py-4 flex items-center justify-between">
@@ -570,24 +622,29 @@ select option:disabled { color: #71675e !important; }
 <div class="bg-white rounded-xl border border-ivory-200 p-3.5"><div class="font-semibold text-ink-900 mb-0.5">Курьер по Москве и области</div><p class="text-xs text-ink-500">Доставка до двери. Время и стоимость согласуем до подтверждения заказа.</p></div>
 <div class="bg-white rounded-xl border border-ivory-200 p-3.5"><div class="font-semibold text-ink-900 mb-0.5">Вся Россия: СДЭК, Почта России, транспортная компания</div><p class="text-xs text-ink-500">До пункта выдачи или до двери. Большие ковры отправляем транспортной компанией. Стоимость зависит от размера упаковки и адреса — менеджер рассчитает её заранее.</p></div>
 <div class="bg-white rounded-xl border border-ivory-200 p-3.5"><div class="font-semibold text-ink-900 mb-0.5">Оплата</div><p class="text-xs text-ink-500">На сайте оплачивать ничего не нужно. После подтверждения заказа менеджер пришлёт реквизиты для перевода в переписке; оплата при получении — по договорённости. Данные карты на сайте не вводятся.</p></div>
-<div class="bg-white rounded-xl border border-ivory-200 p-3.5"><div class="font-semibold text-ink-900 mb-0.5">Примерка и возврат</div><p class="text-xs text-ink-500">Примерки на дому нет. Возврат — по законодательству РФ, условия — в разделе «Условия покупки».</p></div>
+<div class="bg-white rounded-xl border border-ivory-200 p-3.5"><div class="font-semibold text-ink-900 mb-0.5">Примерка</div><p class="text-xs text-ink-500">Примерки на дому нет: выбирайте по фото, размерам и характеристикам, а консультант поможет с выбором.</p></div>
+<div class="faq"><div class="font-display text-xl text-ink-900 mt-2 mb-1">Частые вопросы</div>
+<details><summary>Сколько стоит доставка?</summary><p>Самовывоз в Крыму — бесплатно. Доставку по Крыму, Москве и России менеджер рассчитает до оплаты: стоимость зависит от адреса и размера упакованного ковра.</p></details>
+<details><summary>Как быстро привезёте?</summary><p>По Крыму и Севастополю — обычно в течение нескольких дней. В другие регионы — по сроку выбранной службы (СДЭК, Почта России, Деловые линии, ПЭК). Точный срок менеджер назовёт при подтверждении заказа.</p></details>
+<details><summary>Как оплатить?</summary><p>На сайте платить ничего не нужно. После подтверждения заказа менеджер пришлёт реквизиты в переписке; оплату при получении можно согласовать.</p></details>
+<details><summary>Ковёр точно есть в наличии?</summary><p>В карточке указан статус по данным поставщика, он обновляется регулярно. Перед оплатой менеджер ещё раз подтверждает наличие выбранного размера.</p></details>
+<details><summary>Как рассчитывается цена?</summary><p>Цена = площадь ковра × цена за м² коллекции. Цена каждого размера указана в карточке. Ковровые дорожки — за погонный метр, режем на нужную длину.</p></details>
+<details><summary>Можно заказать ковёр нестандартного размера?</summary><p>Ковровые дорожки режем на любую длину. По остальным размерам напишите менеджеру — подскажем ближайшие варианты.</p></details>
+<details><summary>Как связаться?</summary><p>Telegram, WhatsApp или телефон внизу страницы. Можно нажать «Перезвоните мне» — менеджер позвонит сам.</p></details>
+</div>
 </div>
 </div>
 </div>
 <div class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto p-3 sm:p-6" id="page-terms-modal">
 <div class="max-w-2xl mx-auto bg-ivory-50 rounded-2xl border border-gold-400/40 shadow-2xl overflow-hidden my-6">
 <div class="bg-obsidian-900 text-white px-6 py-4 flex items-center justify-between">
-<h3 class="font-display text-2xl oriental-gold-text">Условия покупки и возврата</h3>
+<h3 class="font-display text-2xl oriental-gold-text">Условия покупки</h3>
 <button class="close-page-btn p-1.5 rounded-lg hover:bg-white/10" data-close-page="terms" type="button"><svg class="lucide lucide-x w-5 h-5" data-lucide="x" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
 </div>
 <div class="p-6 space-y-3 text-xs sm:text-sm text-ink-700 leading-relaxed">
 <div class="bg-white rounded-xl border border-ivory-200 p-4">
 <div class="font-semibold text-ink-900 mb-1">Примерка на дому не предоставляется</div>
 <p class="text-xs text-ink-500">Ковры отгружаются со склада без услуги выездной примерки. Перед покупкой вы можете изучить характеристики и все доступные фотографии ковра в карточке и при оформлении заказа.</p>
-</div>
-<div class="bg-white rounded-xl border border-oxblood-700/30 p-4">
-<div class="font-semibold text-oxblood-700 mb-1">Условия возврата (на согласовании)</div>
-<p class="text-xs text-ink-700">При дистанционной продаже через интернет-магазин в РФ применяются положения ст. 26.1 Закона РФ «О защите прав потребителей» (право отказа от стандартного товара надлежащего качества до получения и в течение 7 дней после получения при сохранении товарного вида; исключение — товары с индивидуально-определёнными свойствами). Итоговый текст оферты будет опубликован после юридического согласования.</p>
 </div>
 </div>
 </div>
@@ -702,7 +759,7 @@ select option:disabled { color: #71675e !important; }
       category: 'all',
       collection: 'all',
       material: 'all',
-      shape: 'all', size: 'all', country: 'all', sort: 'default', price: 'all', saleOnly: false, color: 'all', design: 'all', pile: 'all', room: 'all',
+      shape: 'all', size: 'all', country: 'all', sort: 'default', price: 'all', saleOnly: false, pick: 'all', color: 'all', design: 'all', pile: 'all', room: 'all',
       search: '',
       favsOnly: false,
       favorites: new Set(),
@@ -776,7 +833,7 @@ select option:disabled { color: #71675e !important; }
       const low=q.toLocaleLowerCase('ru').trim();
       if(/цен|стоим|скид|оплат/.test(low))return 'Цена ковра считается по площади: цена за м² коллекции × размер. Она указана в карточке для каждого размера. Оплата и доставка согласуются с менеджером — нажмите «Написать менеджеру».';
       if(/достав|самовывоз|сдэк|почт/.test(low))return 'Доставка: самовывоз в Крыму, доставка по Крыму и Севастополю, курьер по Москве и области, СДЭК, Почта России и транспортные компании по всей России. Стоимость рассчитает менеджер по адресу и размеру ковра.';
-      if(/пример|возврат/.test(low))return 'Примерка на дому не предоставляется. Условия возврата указаны в разделе «Условия покупки»; обязательные права покупателя сохраняются.';
+      if(/пример/.test(low))return 'Примерка на дому не предоставляется: выбирайте по фото, размерам и характеристикам, а консультант пришлёт дополнительные фото и видео ковра.';
       const found=PRODUCTS.filter(p=>p.sku.toLowerCase()===low||p.name.toLowerCase().includes(low));
       if(found.length===1){const p=found[0];return `${p.name}. Артикул: ${p.sku}. Страна: ${p.country}. Материал: ${p.material}. Размеры: ${p.sizes.map(v=>v.label).join('; ')}. Наличие необходимо подтвердить у поставщика.`;}
       if(found.length>1)return `Найдено товаров: ${found.length}. Уточните артикул или воспользуйтесь поиском в каталоге.`;
@@ -818,7 +875,7 @@ select option:disabled { color: #71675e !important; }
     const FILTER_LABELS = { category: null, collection: 'Коллекция', material: 'Материал', shape: 'Форма', size: 'Размер', country: 'Страна', color: 'Цвет', design: 'Стиль', pile: 'Ворс', room: 'Комната', price: 'Цена' };
     if (typeof document.getElementById === 'function') document.getElementById('filters-toggle')?.addEventListener('click', e => { const o = document.getElementById('lux-filters').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', String(o)); });
     // Filters, search and how far the buyer scrolled survive a reload (kept 12 hours in this browser).
-    const UI_KEY = 'mirazh-ui-v1', UI_FILTERS = ['category', 'collection', 'material', 'shape', 'size', 'country', 'sort', 'price', 'color', 'design', 'pile', 'room', 'search', 'saleOnly', 'inStockOnly', 'favsOnly', 'catalogLimit'];
+    const UI_KEY = 'mirazh-ui-v1', UI_FILTERS = ['pick', 'category', 'collection', 'material', 'shape', 'size', 'country', 'sort', 'price', 'color', 'design', 'pile', 'room', 'search', 'saleOnly', 'inStockOnly', 'favsOnly', 'catalogLimit'];
     let uiRestoring = true; // nothing is saved until the previous state has been restored
     function saveUi() {
       if (uiRestoring) return;
@@ -833,6 +890,7 @@ select option:disabled { color: #71675e !important; }
           const el = document.getElementById('filter-' + k); if (!el || typeof f[k] !== 'string') continue;
           el.value = f[k]; if (el.value === f[k]) state[k] = f[k]; else el.value = state[k];
         }
+        if (['hits', 'new', 'premium'].includes(f.pick)) { state.pick = f.pick; renderPicks(); }
         if (typeof f.search === 'string') { state.search = f.search.slice(0, 80); document.querySelectorAll('#header-search, #mobile-search').forEach(x => x.value = state.search); }
         state.saleOnly = f.saleOnly === true; document.getElementById('filter-sale').classList.toggle('gold-cta', state.saleOnly);
         state.inStockOnly = f.inStockOnly === true; document.getElementById('filter-instock').classList.toggle('gold-cta', state.inStockOnly);
@@ -841,10 +899,15 @@ select option:disabled { color: #71675e !important; }
         renderCatalog();
         if (Number.isInteger(f.catalogLimit) && f.catalogLimit > 24) { state.catalogLimit = Math.min(f.catalogLimit, 600); renderCatalog(); }
       }
+      // A collection link from a guide page (/?collection=NAME) opens the catalogue already filtered.
+      const wantCol = new URLSearchParams(location.search).get('collection');
+      if (wantCol) { const el = document.getElementById('filter-collection'), opt = [...el.options].find(o => o.value.trim().toLowerCase() === wantCol.trim().toLowerCase());
+        if (opt) { el.value = opt.value; state.collection = opt.value; renderCatalog(); requestAnimationFrame(() => document.getElementById('catalog').scrollIntoView()); }
+        try { const u = new URL(location.href); u.searchParams.delete('collection'); history.replaceState(history.state, '', u); } catch {} }
       uiRestoring = false; saveUi();
       // Back to the same place on the page after a reload (this tab only).
       let y = 0; try { y = Number(sessionStorage.getItem('mirazh-scroll')) || 0; } catch {}
-      if (y > 0 && document.getElementById('product-modal').classList.contains('hidden')) requestAnimationFrame(() => window.scrollTo(0, y));
+      if (y > 0 && !wantCol && document.getElementById('product-modal').classList.contains('hidden')) requestAnimationFrame(() => window.scrollTo(0, y));
       let t = 0; addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { try { sessionStorage.setItem('mirazh-scroll', String(Math.round(scrollY))); } catch {} }, 200); }, { passive: true });
       let wasCheckout = false; try { wasCheckout = sessionStorage.getItem('mirazh-checkout-open') === '1'; } catch {}
       if (wasCheckout && state.cart.length && document.getElementById('product-modal').classList.contains('hidden')) openCheckoutModal();
@@ -882,6 +945,69 @@ select option:disabled { color: #71675e !important; }
         media.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - x0; if (dir === 'h' && Math.abs(dx) > 35) { show(cur + (dx < 0 ? 1 : -1)); card.dataset.swiped = '1'; setTimeout(() => { card.dataset.swiped = ''; }, 400); } });
       }
     }
+    // ===== Picks (hits / new / premium / sale), room tiles, similar carpets, collections =====
+    let HITS = new Set(), NEW_IDS = null;
+    const PICKS = [['all', 'Все ковры'], ['hits', 'Хиты продаж'], ['new', 'Новинки'], ['premium', 'Премиум'], ['sale', 'Распродажа']];
+    function newIds() {
+      if (NEW_IDS) return NEW_IDS; NEW_IDS = new Set();
+      const by = {}; for (const p of PRODUCTS) { const m = String(p.baseId || p.id).match(/^(.*?)-(\d+)/); if (!m) continue; (by[m[1]] = by[m[1]] || new Map()).set(p.baseId || p.id, Number(m[2])); }
+      for (const ids of Object.values(by)) { const sorted = [...ids].sort((a, b) => b[1] - a[1]); sorted.slice(0, Math.max(6, Math.round(sorted.length * 0.08))).forEach(([id]) => NEW_IDS.add(id)); }
+      return NEW_IDS;
+    }
+    function hasPick(p, pick) {
+      if (pick === 'hits') return HITS.has(p.baseId || p.id);
+      if (pick === 'new') return newIds().has(p.baseId || p.id);
+      if (pick === 'premium') return (p.pricePerM2 || 0) >= 10000;
+      if (pick === 'sale') return !!p.sale;
+      return true;
+    }
+    function pickBadges(p) {
+      const b = []; if (HITS.has(p.baseId || p.id)) b.push(['Хит', 'badge-hit']); if (newIds().has(p.baseId || p.id)) b.push(['Новинка', 'badge-new']); if ((p.pricePerM2 || 0) >= 10000) b.push(['Премиум', 'badge-prem']);
+      return b.length ? `<span class="pick-badges">${b.map(([t, c]) => `<span class="${c}">${t}</span>`).join('')}</span>` : '';
+    }
+    function renderPicks() {
+      const box = document.getElementById('picks'); if (!box || !PRODUCTS.length) return;
+      box.replaceChildren(...PICKS.filter(([k]) => k === 'all' || PRODUCTS.some(p => hasPick(p, k))).map(([k, t]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'pick' + (state.pick === k ? ' on' : ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(state.pick === k));
+        const n = k === 'all' ? PRODUCTS.length : PRODUCTS.filter(p => hasPick(p, k)).length; b.innerHTML = `${t} <small>${n}</small>`;
+        b.onclick = () => { state.pick = k; renderPicks(); renderCatalog(); }; return b; }));
+    }
+    const ROOM_TILES = [['Гостиная', '/assets/gemini/photo-003.jpg'], ['Спальня', '/assets/gemini/photo-011.jpg'], ['Детская', null], ['Прихожая', '/assets/gemini/photo-009.jpg']];
+    function renderRooms() {
+      const box = document.getElementById('room-tiles'); if (!box || !PRODUCTS.length) return;
+      box.replaceChildren(...ROOM_TILES.map(([room, img]) => {
+        const list = PRODUCTS.filter(p => (p.rooms || []).includes(room)); if (!list.length) return null;
+        const cover = img || imgSrc((list.find(p => !p.photos[0].src.startsWith('/assets/')) || list[0]).photos[0].src, 640);
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'room-tile';
+        b.innerHTML = `<img src="${cover}" alt="${room}" loading="lazy"><span class="room-name">${room === 'Прихожая' ? 'Прихожая и коридор' : room}</span><span class="room-count">${list.length} ковров</span>`;
+        b.onclick = () => { const sel = document.getElementById('filter-room'); sel.value = room; sel.dispatchEvent(new Event('change')); document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' }); };
+        return b; }).filter(Boolean));
+    }
+    function similarHtml(p) {
+      const price = shownPrice(p).min || 0, colors = new Set(p.colors || []);
+      const list = PRODUCTS.filter(x => x.baseId !== p.baseId && !x.photos[0].src.startsWith('/assets/')).map(x => {
+        let sc = 0; if (x.collection === p.collection) sc += 3; if ((x.colors || []).some(c => colors.has(c))) sc += 2; if ((x.designs || [])[0] === (p.designs || [])[0]) sc += 1; if (x.shape === p.shape) sc += 1;
+        const xp = shownPrice(x).min || 0; if (price && xp && Math.abs(xp - price) / price < 0.35) sc += 2; return [sc, x]; })
+        .filter(([sc]) => sc >= 3).sort((a, b) => b[0] - a[0]).slice(0, 12).map(([, x]) => x);
+      if (!list.length) return '';
+      return `<section class="sim"><h3 class="font-display text-2xl text-ink-900 mb-3">Похожие ковры</h3><div class="sim-row no-scrollbar">${list.map(x => { const sp = shownPrice(x);
+        return `<button type="button" class="sim-card" data-id="${escapeHtml(x.id)}"><img src="${imgSrc(x.photos[0].src, 640)}" alt="${escapeHtml(x.name)}" loading="lazy"><span class="sim-name">${escapeHtml(x.name)}</span><span class="sim-price">${sp.min === null ? 'Цена по запросу' : (sp.many ? 'от ' : '') + fmtPrice(sp.min)}</span></button>`; }).join('')}</div></section>`;
+    }
+    function openCollections() {
+      const ov = document.getElementById('collections-overlay'), grid = document.getElementById('col-grid'); let tab = 'all';
+      const groups = new Map(); for (const p of PRODUCTS) { const g = groups.get(p.collection) || { name: p.collection, country: p.country, items: [], m2: p.pricePerM2, sale: p.sale }; g.items.push(p); groups.set(p.collection, g); }
+      const draw = () => {
+        const list = [...groups.values()].filter(g => tab === 'all' || g.country === tab).sort((a, b) => b.items.length - a.items.length);
+        grid.replaceChildren(...list.map(g => { const cover = g.items.find(p => !p.photos[0].src.startsWith('/assets/')) || g.items[0];
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'col-card';
+          b.innerHTML = `<img src="${imgSrc(cover.photos[0].src, 640)}" alt="${escapeHtml(g.name)}" loading="lazy"><span class="col-info"><b>${escapeHtml(g.name)}</b><small>${escapeHtml(g.country)} · ${g.items.length} ${g.items.length % 10 === 1 && g.items.length % 100 !== 11 ? 'модель' : g.items.length % 10 >= 2 && g.items.length % 10 <= 4 && (g.items.length % 100 < 12 || g.items.length % 100 > 14) ? 'модели' : 'моделей'}</small><small>${g.m2 ? fmtPrice(g.m2) + ' за м²' : ''}${g.sale ? ' · распродажа' : ''}</small></span>`;
+          b.onclick = () => { const sel = document.getElementById('filter-collection'); sel.value = g.name; sel.dispatchEvent(new Event('change')); ov.classList.add('hidden'); document.body.style.overflow = ''; document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' }); };
+          return b; }));
+        document.querySelectorAll('#col-tabs button').forEach(x => x.classList.toggle('on', x.dataset.c === tab));
+      };
+      document.querySelectorAll('#col-tabs button').forEach(x => x.onclick = () => { tab = x.dataset.c; draw(); });
+      draw(); ov.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+    }
     function renderActiveFilters() {
       const box = document.getElementById('active-filters'); if (!box) return;
       const chips = [];
@@ -908,6 +1034,7 @@ select option:disabled { color: #71675e !important; }
         if (!matchesVariant(p)) return false;
         if (state.favsOnly && !state.favorites.has(p.id)) return false;
         if (state.saleOnly && !p.sale) return false;
+        if (state.pick !== 'all' && !hasPick(p, state.pick)) return false;
         if (state.inStockOnly && !p.sizes.some(inStock)) return false;
         if (state.color !== 'all' && !(p.colors || []).includes(state.color)) return false;
         if (state.design !== 'all' && !(p.designs || []).includes(state.design)) return false;
@@ -928,7 +1055,7 @@ select option:disabled { color: #71675e !important; }
         return;
       }
 
-      const signature = JSON.stringify([state.category,state.collection,state.material,state.search,state.favsOnly,state.size,state.shape,state.country,state.sort,state.price,state.saleOnly,state.inStockOnly,state.color,state.design,state.pile,state.room]);
+      const signature = JSON.stringify([state.pick,state.category,state.collection,state.material,state.search,state.favsOnly,state.size,state.shape,state.country,state.sort,state.price,state.saleOnly,state.inStockOnly,state.color,state.design,state.pile,state.room]);
       renderActiveFilters();
       if (signature !== state.lastCatalogFilter) { state.catalogLimit = 24; state.lastCatalogFilter = signature; }
       // Whole rows only: the number of carpets shown is rounded up to the number of columns on this screen (2–5).
@@ -945,7 +1072,7 @@ select option:disabled { color: #71675e !important; }
             <div class="rug-card-arch-media relative aspect-[3/4] bg-ivory-100" data-gallery="${escapeHtml(JSON.stringify(cardPhotos(p)))}">
               <img src="${imgSrc(p.photos[0].src,640)}" data-orig="${p.photos[0].src}" alt="${escapeHtml(p.name)}" loading="lazy" class="w-full h-full object-cover hover:scale-[1.03] transition duration-500">
               <span class="absolute top-2 left-2 max-w-[calc(100%-3rem)] truncate px-2 py-0.5 sm:px-2.5 rounded-full ${p.category === 'iran' ? 'bg-[#124E54]/90 border border-gold-400/50 text-gold-100' : 'bg-[#4E1019]/90 border border-gold-400/50 text-gold-100'} text-[10px] sm:text-[11px] font-medium backdrop-blur-sm">${escapeHtml(p.country)} · ${escapeHtml(p.collection)}</span>
-              ${p.photos.some(ph=>/интерьер/i.test(ph.label||''))?'<span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full gold-cta text-obsidian-900 text-[10px] font-semibold z-[3]">В интерьере</span>':''}<span class="photo-count hidden sm:inline absolute bottom-2 left-2 px-2.5 py-0.5 rounded-full bg-black/65 text-gold-100 text-[10px]">${p.photos[0].src.startsWith('/assets/') ? 'Фото ожидается' : p.photos.length + ' фото'}</span>${stockSummary(p)==='Нет в наличии'?'<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-white/90 text-ink-700 text-[10px] sm:text-[11px] font-semibold">Нет в наличии</span>':stockSummary(p)==='Под заказ'?'<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-white/90 text-ink-700 text-[10px] sm:text-[11px] font-semibold">Под заказ</span>':''}
+              ${pickBadges(p)}${p.photos.some(ph=>/интерьер/i.test(ph.label||''))?'<span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full gold-cta text-obsidian-900 text-[10px] font-semibold z-[3]">В интерьере</span>':''}<span class="photo-count hidden sm:inline absolute bottom-2 left-2 px-2.5 py-0.5 rounded-full bg-black/65 text-gold-100 text-[10px]">${p.photos[0].src.startsWith('/assets/') ? 'Фото ожидается' : p.photos.length + ' фото'}</span>${stockSummary(p)==='Нет в наличии'?'<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-white/90 text-ink-700 text-[10px] sm:text-[11px] font-semibold">Нет в наличии</span>':stockSummary(p)==='Под заказ'?'<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-white/90 text-ink-700 text-[10px] sm:text-[11px] font-semibold">Под заказ</span>':''}
               <button type="button" data-fav="${p.id}" aria-label="Избранное" class="fav-btn absolute top-1.5 right-1.5 w-8 h-8 rounded-full bg-white/90 flex items-center justify-center shadow ${isFav ? 'text-oxblood-700' : 'text-ink-500'}">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
               </button>
@@ -959,7 +1086,7 @@ select option:disabled { color: #71675e !important; }
               <div class="mt-auto pt-2 sm:pt-3 border-t border-ivory-200 space-y-2 sm:space-y-2.5">
                 <div>
                   <div class="text-[15px] sm:text-base font-semibold text-ink-900">${(()=>{const sp=shownPrice(p);return sp.min===null?fmtPrice(null):(sp.many?'от ':'')+fmtPrice(sp.min)+unit(p.sizes[0]);})()}${p.sale?' <span class="ml-1 px-2 py-0.5 rounded-full bg-oxblood-700 text-white text-[10px] align-middle">Распродажа</span>':''}</div>
-                  <div class="text-[10px] sm:text-[11px] text-ink-500 mt-0.5"><span class="hidden sm:inline">${p.pricePerM2?fmtPrice(p.pricePerM2)+' за м² · ':''}</span>${p.sizes.length>1?`<span class="sm:hidden">${p.sizes.length} размеров · </span>`:''}${escapeHtml(stockSummary(p))}</div>
+                  <div class="text-[10px] sm:text-[11px] text-ink-500 mt-0.5"><span class="hidden sm:inline">${p.pricePerM2?fmtPrice(p.pricePerM2)+' за м² · ':''}</span>${p.sizes.length>1?`<span class="sm:hidden">${p.sizes.length} ${p.sizes.length % 10 >= 2 && p.sizes.length % 10 <= 4 && (p.sizes.length % 100 < 12 || p.sizes.length % 100 > 14) ? 'размера' : 'размеров'} · </span>`:''}${escapeHtml(stockSummary(p))}</div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2">
                   <button type="button" data-id="${p.id}" class="open-prod hidden sm:block py-2 rounded-xl border border-obsidian-900 text-obsidian-900 hover:bg-ivory-100 text-xs font-semibold transition">Подробнее</button>
@@ -1151,7 +1278,7 @@ select option:disabled { color: #71675e !important; }
 
             <div class="mb-5 p-3.5 rounded-xl bg-oxblood-50 border border-oxblood-700/25 text-xs text-ink-700 space-y-1">
               ${p.editorialDescription ? `<p class="mb-3 text-ink-700">${escapeHtml(p.editorialDescription)}</p>` : ''}<div class="font-semibold text-oxblood-700">Условия покупки</div>
-              <div>Примерки нет. Наличие, доставку (Крым, Москва, вся Россия) и оплату уточняет консультант. Условия возврата — <button type="button" id="pm-open-terms" class="underline font-medium text-oxblood-700" style="display:inline;width:auto;min-height:0;padding:0;margin:0;background:none;border:0">подробнее до оформления</button>.</div>
+              <div>Примерки нет. Наличие, доставку (Крым, Москва, вся Россия) и оплату уточняет консультант. Условия покупки — <button type="button" id="pm-open-terms" class="underline font-medium text-oxblood-700" style="display:inline;width:auto;min-height:0;padding:0;margin:0;background:none;border:0">подробнее до оформления</button>.</div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-auto">
@@ -1162,12 +1289,24 @@ select option:disabled { color: #71675e !important; }
                   <a id="pm-ask-wa" target="_blank" rel="noopener noreferrer" style="background:#fff;color:#16703c;display:block" class="py-3 rounded-lg text-sm text-center font-semibold">WhatsApp</a>
                 </div>
                 <div class="text-[11px] text-center mt-2" style="opacity:.8">Сообщение с ковром, размером и ценой уже готово — останется нажать «Отправить»</div>
+                <button type="button" data-open-callback class="block w-full text-center text-[12px] mt-2 underline" style="color:#f3e5c8">Или перезвоните мне</button>
               </div><button type="button" id="pm-add-cart" class="py-3.5 rounded-xl border border-obsidian-900 text-obsidian-900 bg-white font-semibold text-sm transition">В корзину</button>
               <button type="button" id="pm-buy-now" class="py-3.5 rounded-xl gold-cta text-obsidian-900 font-semibold text-sm transition">Оформить заказ</button>
+              <div class="sm:col-span-2 quick-order">
+                <button type="button" id="pm-quick" class="quick-toggle">⚡ Купить в 1 клик — только телефон</button>
+                <form id="pm-quick-form" class="quick-form" hidden>
+                  <input id="pm-quick-phone" type="tel" required autocomplete="tel" placeholder="Ваш телефон">
+                  <input id="pm-quick-name" type="text" autocomplete="given-name" placeholder="Имя (необязательно)">
+                  <button class="gold-cta text-obsidian-900 font-semibold">Заказать</button>
+                  <p class="quick-note">Менеджер перезвонит, подтвердит наличие, доставку и пришлёт реквизиты. Платить сейчас не нужно.</p>
+                </form>
+                <div id="pm-quick-done" class="quick-done" hidden></div>
+              </div>
             </div>
           </div>
         </div>
 
+        ${similarHtml(p)}
         <h3 class="font-display text-2xl text-ink-900 mb-3">Характеристики</h3>
         ${tabHtml}
       `;
@@ -1197,12 +1336,23 @@ select option:disabled { color: #71675e !important; }
       });
             const tg=document.getElementById('pm-share-telegram'),wa=document.getElementById('pm-ask-wa'),inq=productInquiry(p,state.activeSizeIdx);tg.href=telegramShare(inq);wa.href=whatsappLink(inq);const ask=()=>{navigator.clipboard?.writeText(inq).catch(()=>{});track('consult',p.baseId||p.id,{size:p.sizes[state.activeSizeIdx]?.label});sendLead({kind:'consult',items:[{id:p.id,size:p.sizes[state.activeSizeIdx]?.label,qty:1}]});showToast('Сообщение скопировано и вставлено в чат — нажмите «Отправить»');};tg.onclick=ask;wa.onclick=ask;
       document.getElementById('pm-wait-form')?.addEventListener('submit', async e => {
-        e.preventDefault(); const btn = e.target.querySelector('button'); btn.disabled = true;
+        e.preventDefault(); const btn = e.target.querySelector('button:not(.msel-btn)'); btn.disabled = true;
         const d = await sendLead({ kind: 'waitlist', phone: document.getElementById('pm-wait-phone').value, items: [{ id: p.id, size: p.sizes[state.activeSizeIdx]?.label, qty: 1 }] });
         const done = document.getElementById('pm-wait-done'); done.classList.remove('hidden');
         if (d.number) { done.textContent = 'Готово! Как только ковёр появится, мы сообщим вам по этому номеру.'; e.target.classList.add('hidden'); }
         else { done.textContent = d.error || 'Не получилось сохранить — напишите менеджеру в WhatsApp или Telegram.'; btn.disabled = false; }
       });
+      document.getElementById('pm-quick')?.addEventListener('click', e => { const f = document.getElementById('pm-quick-form'); f.hidden = !f.hidden; if (!f.hidden) document.getElementById('pm-quick-phone').focus(); });
+      document.getElementById('pm-quick-form')?.addEventListener('submit', async e => {
+        e.preventDefault(); const btn = e.target.querySelector('button:not(.msel-btn)'); btn.disabled = true;
+        const sz = p.sizes[state.activeSizeIdx] || p.sizes[0];
+        const d = await sendLead({ kind: 'order', phone: document.getElementById('pm-quick-phone').value, name: document.getElementById('pm-quick-name').value, comment: 'Быстрый заказ в 1 клик', items: [{ id: p.id, size: sz && sz.label, qty: 1 }] });
+        const done = document.getElementById('pm-quick-done'); done.hidden = false;
+        if (d.number) { e.target.hidden = true; document.getElementById('pm-quick').hidden = true; const url = d.token ? location.origin + '/order.html#' + d.token : ''; try { if (url) localStorage.setItem('mirazh-last-order', url); } catch {}
+          done.innerHTML = `<b>Заказ ${escapeHtml(d.number)} принят!</b> Менеджер скоро свяжется с вами.${url ? ` <a href="${url}" target="_blank" class="underline">Мой заказ</a>` : ''}`; }
+        else { done.textContent = d.error || 'Не получилось — напишите нам в Telegram или WhatsApp.'; btn.disabled = false; }
+      });
+      document.querySelectorAll('#pm-body .sim-card').forEach(b => b.addEventListener('click', () => { openProductModal(b.dataset.id, 0); document.getElementById('product-modal').scrollTop = 0; }));
       document.getElementById('pm-add-cart').addEventListener('click', () => addToCart(p.id, state.activeSizeIdx));
       document.getElementById('pm-buy-now').addEventListener('click', () => {
         addToCart(p.id, state.activeSizeIdx, false);
@@ -1510,7 +1660,7 @@ select option:disabled { color: #71675e !important; }
       try {
         const response=await fetch('/data/catalog.json'); if(!response.ok)throw Error();
         const catalog=await response.json(); let editorial={publications:[]},pricing=null;
-        try { const edits=await fetch('/api/catalog',{signal:AbortSignal.timeout(4000)}); if(edits.ok){editorial=await edits.json();pricing=editorial.pricing||null;Object.assign(CONTACTS,editorial.contacts||{});} } catch {}
+        try { const edits=await fetch('/api/catalog',{signal:AbortSignal.timeout(4000)}); if(edits.ok){editorial=await edits.json();pricing=editorial.pricing||null;HITS=new Set(editorial.hits||[]);Object.assign(CONTACTS,editorial.contacts||{});} } catch {}
         if(CONTACTS.manager||CONTACTS.telegram)document.querySelectorAll('[data-manager-tg]').forEach(a=>{a.hidden=false;a.href='https://t.me/'+(CONTACTS.manager||CONTACTS.telegram);});
         if(CONTACTS.phone)document.querySelectorAll('[data-manager-phone]').forEach(a=>{a.hidden=false;a.href='tel:'+CONTACTS.phone.replace(/[^+0-9]/g,'');a.textContent=CONTACTS.phone;});if(CONTACTS.phone)document.querySelectorAll('[data-manager-wa]').forEach(a=>{a.hidden=false;a.href='https://wa.me/'+CONTACTS.phone.replace(/\D/g,'').replace(/^8/,'7');});
         if(!pricing){const r=await fetch('/data/pricing.json');if(!r.ok)throw Error();pricing=await r.json();}
@@ -1544,9 +1694,10 @@ select option:disabled { color: #71675e !important; }
       document.getElementById('filter-reset').onclick=()=>{
         for(const key of ['collection','material','shape','size','country']){state[key]='all';document.getElementById('filter-'+key).value='all';}
         state.sort='default';document.getElementById('filter-sort').value='default';state.price='all';document.getElementById('filter-price').value='all';for(const k of ['color','design','pile','room']){state[k]='all';document.getElementById('filter-'+k).value='all';}state.saleOnly=false;document.getElementById('filter-sale').classList.remove('gold-cta');state.inStockOnly=false;document.getElementById('filter-instock').classList.remove('gold-cta');
-        state.search='';document.querySelectorAll('#header-search, #mobile-search').forEach(el=>el.value='');
+        state.search='';state.pick='all';renderPicks();document.querySelectorAll('#header-search, #mobile-search').forEach(el=>el.value='');
         state.favsOnly=false;document.getElementById('filter-favs-only').classList.remove('gold-cta','text-obsidian-900','font-semibold');state.category='all';document.querySelector('.cat-tab[data-cat="all"]').click();renderCatalog();
       };
+      renderPicks(); renderRooms();
       if (window.lucide) lucide.createIcons();
       renderCatalog();
       const requestedProduct=new URLSearchParams(location.search).get('product');
@@ -1748,7 +1899,7 @@ select option:disabled { color: #71675e !important; }
         inp.value = '';
         renderChat();
         chatMsgs.push({ from: 'bot', text: '…' }); renderChat();
-        const btn = e.target.querySelector('button'); if (btn) btn.disabled = true;
+        const btn = e.target.querySelector('button:not(.msel-btn)'); if (btn) btn.disabled = true;
         fetch('/api/catalog', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'chat', text: q, visitorId: VISITOR, page: location.href.slice(0, 300) }) })
           .then(r => r.json().then(d => ({ ok: r.ok, d }))).catch(() => ({ ok: false, d: {} }))
           .then(({ ok, d }) => {
@@ -1769,7 +1920,7 @@ select option:disabled { color: #71675e !important; }
         if (e.key === 'Escape') {
           if (!document.getElementById('product-modal').classList.contains('hidden')) setProductUrl(null);
           try { sessionStorage.removeItem('mirazh-checkout-open'); } catch {}
-          ['lightbox-modal', 'product-modal', 'checkout-modal', 'admin-modal', 'page-delivery-modal', 'page-terms-modal', 'page-cooperation-modal', 'info-modal', 'cart-drawer', 'ai-chat-window'].forEach(id => {
+          ['collections-overlay', 'callback-modal', 'lightbox-modal', 'product-modal', 'checkout-modal', 'admin-modal', 'page-delivery-modal', 'page-terms-modal', 'page-cooperation-modal', 'info-modal', 'cart-drawer', 'ai-chat-window'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.classList.add('hidden');
           });
@@ -1778,6 +1929,22 @@ select option:disabled { color: #71675e !important; }
           if (e.key === 'ArrowRight') lbStep(1);
           if (e.key === 'ArrowLeft') lbStep(-1);
         }
+      });
+      document.addEventListener('click', e => {
+        const t = e.target.closest('[data-open-collections],[data-open-callback],[data-close-overlay]'); if (!t) return;
+        document.getElementById('mobile-menu')?.classList.add('hidden');
+        if (t.hasAttribute('data-open-collections')) openCollections();
+        else if (t.hasAttribute('data-open-callback')) { document.getElementById('callback-modal').classList.remove('hidden'); document.body.style.overflow = 'hidden'; setTimeout(() => document.getElementById('cb-phone').focus(), 50); }
+        else { t.closest('.fixed').classList.add('hidden'); if (document.getElementById('product-modal').classList.contains('hidden')) document.body.style.overflow = ''; }
+      });
+      ['collections-overlay', 'callback-modal'].forEach(id => document.getElementById(id).addEventListener('click', e => { if (e.target.id === id) { e.target.classList.add('hidden'); if (document.getElementById('product-modal').classList.contains('hidden')) document.body.style.overflow = ''; } }));
+      document.getElementById('callback-form').addEventListener('submit', async e => {
+        e.preventDefault(); const btn = document.getElementById('cb-submit'); btn.disabled = true; const v = id => document.getElementById(id).value;
+        const cur = !document.getElementById('product-modal').classList.contains('hidden') && PRODUCTS.find(x => x.id === state.activeProductId);
+        const d = await sendLead({ kind: 'callback', phone: v('cb-phone'), name: v('cb-name'), comment: ['Перезвонить ' + v('cb-time'), v('cb-comment')].filter(Boolean).join('. '), items: cur ? [{ id: cur.id, size: (cur.sizes[state.activeSizeIdx] || {}).label, qty: 1 }] : [] });
+        const done = document.getElementById('cb-done');
+        if (d.number) { done.textContent = 'Спасибо! Менеджер перезвонит ' + v('cb-time') + '.'; done.className = 'text-sm text-center text-emeraldDeep font-semibold'; e.target.querySelectorAll('input,select,textarea,button').forEach(x => x.disabled = true); }
+        else { done.textContent = d.error || 'Не получилось отправить. Напишите нам в Telegram.'; btn.disabled = false; }
       });
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       restoreUi();
