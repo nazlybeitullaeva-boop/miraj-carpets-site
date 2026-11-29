@@ -12,11 +12,18 @@ async function shop(b, dev, tag) {
     await p.click(`.cat-tab[data-cat=${c}]`); await p.waitForTimeout(300);
     const n = await p.locator('#catalog-grid article').count(); ok(`${tag}: быстрый выбор ${c}`, n > 0, n + ' карточек');
   }
-  if (await p.isVisible('#filters-toggle')) { await p.click('#filters-toggle'); ok(`${tag}: панель фильтров раскрывается`, await p.isVisible('#filter-size'), ''); }
+  if (await p.isVisible('#filters-toggle')) { await p.click('#filters-toggle'); ok(`${tag}: панель фильтров раскрывается`, await p.isVisible('#size-chips'), ''); }
   await p.click('#filter-reset'); await p.waitForTimeout(200);
   // filters
-  const opts = await p.$$eval('#filter-size option', o => o.map(x => x.value).filter(v => v && v !== 'all'));
-  if (opts.length) { await p.selectOption('#filter-size', opts[0]); await p.waitForTimeout(200); }
+  // sizes like altyn-kovri.ru: chips, several at once (200×290 + 200×300)
+  const c290 = p.locator('#size-chips [data-size="2x2,9 м"]'), c300 = p.locator('#size-chips [data-size="2x3 м"]');
+  await c290.click(); await p.waitForTimeout(200); const n1 = await p.textContent('#catalog-count');
+  await c300.click(); await p.waitForTimeout(200); const n2 = await p.textContent('#catalog-count');
+  ok(`${tag}: размеры чипами, можно выбрать два`, (await p.locator('#size-chips .size-chip.on').count()) === 2 && parseInt(n2.replace(/\D/g, '')) > parseInt(n1.replace(/\D/g, '')), n1 + ' → ' + n2);
+  await p.screenshot({ path: `${S}/size-chips-${tag}.png` });
+  await p.locator('#size-chips [data-size-more]').click(); await p.waitForTimeout(150);
+  ok(`${tag}: «Показать все» раскрывает остальные размеры`, (await p.locator('#size-chips .size-chip').count()) > 20);
+  await c290.click(); await p.waitForTimeout(150);
   await p.selectOption('#filter-sort', { index: 1 }).catch(() => {});
   const chips = (await p.textContent('#active-filters')).trim(); ok(`${tag}: чипсы фильтров`, chips.length > 0, chips.replace(/\s+/g, ' ').slice(0, 60));
   await p.click('#filter-reset'); await p.waitForTimeout(200);
