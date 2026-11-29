@@ -30,7 +30,7 @@ const watch = (p, bag) => {
   // internal links on the storefront and guide pages
   { const p = await b.newPage(); const links = new Set();
     for (const path of ['/', '/kovry/kollekcii/', '/kovry/kollekciya-viere/', '/kovry/kovry-moskva/']) { await p.goto(B + path); for (const h of await p.$$eval('a[href]', a => a.map(x => x.getAttribute('href')))) if (h && h.startsWith('/') && !h.startsWith('//')) links.add(h.split('#')[0] || '/'); }
-    const bad = []; for (const h of links) { const r = await p.request.get(B + h); if (r.status() >= 400) bad.push(h + ' ' + r.status()); }
+    const bad = []; for (const h of links) { const r = await fetch(B + h, { redirect: 'follow' }); if (r.status >= 400) bad.push(h + ' ' + r.status); }
     ok(`внутренние ссылки (${links.size})`, !bad.length, bad.join(', ')); await p.close(); }
   // storefront functions
   for (const [tag, ctx] of [['desktop', { viewport: { width: 1440, height: 900 } }], ['phone', devices['iPhone 13']]]) {
