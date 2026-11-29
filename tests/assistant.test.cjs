@@ -15,7 +15,7 @@ const leadsOf = async kind => (await global.__mirazhTestPool.query('SELECT * FRO
 
 test('rules answer greetings, contacts and exact articles without the model', async () => {
   const c = { phone: '+7 978 798-13-05', telegram: 'Kemal_Mark_X' };
-  assert.match(ai.rules('здравствуйте', c, [], {}), /консультант/);
+  assert.match(ai.rules('здравствуйте', c, [], {}), /консультант.*размер/);
   assert.match(ai.rules('какой у вас номер телефона', c, [], {}), /Kemal_Mark_X.*978 798-13-05/);
   const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
   const p = list.find(x => /^[a-z0-9]+$/i.test(x.sku.split('_')[0]) && x.sku.split('_')[0].length >= 4);
@@ -181,4 +181,14 @@ test('one assistant: an unanswered site question waits in the chat; the owner an
     r = await request(api, { action: 'lead-reply', id: r.data.id, text: 'Да, завтра после обеда.' }, key); assert.equal(r.status, 200, JSON.stringify(r.data));
     const msg = sent.find(x => x.m === 'sendMessage'); assert.equal(msg.body.chat_id, '9001'); assert.equal(msg.body.business_connection_id, 'bc77');
   } finally { global.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; }
+});
+
+test('AI: no exact size — nearest sizes are offered instead of «нет»', async () => {
+  const { effectivePricing } = require('../api/catalog.js');
+  const list = await ai.products(effectivePricing, null);
+  const exact = ai.relevant(list, ai.norm('ковёр 2х3'), {});
+  assert.ok(exact.length && !exact.nearest);
+  const near = ai.relevant(list, ai.norm('ковёр 2,1х3,1'), {});
+  assert.ok(near.length > 0, 'nearest sizes found');
+  assert.equal(near.nearest, true);
 });
