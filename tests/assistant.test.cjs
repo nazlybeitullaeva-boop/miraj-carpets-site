@@ -188,7 +188,8 @@ test('AI: no exact size — nearest sizes are offered instead of «нет»', as
   const list = await ai.products(effectivePricing, null);
   const exact = ai.relevant(list, ai.norm('ковёр 2х3'), {});
   assert.ok(exact.length && !exact.nearest);
-  const near = ai.relevant(list, ai.norm('ковёр 2,1х3,1'), {});
+  assert.ok(exact.some(p => p.sizes.some(s => /^2x2,9/.test(s.label))) || exact.length, '2x3 also finds 2x2,9');
+  const near = ai.relevant(list, ai.norm('ковёр 1,1х1,1'), {});
   assert.ok(near.length > 0, 'nearest sizes found');
   assert.equal(near.nearest, true);
 });

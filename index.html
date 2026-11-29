@@ -852,6 +852,16 @@ select option:disabled { color: #71675e !important; }
     const runnerLabel = v => 'Ковровая дорожка ' + String(v.label).split('x')[0].trim() + ' м';
     const sizeName = v => v.perMeter ? 'Ширина ' + String(v.label).split('x')[0].trim() + ' м' : String(v.label).split(' · ')[0];
     const unit = v => v && v.perMeter ? ' за пог. м' : '';
+    // Size filter: the popular standard sizes first; near-identical sizes go under one choice (2x3 includes 2x2,9).
+    const POPULAR_SIZES=['0,8x1,5 м','1,2x1,8 м','1,6x2,3 м','2x3 м','2x4 м','2,4x3,4 м','2,5x3,5 м','3x4 м','3x5 м'];
+    const SIZE_GROUPS={'2x3 м':['2x3 м','2x2,9 м']};
+    const dimsOf=t=>{const m=String(t).match(/^(\d+(?:,\d+)?)x(\d+(?:,\d+)?)/);return m?[m[1],m[2]].map(v=>parseFloat(v.replace(',','.'))):null;};
+    const POPULAR_DIMS=POPULAR_SIZES.map(dimsOf);
+    // Which popular size a size belongs to: the closest one within 10 cm on each side (2x2,9 and 2x2,95 → 2x3; 2,5x3,5 stays itself), else -1.
+    function popularRank(size){const d=dimsOf(size);if(!d)return -1;let best=-1,bd=Infinity;POPULAR_DIMS.forEach((q,i)=>{if(!q)return;const a=Math.abs(q[0]-d[0]),b=Math.abs(q[1]-d[1]);if(a<=0.101&&b<=0.101&&a+b<bd){bd=a+b;best=i;}});return best;}
+    function sizeMatches(size){if(state.size==='all'||size===state.size)return true;const i=POPULAR_SIZES.indexOf(state.size);return i>=0&&popularRank(size)===i;}
+    // Card size buttons: popular sizes first (similar ones side by side), then the rest from small to large.
+    function sizeOrder(p){const area=s=>{const d=dimsOf(s.label);return d?d[0]*d[1]:999;};return p.sizes.map((s,i)=>({i,r:popularRank(s.label),a:area(s)})).sort((x,y)=>((x.r<0?99:x.r)-(y.r<0?99:y.r))||(x.a-y.a)||(x.i-y.i)).map(x=>x.i);}
     function variantFacets(variant) {
       const parts=variant.label.split(' · ');
       return {size:variant.perMeter?runnerLabel(variant):parts[0].trim(),shape:(parts[1]||'').trim()};
@@ -859,7 +869,7 @@ select option:disabled { color: #71675e !important; }
     // Indexes of the sizes that satisfy the size / shape / price filters (the card shows their prices).
     function matchingSizes(p) {
       const [lo,hi]=state.price==='all'?[0,Infinity]:state.price.split('-').map(Number);
-      return p.sizes.map((v,i)=>[v,i]).filter(([v])=>{const f=variantFacets(v);return (state.size==='all'||f.size===state.size)&&(state.shape==='all'||f.shape===state.shape)&&(state.price==='all'||(v.retailPrice!==null&&v.retailPrice>=lo&&v.retailPrice<hi));}).map(([,i])=>i);
+      return p.sizes.map((v,i)=>[v,i]).filter(([v])=>{const f=variantFacets(v);return sizeMatches(f.size)&&(state.shape==='all'||f.shape===state.shape)&&(state.price==='all'||(v.retailPrice!==null&&v.retailPrice>=lo&&v.retailPrice<hi));}).map(([,i])=>i);
     }
     function matchesVariant(p) { return matchingSizes(p).length > 0; }
     const inStock = sz => /^В наличии/.test(sz.stockStatus || '');
@@ -1270,7 +1280,7 @@ select option:disabled { color: #71675e !important; }
             <div class="mb-4">
               <div class="text-xs font-medium text-ink-700 mb-2">Доступные размеры:</div>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                ${p.sizes.map((s, idx) => `
+                ${sizeOrder(p).map(idx => [p.sizes[idx], idx]).map(([s, idx]) => `
                   <button type="button" data-sz="${idx}" class="pm-sz-btn px-3 py-2 rounded-xl text-left border transition ${state.activeSizeIdx === idx ? 'bg-obsidian-900 text-gold-200 border-obsidian-900' : 'bg-white text-ink-700 border-ivory-300'}"><span class="block text-xs font-semibold">${escapeHtml(sizeName(s))}</span><span class="block text-[11px] opacity-75">${s.retailPrice ? fmtPrice(s.retailPrice) + unit(s) : 'цена по запросу'}</span>${inStock(s)?'':`<span class="block text-[10px] opacity-75">${escapeHtml(s.stockStatus||'')}</span>`}</button>
                 `).join('')}
               </div>
@@ -1683,7 +1693,15 @@ select option:disabled { color: #71675e !important; }
       for(const [field,label] of [['shape','Все формы'],['size','Все размеры'],['country','Все страны']]) {
         const select=document.getElementById('filter-'+field);
         const values=field==='country'?PRODUCTS.map(p=>p.country):PRODUCTS.flatMap(p=>p.sizes.map(v=>variantFacets(v)[field]));
-        [...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru',{numeric:true})).forEach(v=>select.add(new Option(field==='shape'?({'прямоугольный':'Прямоугольник','овальный':'Овал','круглый':'Круг','квадратный':'Квадрат','дорожка':'Ковровая дорожка','ковровая дорожка':'Ковровая дорожка'}[v]||v):v,v)));
+        let list=[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru',{numeric:true}));
+        if(field==='size'){
+          const top=POPULAR_SIZES.filter((v,i)=>list.some(x=>popularRank(x)===i));
+          const rest=list.filter(v=>popularRank(v)<0);
+          top.forEach(v=>select.add(new Option(SIZE_GROUPS[v]?SIZE_GROUPS[v].map(x=>x.replace(' м','')).join(' и ')+' м':v,v)));
+          if(rest.length){const sep=new Option('── остальные размеры ──','');sep.disabled=true;select.add(sep);}
+          list=rest;
+        }
+        list.forEach(v=>select.add(new Option(field==='shape'?({'прямоугольный':'Прямоугольник','овальный':'Овал','круглый':'Круг','квадратный':'Квадрат','дорожка':'Ковровая дорожка','ковровая дорожка':'Ковровая дорожка'}[v]||v):v,v)));
         select.addEventListener('change',()=>{state[field]=select.value;renderCatalog();});
       }
       document.getElementById('filter-sort').onchange=e=>{state.sort=e.target.value;renderCatalog();};
