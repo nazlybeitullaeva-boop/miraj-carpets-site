@@ -1,8 +1,12 @@
 User-agent: *
 Allow: /
+Allow: /api/product?img=
 Disallow: /api/
 Disallow: /owner.html
 Disallow: /owner-calculator.html
 Disallow: /payment.html
 Disallow: /data/
+Disallow: /order.html
+Disallow: /sw.js
+Disallow: /*?product=
 Sitemap: https://uzor-doma.vercel.app/sitemap.xml

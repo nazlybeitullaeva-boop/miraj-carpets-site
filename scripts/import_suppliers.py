@@ -1,18 +1,23 @@
-import requests,json5,re,json,sys,time,html
+import requests,json5,re,json,sys,time,html,os,datetime
 from pathlib import Path
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin,urlparse
 from concurrent.futures import ThreadPoolExecutor
 sys.stdout.reconfigure(encoding='utf-8')
-login=input('Supplier login: '); password=input('Supplier password: ')
-all_products={p['id']:p for p in json.loads(Path('data/catalog.json').read_text(encoding='utf-8'))} if Path('data/catalog.json').exists() else {};report=[]
+# Credentials come from the environment (GitHub Actions secrets) or are typed in; they are never stored.
+login=os.environ.get('SUPPLIER_LOGIN') or input('Supplier login: '); password=os.environ.get('SUPPLIER_PASSWORD') or input('Supplier password: ')
+previous=json.loads(Path('data/catalog.json').read_text(encoding='utf-8')) if Path('data/catalog.json').exists() else []
+# Full rebuild: sizes and products the supplier no longer has stay on the site as "Нет в наличии".
+all_products={};report=[]
 def parse(text,key):
  m=re.search(r'\b'+key+r'\s*:\s*',text)
  if not m:return None
  value,error,pos=json5.parse(text[m.end():],consume_trailing=False)
  if error: raise ValueError(error[:100])
  return value
-for host in ['https://carpet.msk.ru','https://kovry-opt.ru']:
+# IMPORT_HOSTS=kovry-opt.ru updates one supplier site; products of the other site are kept as they are.
+HOSTS=[h for h in ['https://carpet.msk.ru','https://kovry-opt.ru'] if not os.environ.get('IMPORT_HOSTS') or urlparse(h).hostname in os.environ['IMPORT_HOSTS'].split(',')]
+for host in HOSTS:
  session=requests.Session(); r=session.post(host+'/catalog/',data={'AUTH_FORM':'Y','TYPE':'AUTH','USER_LOGIN':login,'USER_PASSWORD':password},timeout=45);r.encoding='utf-8'
  if 'name="USER_PASSWORD"' in r.text:raise RuntimeError('Authentication failed: '+host)
  soup=BeautifulSoup(r.text,'html.parser')
@@ -20,12 +25,14 @@ for host in ['https://carpet.msk.ru','https://kovry-opt.ru']:
  # Include country roots: they contain collections not always expanded in the menu.
  links.update(urljoin(host,a['href']) for a in soup.select('a[href]') if re.match(r'^/catalog/[^/]+/$',a['href']))
  def get(url):
-  for attempt in range(4):
-   rr=session.get(url,timeout=60);time.sleep(1)
+  for attempt in range(6):
+   try:rr=session.get(url,timeout=60);time.sleep(1)
+   except requests.RequestException:time.sleep(5*(attempt+1));continue  # dropped connection: wait and retry
    if rr.status_code==200:
     rr.encoding='utf-8'
     if 'name="USER_PASSWORD"' not in rr.text:return url,rr.text
-   session.post(host+'/',data={'AUTH_FORM':'Y','TYPE':'AUTH','USER_LOGIN':login,'USER_PASSWORD':password},timeout=45);time.sleep(1)
+   try:session.post(host+'/',data={'AUTH_FORM':'Y','TYPE':'AUTH','USER_LOGIN':login,'USER_PASSWORD':password},timeout=45);time.sleep(1)
+   except requests.RequestException:time.sleep(5)
   raise RuntimeError('Supplier page unavailable: '+url+' HTTP '+str(rr.status_code))
  queue=[host+'/catalog/'+country+'/' for country in (['turtsiya'] if 'carpet.msk' in host else ['turtsiya','iran','kitay'])];seen=set();count=0
  while queue:
@@ -54,8 +61,12 @@ for host in ['https://carpet.msk.ru','https://kovry-opt.ru']:
        for k,v in variant.get('tree',{}).items():
         d=propdefs.get(k.replace('PROP_',''),{});values[d.get('CODE',k)]=d.get('VALUES',{}).get(str(v),{}).get('NAME',str(v))
        label=values.get('RAZMER') or values.get('SIZE') or variant.get('name') or 'Размер уточняется'
-       shape=values.get('FORMA','');shape={'P':'прямоугольный','OV':'овальный','D':'круглый'}.get(shape,shape);qty=variant.get('inStock')
-       sizes.append({'label':str(label)+' м'+(' · '+str(shape) if shape else ''),'retailPrice':None,'stockStatus':('В наличии у поставщика' if float(qty or 0)>0 else 'Наличие уточняется'),'supplierVariantId':str(variant['id'])})
+       shape=values.get('FORMA','');shape={'P':'прямоугольный','OV':'овальный','D':'ковровая дорожка','K':'круглый','KR':'круглый','KV':'квадратный'}.get(shape,shape);dm=re.search(r'(\d+(?:,\d+)?)x(\d+(?:,\d+)?)',str(values.get('RAZMER') or ''))
+       if dm and dm[1]==dm[2] and shape in ('овальный','прямоугольный'):shape='круглый' if shape=='овальный' else 'квадратный'  # equal sides: round / square
+       qty=variant.get('inStock')
+       # Sold-out sizes stay on the site marked as such; the owner can override any status in the cabinet.
+       stock='Нет в наличии' if qty is not None and float(qty or 0)<=0 else ('В наличии у поставщика' if float(qty or 0)>0 else 'Наличие уточняется')
+       sizes.append({'label':str(label)+' м'+(' · '+str(shape) if shape else ''),'retailPrice':None,'stockStatus':stock,'supplierVariantId':str(variant['id'])})
       gallery=[]
       preview=item.get('preview') or {};src=preview.get('SRC')
       for photo in ([{'src':src}] if src else [])+item.get('gallery',[]):
@@ -70,6 +81,16 @@ for host in ['https://carpet.msk.ru','https://kovry-opt.ru']:
     print(host,'pages',count,'products',len(all_products),flush=True)
   queue=list(dict.fromkeys(queue))
  report.append({'host':host,'pages':len(seen)})
+all_products={k:v for k,v in all_products.items() if v['sizes']}
+# Products the supplier no longer lists are kept as "Нет в наличии" instead of disappearing.
+imported={urlparse(h).hostname for h in HOSTS}
+for old in previous:
+ if old['id'] not in all_products and old.get('supplier') not in imported:
+  all_products[old['id']]=old;continue
+ if old['id'] not in all_products:
+  old['sizes']=[{**s,'stockStatus':'Нет в наличии'} for s in old['sizes']];all_products[old['id']]=old
+if previous and len(all_products)<len(previous)*0.6:
+ raise RuntimeError(f'Import looks incomplete: {len(all_products)} products vs {len(previous)} before; catalog left unchanged')
 Path('data/catalog.json').write_text(json.dumps(list(all_products.values()),ensure_ascii=False),encoding='utf-8')
-Path('data/import-report.json').write_text(json.dumps({'sources':report,'products':len(all_products),'pricesIncluded':False,'importDate':'2026-11-27'},ensure_ascii=False,indent=2),encoding='utf-8')
+Path('data/import-report.json').write_text(json.dumps({'sources':report,'products':len(all_products),'pricesIncluded':False,'importDate':datetime.date.today().isoformat()},ensure_ascii=False,indent=2),encoding='utf-8')
 print('COMPLETE',len(all_products))

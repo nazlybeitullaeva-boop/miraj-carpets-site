@@ -9,7 +9,7 @@ test('invoice rejects modifications and expiration',()=>{const key='test-key',da
 test('payment remains disabled before prices approved',async()=>{delete process.env.PRICES_APPROVED;let code;let body;const res={setHeader(){},status(c){code=c;return this;},json(b){body=b;return this;}};await require('../api/payment.js')({method:'POST',body:{}},res);assert.equal(code,409);assert.ok(body.error);});
 test('owner calculation requires authentication',async()=>{delete process.env.OWNER_API_TOKEN;let code;const res={setHeader(){},status(c){code=c;return this;},json(){return this;}};await require('../api/owner.js')({method:'POST',headers:{origin:'https://uzor-doma.vercel.app','x-requested-with':'Mirazh'},body:{cost:10}},res);assert.equal(code,401);});
 test('shape and size must belong to the same supplier variant',()=>{const run=app();run("state.shape='круглый';state.size='2x3 м'");assert.equal(run("matchesVariant({sizes:[{label:'2x3 м · прямоугольный'},{label:'2x2 м · круглый'}]})"),false);run("state.size='2x2 м'");assert.equal(run("matchesVariant({sizes:[{label:'2x2 м · круглый'}]})"),true);});
-test('catalog assistant does not invent price or confirmed shipping',()=>{const run=app();assert.match(run("catalogAnswer('Какая цена?')"),/согласовываются/);assert.match(run("catalogAnswer('Доставка СДЭК')"),/пока не подключены/);});
+test('catalog assistant does not invent price or confirmed shipping',()=>{const run=app();assert.match(run("catalogAnswer('Какая цена?')"),/цена за м²/);assert.doesNotMatch(run("catalogAnswer('Какая цена?')"),/\d/);assert.match(run("catalogAnswer('Доставка СДЭК')"),/рассчитает менеджер/);assert.doesNotMatch(run("catalogAnswer('Доставка СДЭК')"),/бесплатн|\d+ ?₽/);});
 test('catalog assistant uses exact product information',()=>{const run=app();run("PRODUCTS.push({sku:'TEST123',name:'Тестовый ковёр',country:'Турция',material:'Шерсть',sizes:[{label:'2x3 м'}]})");assert.match(run("catalogAnswer('TEST123')"),/Материал: Шерсть/);assert.match(run("catalogAnswer('TEST123')"),/необходимо подтвердить/);});
 test('saved cart rejects stale products, invalid sizes and quantities',()=>{const run=app();run("PRODUCTS.push({id:'p',sizes:[{label:'2x3 м'}]});restoreSelection({favorites:['p','missing'],cart:[{productId:'missing',sizeIdx:0,qty:1},{productId:'p',sizeIdx:9,qty:1},{productId:'p',sizeIdx:0,qty:-1},{productId:'p',sizeIdx:0,qty:10000},{productId:'p',sizeIdx:0,qty:1}]})");assert.equal(run('state.cart.length'),1);assert.equal(run('state.cart[0].qty'),99);assert.equal(run('state.favorites.size'),1);});
 test('owner workspace requires authentication',async()=>{delete process.env.OWNER_API_TOKEN;let code;const res={setHeader(){},status(c){code=c;return this;},json(){return this;}};await require('../api/workspace.js')({method:'GET',headers:{}},res);assert.equal(code,401);});
@@ -19,3 +19,28 @@ test('AI response cannot return price or mutation commands',async()=>{const oldF
 test('calculator rejects overflowing totals and invalid percentages',()=>{assert.throws(()=>calculate({cost:100000000,markup:10000}));assert.throws(()=>calculate({cost:1,markup:Infinity}));});
 test('invoice rejects extra signature segments',()=>{const key='test-key';const token=sign({amount:100,exp:Date.now()+10000},key);assert.throws(()=>verify(token+'.extra',key));});
 test('saved selection follows supplier variant after catalog reordering',()=>{const run=app();run("PRODUCTS.push({id:'p',sizes:[{label:'new',supplierVariantId:'v2'},{label:'chosen',supplierVariantId:'v1'}]});restoreSelection({cart:[{productId:'p',sizeIdx:0,supplierVariantId:'v1',qty:1}]})");assert.equal(run('state.cart[0].sizeIdx'),1);});
+
+test('retail prices come only from the owner price list: area x price per m2, shapes split, unlisted hidden',()=>{
+ const P=require('../assets/pricing.js');
+ assert.equal(P.area('2,5x3,5 м · прямоугольный'),8.75);assert.equal(P.area('0,8x1,5 м'),1.2);assert.equal(P.area('Ø 2 м'),null);
+ assert.equal(P.key('VALS(NUANS)'),'VALS');assert.equal(P.key('Ban-Co'),P.key('BANCO'));assert.equal(P.key('VERSAILLES '),'VERSAILLES');
+ const pricing={collections:{DECO:{pricePerM2:3300},OLD:{pricePerM2:1000,hidden:true}}};
+ const out=P.prepare([{id:'a',name:'DECO 1',collection:'DECO',sizes:[{label:'2x3 м · прямоугольный'},{label:'2x3 м · овальный'},{label:'1,6x2,3 м · овальный'}]},{id:'b',name:'X',collection:'UNKNOWN',sizes:[{label:'2x3 м'}]},{id:'c',name:'O',collection:'OLD',sizes:[{label:'2x3 м'}]}],pricing);
+ assert.deepEqual(out.map(p=>p.id),['a','a-oval']);assert.equal(out[0].sizes[0].retailPrice,19800);assert.equal(out[1].minPrice,Math.round(1.6*2.3*3300));assert.match(out[1].name,/овальный/);
+ const real=P.prepare(JSON.parse(fs.readFileSync(path.join(root,'data/catalog.json'))),JSON.parse(fs.readFileSync(path.join(root,'data/pricing.json'))));
+ assert.ok(real.length>1000);assert.ok(real.every(p=>p.minPrice>0&&p.sizes.every(s=>s.retailPrice>0)));assert.equal(new Set(real.map(p=>p.id)).size,real.length);
+});
+test('colours come from supplier colour codes, designs and specs from the client characteristics',()=>{
+ const P=require('../assets/pricing.js');
+ assert.deepEqual(P.colors('LIMA 3578A BROWN-BEIGE'),['Бежевый','Коричневый']);assert.deepEqual(P.colors('FARSI 1200 G122 FILI'),[]);
+ assert.deepEqual(P.designs('Современный, классический, восточный'),['Современный']);assert.deepEqual(P.designs('Современный','Этника'),['Этника']);assert.deepEqual(P.designs('Абстракция, модерн, современная классика'),['Современный']);assert.equal(P.pile({pile:'Безворсовый (циновка)'}),'Безворсовый');assert.equal(P.pile({pile:'16 мм'}),'Длинный');assert.equal(P.pile({pile:'8–9 мм'}),'Короткий');assert.deepEqual(P.rooms({purpose:'Гостиная, зал, спальня'},'дорожка'),['Гостиная','Спальня','Прихожая']);assert.deepEqual(P.designs(null),[]);
+ assert.equal(P.perMeter('0,8x25 м · ковровая дорожка'),true);assert.equal(P.sizePrice('0,8x25 м · ковровая дорожка',3000),2400);assert.equal(P.sizePrice('0,8x2 м · ковровая дорожка',3000),4800);
+ const cat=JSON.parse(fs.readFileSync(path.join(root,'data/catalog.json')));const labels=cat.flatMap(p=>p.sizes.map(s=>s.label));
+ assert.ok(!labels.some(l=>/x25 м · круглый/.test(l)),'rolls are runners, not round');assert.ok(!labels.some(l=>{const m=l.match(/^([\d,]+)x([\d,]+) м · круглый/);return m&&m[1]!==m[2];}),'round sizes have equal sides');
+ const out=P.prepare([{id:'a',name:'DECO 1 GREY',collection:'DECO',sizes:[{label:'2x3 м'}]}],{collections:{DECO:{pricePerM2:3300}}},JSON.parse(fs.readFileSync(path.join(root,'data/collections.json'))));
+ assert.equal(out[0].specs.density,'880 000 узл/м²');assert.deepEqual(out[0].colors,['Серый']);
+});
+test('photo proxy only serves supplier upload images',async()=>{
+ const h=require('../api/product.js');const run=img=>new Promise(r=>h({method:'GET',query:{img}},{setHeader(){},end(){r(this.statusCode)}}));
+ assert.equal(await run('https://evil.example/upload/a.jpg'),400);assert.equal(await run('http://kovry-opt.ru/upload/a.jpg'),400);assert.equal(await run('https://kovry-opt.ru/admin/a.jpg'),400);assert.equal(await run('not a url'),400);
+});

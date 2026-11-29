@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Ваш заказ — Мираж</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}
+body{margin:0;background:#f6f2ec;color:#30231e;font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:640px;margin:auto;padding:20px}
+.brand{font:italic 700 38px Georgia,serif;color:#b18d3d;text-align:center;margin:12px 0 0}
+.sub{text-align:center;letter-spacing:.3em;font-size:11px;color:#7a6a5e;margin-bottom:18px}
+.card{background:#fffdf9;border:1px solid #d8cdb9;border-radius:18px;padding:18px;margin:12px 0}
+h1{font:400 26px Georgia,serif;margin:0 0 4px}.muted{color:#7a6a5e;font-size:14px}
+.status{display:inline-block;padding:4px 12px;border-radius:999px;background:#1c1411;color:#e2be72;font-size:14px;margin-top:8px}
+.item{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #eee3d3}.item:last-child{border:0}
+.item a{color:#30231e}.sum{white-space:nowrap;font-weight:600}
+.total{display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin-top:10px}
+ol.steps{list-style:none;padding:0;margin:0}ol.steps li{position:relative;padding:0 0 14px 26px}
+ol.steps li:before{content:'';position:absolute;left:5px;top:6px;width:10px;height:10px;border-radius:50%;background:#b18d3d}
+ol.steps li:after{content:'';position:absolute;left:9px;top:18px;bottom:0;width:2px;background:#e5d9c3}ol.steps li:last-child:after{display:none}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.btns a{display:block;text-align:center;padding:13px;border-radius:12px;font-weight:600;text-decoration:none}
+.wa{background:#16703c;color:#fff}.tg{background:#1f6aa5;color:#fff}.back{display:block;text-align:center;margin:18px 0;color:#8d1c30}
+.err{text-align:center;padding:30px 10px}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">Мираж</div><div class="sub">ГАЛЕРЕЯ КОВРОВ</div>
+  <div id="root"><div class="card err">Загружаем заказ…</div></div>
+  <a class="back" href="/">← Вернуться в магазин</a>
+</main>
+<script src="/assets/order.js" defer></script>
+
+</body>
+</html>

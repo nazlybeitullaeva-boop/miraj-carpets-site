@@ -1,1 +1,1 @@
-Актуальная документация проекта: README.md
+Документация проекта: README.md, затем docs/DEVELOPER.md и docs/HANDOVER.md.

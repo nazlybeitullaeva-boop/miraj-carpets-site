@@ -1,2 +1,154 @@
-const {db,configured}=require('../lib/db.cjs');
-module.exports=async(req,res)=>{if(req.method!=='GET')return res.status(405).json({error:'GET required'});res.setHeader('Cache-Control','no-store');if(!configured())return res.json({publications:[]});try{const r=await(await db()).query('SELECT product_id,content FROM mirazh_publications');return res.json({publications:r.rows});}catch{return res.status(503).json({error:'Редакционные данные временно недоступны',publications:[]});}};
+// Public catalog extras (published texts, effective price list, manager contacts) and owner price editing.
+const {randomUUID}=require('node:crypto');
+const {db,tx,configured}=require('../lib/db.cjs');
+const a=require('../lib/auth.cjs');
+const defaults=require('../data/pricing.json');
+const P=require('../assets/pricing.js');
+const leads=require('../lib/leads.cjs');
+const stock=require('../lib/stock.cjs');
+const crm=require('../lib/crm.cjs');
+const ai=require('../lib/ai.cjs');
+const telegram=require('../lib/telegram.cjs');
+const waitlist=require('../lib/waitlist.cjs');
+const {notify,deliver}=require('../lib/notify.cjs');
+const {paymentConfig}=require('../lib/payments/config.cjs');
+const SITE=(process.env.SITE_URL||'https://uzor-doma.vercel.app').replace(/\/$/,'');
+const clientIp=req=>String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
+
+// Supplier photo hosts the site can show: kovry-opt.ru serves photos only after the server logs in.
+function photoAccess(){return {'kovry-opt.ru':!!(process.env.SUPPLIER_LOGIN&&process.env.SUPPLIER_PASSWORD),'carpet.msk.ru':true};}
+function contacts(){
+  const tg=String(process.env.MANAGER_TELEGRAM||'').replace(/^@/,'');
+  const mg=String(process.env.AI_MANAGER_TELEGRAM||'').replace(/^@/,'');
+  return {manager:/^[A-Za-z0-9_]{5,32}$/.test(mg)?mg:null,telegram:/^[A-Za-z0-9_]{5,32}$/.test(tg)?tg:null,phone:/^\+?[0-9 ()-]{10,20}$/.test(process.env.MANAGER_PHONE||'')?process.env.MANAGER_PHONE:null};
+}
+async function botName(p){try{return (await p.query("SELECT value FROM mirazh_settings WHERE key='tg-bot'")).rows[0]?.value?.username||null;}catch{return null;}}
+// Everything the consultant, the bot and the back-in-stock check need, for one request.
+async function context(p){
+  const pricing=await effectivePricing(p),pub=await stock.publicData(p);
+  const note=async n=>{await notify(p,n);try{await deliver(p);}catch{}};
+  return {pool:p,contacts:contacts(),effectivePricing:()=>Promise.resolve(pricing),stock:pub.stock,limit:a.limit,siteUrl:SITE,
+    createLead:body=>leads.create(p,body,pricing),notify:note,send:(chat,text)=>telegram.send(chat,text)};
+}
+async function backInStock(p){try{const c=await context(p);return await waitlist.check(p,{notify:c.notify,send:telegram.configured()?c.send:null});}catch{return null;}}
+// Defaults from the owner's price list, overridden by prices the owner saved in the cabinet.
+async function effectivePricing(p){
+  const out={note:defaults.note,collections:JSON.parse(JSON.stringify(defaults.collections))};
+  if(!p)return out;
+  const row=(await p.query("SELECT value FROM mirazh_settings WHERE key='pricing'")).rows[0];
+  for(const [name,v] of Object.entries(row?.value||{})){
+    const k=Object.keys(out.collections).find(n=>P.key(n)===P.key(name))||name;
+    out.collections[k]={...(out.collections[k]||{country:v.country||''}),...v};
+  }
+  return out;
+}
+function validate(b){
+  const name=String(b.collection||'').trim().toUpperCase();
+  if(!/^[A-Z0-9 ()\-]{2,40}$/.test(name))throw a.fail(400,'Укажите название коллекции латиницей');
+  const price=Number(b.pricePerM2);
+  if(!Number.isFinite(price)||price<100||price>1000000)throw a.fail(400,'Цена за м² — от 100 до 1 000 000 ₽');
+  const country=['Турция','Иран','Китай'].includes(b.country)?b.country:undefined;
+  const design=P.DESIGN_LIST.includes(b.design)?b.design:undefined;
+  return {name,value:{pricePerM2:Math.round(price),hidden:b.hidden===true,sale:b.sale===true,...(country?{country}:{}),...(design?{design}:{})}};
+}
+
+module.exports=async(req,res)=>{
+  res.setHeader('Cache-Control','no-store');
+  if(req.query&&req.query.hook==='telegram'){// Telegram webhook: verified by the secret header, always answered 200 so Telegram does not resend
+    if(req.method!=='POST'||!telegram.verify(req))return res.status(401).json({ok:false});
+    try{if(configured()){const p=await db();await telegram.handle(req.body||{},await context(p));}}catch(e){console.error('telegram',e&&e.message);}
+    return res.json({ok:true});
+  }
+  try{
+    if(req.method==='GET'){
+      if(req.query&&req.query.order){// buyer's own order page (private link)
+        if(!configured())return res.status(404).json({error:'Заказ не найден'});
+        try{return res.json({order:await crm.orderByToken(await db(),req.query.order),contacts:contacts()});}catch(e){return res.status(e.status||503).json({error:e.status?e.message:'Сервис временно недоступен'});}
+      }
+      if(req.query&&req.query.photo){// owner's uploaded photo
+        if(!configured())return res.status(404).end();
+        const ph=await stock.photo(await db(),req.query.photo);if(!ph)return res.status(404).end();
+        res.setHeader('Content-Type',ph.mime);res.setHeader('Cache-Control','public, max-age=86400, s-maxage=31536000, immutable');res.setHeader('X-Content-Type-Options','nosniff');
+        return res.end(Buffer.from(ph.data,'base64'));
+      }
+      if(!configured())return res.json({publications:[],pricing:await effectivePricing(null),contacts:contacts(),photoAccess:photoAccess(),stock:{},manual:[],photos:{}});
+      const p=await db();
+      const r=await p.query('SELECT product_id,content FROM mirazh_publications');
+      let hits=[];try{hits=await crm.hits(p);}catch{}
+      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:{...contacts(),bot:await botName(p)},hits,photoAccess:photoAccess(),...await stock.publicData(p)});
+    }
+    if(req.method!=='POST')throw a.fail(405,'Метод не поддерживается');
+    a.safeRequest(req);const body=req.body||{};
+    if(body.action==='lead'){// public: storefront request for the owner
+      if(!configured())throw a.fail(503,'Приём заявок временно недоступен');
+      const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
+      // Bots fill the hidden "website" field: answer as if accepted, store nothing.
+      if(body.website)return res.json({ok:true,number:'З-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+String(1000+Math.floor(Math.random()*9000))});
+      await a.limit('lead-ip:'+ip,20);const phone=String(body.phone||'').replace(/\D/g,'');if(phone.length>=10)await a.limit('lead-phone:'+phone.slice(-10),10);const p=await db();
+      return res.json({ok:true,...await leads.create(p,body,await effectivePricing(p))});
+    }
+    if(body.action==='chat'){// public: AI consultant on the site
+      if(!configured())throw a.fail(503,'Консультант временно недоступен');
+      const visitor=/^[a-z0-9-]{8,40}$/.test(String(body.visitorId||''))?body.visitorId:null;
+      if(!visitor)throw a.fail(400,'Обновите страницу');
+      await a.limit('chat-ip:'+clientIp(req),40,60);await a.limit('chat-v:'+visitor,25,60);
+      const p=await db(),ctx=await context(p),chat=await ai.loadChat(p,'web:'+visitor),text=String(body.text||'').slice(0,600);
+      const out=await ai.answer(text,chat,{...ctx,channel:'site'});
+      if(!out)return res.json({reply:null});
+      await ai.saveChat(p,chat,[{role:'user',text},{role:'model',text:out.reply}]);
+      if(out.handoff){try{await a.limit('chat-handoff:'+visitor,3,60);await ctx.createLead({kind:'ask',channel:'site',comment:text,visitorId:visitor,page:String(body.page||'').slice(0,300)});}catch{}}
+      return res.json({reply:out.reply,handoff:out.handoff});
+    }
+    if(body.action==='chat-poll'){// public: answers typed by the owner in the cabinet for this site chat
+      if(!configured())return res.json({messages:[]});
+      const visitor=/^[a-z0-9-]{8,40}$/.test(String(body.visitorId||''))?body.visitorId:null;if(!visitor)return res.json({messages:[]});
+      await a.limit('chat-poll:'+clientIp(req),240,60);
+      const since=Date.parse(body.since||'')||0,chat=await ai.loadChat(await db(),'web:'+visitor);
+      return res.json({messages:chat.history.filter(h=>h.owner&&Date.parse(h.at)>since).map(h=>({text:h.text,at:h.at}))});
+    }
+    if(body.action==='track'){// anonymous browsing history for the customer card (no personal data)
+      if(!configured())return res.json({ok:true});
+      const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
+      await a.limit('track-ip:'+ip,400);await crm.track(await db(),body);return res.json({ok:true});
+    }
+    const user=await a.actor(req);
+    if(body.action==='customers'){a.permit(user,['owner','editor']);return res.json({customers:await crm.customers(await db(),body)});}
+    if(body.action==='customer'){a.permit(user,['owner','editor']);return res.json(await crm.history(await db(),body.id));}
+    if(body.action==='customer-note'){a.permit(user,['owner','editor']);await tx(async c=>{await crm.addNote(c,user,body);});return res.json({ok:true});}
+    if(body.action==='leads'){a.permit(user,['owner','editor']);return res.json(await leads.list(await db(),body));}
+    const ownerActions={'stock-set':stock.setStock,'own-save':stock.saveManual,'own-delete':stock.deleteManual,'photo-add':stock.addPhoto,'photo-delete':stock.deletePhoto};
+    if(ownerActions[body.action]){a.permit(user,['owner','editor']);let out;await tx(async c=>{out=await ownerActions[body.action](c,user,body);});const back=body.action==='stock-set'?await backInStock(await db()):null;return res.json({ok:true,result:out||null,backInStock:back});}
+    if(body.action==='interior-generate'){a.permit(user,['owner','editor']);const out=await require('../lib/interiors.cjs').generate(await db(),user,body,fetch,String(req.headers['x-vercel-oidc-token']||''));return res.json({ok:true,...out});}
+    if(body.action==='integrations'){a.permit(user,['owner']);const p=await db(),pay=paymentConfig();
+      return res.json({telegram:await telegram.status(p),ownerChat:!!process.env.TELEGRAM_CHAT_ID,interiors:{configured:require('../lib/interiors.cjs').configured(String(req.headers['x-vercel-oidc-token']||''))},ai:{configured:!!ai.configured(),model:ai.configured()||null,dailyLimit:Number(process.env.AI_DAILY_LIMIT)||400},
+        payments:{ready:pay.ready,mode:pay.mode,live:process.env.LIVE_PAYMENTS_ENABLED==='true',problems:pay.problems},contacts:contacts(),supplier:!!(process.env.SUPPLIER_LOGIN&&process.env.SUPPLIER_PASSWORD),site:SITE});}
+    if(body.action==='telegram-connect'){a.permit(user,['owner']);const out=await telegram.connect(await db(),SITE);return res.json({ok:true,...out});}
+    if(body.action==='lead-delete'){a.permit(user,['owner']);const p=await db();const r=await p.query("DELETE FROM mirazh_leads WHERE id=$1 AND status='canceled' RETURNING number",[String(body.id||'').slice(0,64)]);if(!r.rows.length)throw a.fail(409,'Удалить можно только отменённую заявку');await p.query('DELETE FROM mirazh_customer_leads WHERE lead_id=$1',[body.id]);await p.query('DELETE FROM mirazh_lead_tokens WHERE lead_id=$1',[body.id]);await p.query('INSERT INTO mirazh_audit(id,actor,action,product_id) VALUES($1,$2,$3,$4)',[randomUUID(),user.id,'lead-delete',r.rows[0].number]);return res.json({ok:true});}
+    if(body.action==='lead-paid'){a.permit(user,['owner','editor']);let out;await tx(async c=>{out=await require('../lib/chatpay.cjs').confirm(c,user,body);});return res.json({ok:true,lead:out});}
+    if(body.action==='lead-reply'){a.permit(user,['owner','editor']);const p=await db();
+      const text=String(body.text||'').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g,' ').trim().slice(0,1000);if(text.length<2)throw a.fail(400,'Напишите ответ');
+      const lead=(await p.query('SELECT * FROM mirazh_leads WHERE id=$1',[String(body.id||'').slice(0,64)])).rows[0];if(!lead)throw a.fail(404,'Заявка не найдена');
+      const d=lead.details||{};let where='';
+      if(d.telegramChat&&telegram.configured()){const r=await telegram.send(d.telegramChat,text,d.bizConn?{business_connection_id:d.bizConn}:{});if(!r.ok)throw a.fail(502,'Telegram не доставил ответ');where='в Telegram';if(d.chatKey)await ai.ownerReply(p,d.chatKey,text);}
+      else if(d.visitorId){await ai.ownerReply(p,'web:'+d.visitorId,text);where='в чат на сайте';}
+      else throw a.fail(409,'У этой заявки нет чата — ответьте по телефону или в мессенджере');
+      const replies=[...(d.replies||[]),{text,at:new Date().toISOString(),by:user.username}].slice(-20);
+      await p.query("UPDATE mirazh_leads SET details=$2,status=CASE WHEN status='new' THEN 'in_work' ELSE status END,handled_by=$3,updated_at=now() WHERE id=$1",[lead.id,JSON.stringify({...d,replies}),user.username]);
+      return res.json({ok:true,where});}
+    if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});return res.json({ok:true,lead:row});}
+    a.permit(user,['owner']);
+    const {name,value}=validate(body);
+    await tx(async c=>{
+      const row=(await c.query("SELECT value FROM mirazh_settings WHERE key='pricing' FOR UPDATE")).rows[0];
+      const all={...(row?.value||{})};const before=all[name]||null;all[name]=value;
+      await c.query("INSERT INTO mirazh_settings(key,value,updated_by) VALUES('pricing',$1,$2) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value,updated_by=EXCLUDED.updated_by,updated_at=now()",[JSON.stringify(all),user.id]);
+      await c.query('INSERT INTO mirazh_audit(id,actor,action,product_id,before_content,after_content) VALUES($1,$2,$3,$4,$5,$6)',[randomUUID(),user.id,'pricing',name,JSON.stringify(before),JSON.stringify(value)]);
+    });
+    return res.json({ok:true,pricing:await effectivePricing(await db())});
+  }catch(e){
+    if(req.method==='GET')return res.status(503).json({error:'Редакционные данные временно недоступны',publications:[]});
+    return a.respondError(res,e);
+  }
+};
+module.exports.effectivePricing=effectivePricing;
+module.exports.backInStock=backInStock;

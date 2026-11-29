@@ -1,0 +1,53 @@
+const { chromium, devices } = require('playwright');
+const S = process.argv[2], B = process.argv[3] || 'http://localhost:4180';
+const ok = (n, c, d = '') => console.log((c ? 'OK  ' : 'FAIL') + ' ' + n + (d ? ' — ' + String(d).slice(0, 160) : ''));
+const own = (body) => fetch(B + '/api/catalog', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer local-e2e-only' }, body: JSON.stringify(body) }).then(r => r.json());
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage(); p.on('pageerror', e => errs.push(e.message));
+  await p.goto(B + '/'); await p.waitForSelector('.rug-card');
+  const id = await p.getAttribute('.rug-card', 'data-id');
+  console.log('stock-set', JSON.stringify(await own({ action: 'stock-set', id: id.replace(/-(oval|round|runner|square)$/, ''), status: 'out' })).slice(0, 80));
+  await p.goto(B + '/?product=' + id + '#catalog'); await p.waitForSelector('#product-modal:not(.hidden)'); await p.waitForTimeout(800);
+  ok('нет в наличии: блок «сообщить о поступлении»', await p.isVisible('#pm-wait-form'));
+  await p.fill('#pm-wait-phone', '+7 978 111-22-33'); await p.click('#pm-wait-form button'); await p.waitForTimeout(800);
+  ok('подписка сохранена', /Готово/.test(await p.textContent('#pm-wait-done')), await p.textContent('#pm-wait-done'));
+  await p.screenshot({ path: S + '/new-wait.png' });
+  const back = await own({ action: 'stock-set', id: id.replace(/-(oval|round|runner|square)$/, ''), status: 'in' });
+  ok('снова в наличии → уведомление Кемалу', back.backInStock && back.backInStock.available >= 1, JSON.stringify(back.backInStock));
+  // checkout with Crimea pickup
+  await p.click('#pm-add-cart'); await p.goto(B + '/'); await p.waitForSelector('.rug-card');
+  await p.click('#btn-open-cart'); await p.click('#btn-proceed-checkout'); await p.waitForSelector('#checkout-modal:not(.hidden)');
+  const opts = await p.$$eval('#co-delivery-method option', o => o.map(x => x.textContent));
+  ok('Крым: самовывоз и доставка по Крыму', opts.includes('Самовывоз в Крыму') && opts.includes('Доставка по Крыму'), opts.join(', '));
+  await p.selectOption('#co-region', 'Москва и область');
+  const mo = await p.$$eval('#co-delivery-method option', o => o.map(x => x.textContent));
+  ok('Москва: курьер, без самовывоза', mo.includes('Курьер по Москве и области') && !mo.includes('Самовывоз в Крыму'), mo.join(', '));
+  await p.selectOption('#co-region', 'Севастополь'); await p.selectOption('#co-delivery-method', 'pickup');
+  await p.fill('#co-name', 'Тест Крым'); await p.fill('#co-phone', '+7 978 000-00-01'); await p.fill('#co-email', 'krym@example.com');
+  await p.fill('#co-comment', 'после обеда');
+  await p.check('#co-terms-ack'); await p.locator('#checkout-form button[type=submit]').last().click(); await p.waitForTimeout(1200);
+  const wa = decodeURIComponent((await p.getAttribute('#co-receipt-box a[href*="wa.me"]', 'href')).split('text=')[1]);
+  ok('сообщение Кемалу: доставка, оплата, комментарий, номер заявки', /Севастополь — Самовывоз в Крыму/.test(wa) && /после обеда/.test(wa) && /заявка З-/.test(wa), wa.replace(/\n+/g, ' | ').slice(0, 400));
+  await p.screenshot({ path: S + '/new-checkout.png', fullPage: false });
+  // chat
+  await p.click('#checkout-close').catch(() => {}); await p.goto(B + '/'); await p.waitForSelector('.rug-card');
+  await p.click('#btn-toggle-ai-chat'); await p.fill('#ai-chat-input', 'Здравствуйте'); await p.press('#ai-chat-input', 'Enter'); await p.waitForTimeout(1200);
+  ok('чат: приветствие без ИИ', /консультант магазина/.test(await p.textContent('#ai-chat-messages')));
+  await p.fill('#ai-chat-input', 'Дадите скидку на два ковра?'); await p.press('#ai-chat-input', 'Enter'); await p.waitForTimeout(1500);
+  const chat = await p.textContent('#ai-chat-messages');
+  ok('чат: неизвестный вопрос → «уточню и отвечу здесь» + Telegram', /Уточню/.test(chat) && await p.locator('#ai-chat-messages a[href*="t.me"]').count() > 0, chat.slice(-160));
+  await p.screenshot({ path: S + '/new-chat.png' });
+  // owner
+  const o = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); o.on('pageerror', e => errs.push('owner: ' + e.message));
+  await o.goto(B + '/owner.html'); await o.click('.auth-key summary'); await o.fill('#key', 'local-e2e-only'); await o.click('#login-form button'); await o.waitForSelector('#workspace:not([hidden])');
+  await o.waitForSelector('#integrations:not([hidden]) .intg-row', { timeout: 10000 }).catch(() => {});
+  const intg = await o.textContent('#integrations').catch(() => '');
+  ok('кабинет: раздел «Подключения»', /Telegram-бот/.test(intg) && /ИИ-менеджер в Telegram/.test(intg) && /Фото в интерьере/.test(intg) && /ИИ-консультант/.test(intg), intg.replace(/\s+/g, ' ').slice(0, 300));
+  await o.click('[data-lstatus=all]'); await o.waitForTimeout(800);
+  const leads = await o.textContent('#leads-list');
+  ok('кабинет: заявка с самовывозом', /самовывоз в Крыму/.test(leads));
+  ok('кабинет: вопрос ИИ-консультанту и «ждёт поступления»', /Вопрос ИИ-консультанту/.test(leads) && /Ждёт поступления/.test(leads));
+  await o.evaluate(() => document.getElementById('integrations').scrollIntoView()); await o.screenshot({ path: S + '/new-owner.png' });
+  console.log('JS errors:', errs.length ? errs : 'none'); await b.close();
+})().catch(e => { console.log('CRASH', e.message.split('\n')[0]); process.exit(1); });
