@@ -5,7 +5,6 @@
 // - an inline name+phone form instead of sending people to another page; Telegram, WhatsApp and a call one tap away
 //   with the carpet already written into the message;
 // - the manager's answer from the cabinet comes back into this chat (polling), with an unread badge;
-// - one gentle offer of help after a while on a carpet card (once per visit).
 // Uses globals of the main page script: PRODUCTS, state, VISITOR, CONTACTS, escapeHtml, fmtPrice, sendLead,
 // telegramShare, whatsappLink, productInquiry, catalogAnswer, openProductModal, showToast.
 (() => {
@@ -15,7 +14,7 @@
   const win = $('ai-chat-window'), box = $('ai-chat-messages'), form = $('ai-chat-form'), input = $('ai-chat-input');
   if (!win || !box || !form || !input) return;
   const fab = $('btn-toggle-ai-chat');
-  let msgs = [], focus = null, busy = false, unread = 0, pollTimer = 0, nudgeTimer = 0;
+  let msgs = [], focus = null, busy = false, unread = 0, pollTimer = 0;
 
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.at > Date.now() - 3 * 86400000 && Array.isArray(s.m)) msgs = s.m.filter(m => m && typeof m.text === 'string' && (m.from === 'user' || m.from === 'bot' || m.from === 'owner')).slice(-40); } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), m: msgs.filter(m => !m.typing).slice(-40) })); } catch {} };
@@ -101,7 +100,6 @@
   function badge() { const b = $('mc-badge'); if (!b) return; b.textContent = unread; b.hidden = !unread; }
 
   function open(opts = {}) {
-    clearTimeout(nudgeTimer); hideNudge();
     const f = opts.focus || openCard();
     if (f) focus = f;
     win.classList.remove('hidden'); win.classList.add('mc-open');
@@ -182,19 +180,7 @@
     startPoll(); render();
   }
 
-  // Gentle offer of help: once per visit, after 25 s on a carpet card, only if the chat was never opened.
-  function hideNudge() { const n = $('mc-nudge'); if (n) n.hidden = true; }
-  function nudge() {
-    const f = openCard(), n = $('mc-nudge');
-    let seen = false; try { seen = !!sessionStorage.getItem('mc-nudged'); sessionStorage.setItem('mc-nudged', '1'); } catch {}
-    if (!f || !n || !win.classList.contains('hidden') || seen || ls('mirazh-chat-opened')) return;
-    const p = product(f.id); if (!p) return;
-    $('mc-nudge-text').textContent = `Подсказать по «${p.name}»? Отвечу про наличие, доставку и пришлю видео.`;
-    n.hidden = false;
-  }
   new MutationObserver(() => {
-    const m = $('product-modal'); clearTimeout(nudgeTimer);
-    if (m && !m.classList.contains('hidden')) nudgeTimer = setTimeout(nudge, 25000); else hideNudge();
     // The chat follows the carpet that is open now.
     const f = openCard(); if (f && !win.classList.contains('hidden') && (!focus || focus.id !== f.id || focus.sizeIdx !== f.sizeIdx)) { focus = f; render(); }
   }).observe($('product-modal') || document.body, { attributes: true, attributeFilter: ['class'], subtree: false });
@@ -205,8 +191,6 @@
   form.addEventListener('submit', e => { e.preventDefault(); send(input.value); });
   fab.addEventListener('click', () => (win.classList.contains('hidden') ? open() : close()));
   $('ai-chat-close').addEventListener('click', close);
-  $('mc-nudge-open').addEventListener('click', () => open());
-  $('mc-nudge-x').addEventListener('click', hideNudge);
   win.addEventListener('click', e => {
     if (e.target.closest('[data-open-callback]')) { close(); return; } // the page's own callback form opens
     const t = e.target.closest('[data-mc-chip],[data-mc-open],[data-mc-order],#mc-focus-x'); if (!t) return;
