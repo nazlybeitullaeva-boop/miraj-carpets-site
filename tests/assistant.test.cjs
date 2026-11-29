@@ -212,3 +212,18 @@ test('owner can check the Gemini key from the cabinet; anonymous callers cannot'
   try { r = await request(api, { action: 'ai-check' }, key); assert.equal(r.data.ok, true); assert.equal(r.data.model, 'gemini-flash-latest'); }
   finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; }
 });
+
+test('bot connects itself on the first storefront visit once TELEGRAM_BOT_TOKEN is added', async () => {
+  const telegram = require('../lib/telegram.cjs');
+  process.env.TELEGRAM_BOT_TOKEN = '777001:' + 'D'.repeat(35); const calls = [];
+  global.fetch = async (url, opts) => { const m = String(url).split('/').pop(); calls.push({ m, body: opts && opts.body ? JSON.parse(opts.body) : null });
+    return { ok: true, json: async () => m === 'getMe' ? { ok: true, result: { id: 777001, username: 'mirazh_test_bot' } } : { ok: true, result: true } }; };
+  try {
+    let r = await request(api, undefined, {}, 'GET', {}); assert.equal(r.status, 200, JSON.stringify(r.data));
+    const hook = calls.find(c => c.m === 'setWebhook'); assert.ok(hook, 'webhook set without the owner pressing a button');
+    assert.match(hook.body.url, /\/api\/telegram-webhook$/); assert.ok(hook.body.allowed_updates.includes('business_message'));
+    const n = calls.length; await request(api, undefined, {}, 'GET', {});
+    assert.equal(calls.length, n, 'connected once, not on every visit');
+    assert.equal(await telegram.ensure(global.__mirazhTestPool, 'https://x'), null);
+  } finally { global.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; }
+});
