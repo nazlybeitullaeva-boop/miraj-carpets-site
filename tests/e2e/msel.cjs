@@ -1,0 +1,21 @@
+const { chromium, devices } = require('playwright');
+(async () => { const b = await chromium.launch(); const errs = [];
+ const d = await (await b.newContext({ viewport: { width: 1366, height: 900 } })).newPage(); d.on('pageerror', e => errs.push(e.message));
+ await d.goto('http://localhost:4180/'); await d.waitForSelector('.rug-card'); await d.waitForTimeout(800);
+ console.log('enhanced', await d.locator('.msel').count());
+ await d.locator('#filter-shape + .msel-btn').scrollIntoViewIfNeeded(); await d.click('#filter-shape + .msel-btn'); await d.waitForTimeout(300);
+ await d.screenshot({ path: process.argv[2] + '/msel-open.png', clip: { x: 0, y: 0, width: 1366, height: 900 } });
+ await d.locator('.msel-open .msel-opt', { hasText: 'Ковровая дорожка' }).click(); await d.waitForTimeout(500);
+ console.log('shape value', await d.inputValue('#filter-shape'), '| btn', await d.textContent('#filter-shape + .msel-btn'), '|', await d.textContent('#catalog-count'));
+ await d.click('#filter-reset'); await d.waitForTimeout(400); console.log('after reset btn:', await d.textContent('#filter-shape + .msel-btn'));
+ // keyboard
+ await d.focus('#filter-sort + .msel-btn'); await d.keyboard.press('ArrowDown'); await d.keyboard.press('ArrowDown'); await d.keyboard.press('Enter'); await d.waitForTimeout(300);
+ console.log('sort via keyboard:', await d.inputValue('#filter-sort'));
+ const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage(); p.on('pageerror', e => errs.push(e.message));
+ await p.goto('http://localhost:4180/'); await p.waitForSelector('.rug-card'); await p.locator('.add-btn').first().click();
+ await p.click('#btn-open-cart'); await p.click('#btn-proceed-checkout'); await p.waitForSelector('#checkout-modal:not(.hidden)');
+ await p.locator('#co-region + .msel-btn').scrollIntoViewIfNeeded(); await p.click('#co-region + .msel-btn'); await p.waitForTimeout(300);
+ await p.screenshot({ path: process.argv[2] + '/msel-checkout.png' });
+ await p.locator('.msel-open .msel-opt', { hasText: 'Москва и область' }).click(); await p.waitForTimeout(300);
+ console.log('delivery options now:', await p.textContent('#co-delivery-method + .msel-btn'));
+ console.log('errors', errs.length ? errs : 'none'); await b.close(); })();

@@ -1,0 +1,15 @@
+const { chromium, devices } = require('playwright');
+const B = 'http://localhost:4180';
+(async () => { const b = await chromium.launch(); const errs = [];
+ const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage(); p.on('pageerror', e => errs.push(e.message));
+ await p.goto(B + '/'); await p.waitForSelector('.rug-card');
+ await p.click('#btn-toggle-ai-chat'); await p.fill('#ai-chat-input', 'Можно посмотреть ковры вживую в субботу?'); await p.press('#ai-chat-input', 'Enter'); await p.waitForTimeout(1500);
+ console.log('chat:', (await p.textContent('#ai-chat-messages')).slice(-150));
+ const o = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); o.on('pageerror', e => errs.push('owner ' + e.message));
+ await o.goto(B + '/owner.html'); await o.click('.auth-key summary'); await o.fill('#key', 'local-e2e-only'); await o.click('#login-form button'); await o.waitForSelector('#workspace:not([hidden])'); await o.waitForTimeout(1200);
+ const card = o.locator('#leads-list .lead', { hasText: 'в субботу' }).first();
+ await card.locator('textarea[placeholder*="Ответ клиенту"]').fill('Да, в субботу с 10 до 18. Адрес пришлю сюда же.'); await card.locator('button', { hasText: 'Ответить клиенту' }).click(); await o.waitForTimeout(1200);
+ console.log('owner status:', await o.textContent('#status'));
+ await p.click('#ai-chat-close'); await p.reload(); await p.waitForSelector('.rug-card'); await p.waitForTimeout(3500);
+ console.log('buyer sees answer:', /в субботу с 10 до 18/.test(await p.textContent('#ai-chat-messages')), '| chat opened:', await p.isVisible('#ai-chat-window'));
+ console.log('errors', errs.length ? errs : 'none'); await b.close(); })();

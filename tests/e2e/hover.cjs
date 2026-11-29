@@ -1,0 +1,23 @@
+const { chromium, devices } = require('playwright');
+(async () => { const b = await chromium.launch();
+ const d = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+ await d.goto('http://localhost:4180/'); await d.waitForSelector('.rug-card'); await d.waitForTimeout(2000);
+ // inject extra photos into first card to emulate multi-photo carpets (local has 1 photo per carpet)
+ const media = d.locator('.rug-card-arch-media').first();
+ const hasDots = await d.evaluate(() => document.querySelectorAll('.card-dots').length);
+ console.log('cards with dots (local data):', hasDots);
+ await d.evaluate(() => { const m = document.querySelector('.rug-card-arch-media'); const src = m.querySelector('img').src; m.dataset.gallery = JSON.stringify([src, '/assets/carpet-01.jpg', '/assets/carpet-02.jpg', '/assets/carpet-03.jpg']); attachCardGallery(m); m.scrollIntoView({block:'center'}); });
+ await d.waitForTimeout(400); const box = await media.boundingBox();
+ await d.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2); await d.waitForTimeout(300);
+ console.log('desktop hover 60% →', await media.locator('img').getAttribute('src'), 'active dot', await d.evaluate(() => [...document.querySelectorAll('.card-dots span')].findIndex(s => s.classList.contains('on'))));
+ await d.mouse.move(10, 10); await d.waitForTimeout(300); console.log('leave → first photo', !/carpet-0/.test(await media.locator('img').getAttribute('src')));
+ const ph = await (await b.newContext({ ...devices['iPhone 13'] })).newPage();
+ await ph.goto('http://localhost:4180/'); await ph.waitForSelector('.rug-card'); await ph.waitForTimeout(2000);
+ await ph.evaluate(() => { const m = document.querySelector('.rug-card-arch-media'); const src = m.querySelector('img').src; m.dataset.gallery = JSON.stringify([src, '/assets/carpet-01.jpg', '/assets/carpet-02.jpg']); attachCardGallery(m); m.scrollIntoView({block:'center'}); });
+ await ph.waitForTimeout(400); const mb = await ph.locator('.rug-card-arch-media').first().boundingBox();
+ const cdp = await ph.context().newCDPSession(ph);
+ const t = async (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: mb.y + mb.height / 2 }] });
+ await t('touchStart', mb.x + mb.width * 0.8); for (const f of [0.7, 0.55, 0.4, 0.3]) await t('touchMove', mb.x + mb.width * f); await t('touchEnd');
+ await ph.waitForTimeout(400);
+ console.log('phone swipe →', await ph.locator('.rug-card-arch-media img').first().getAttribute('src'), '| modal opened by swipe:', await ph.isVisible('#product-modal:not(.hidden)'));
+ await b.close(); })();
