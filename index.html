@@ -209,6 +209,14 @@ select { color-scheme: light; }
 select option, select optgroup { color: #241c17 !important; background-color: #fffaf2 !important; }
 select option:disabled { color: #71675e !important; }
 </style>
+<style id="consult-fab-css">
+.consult-fab{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;font-size:14px;font-weight:700;letter-spacing:.01em;color:#1a1208;background:linear-gradient(135deg,#F6D98A 0%,#E2B04A 55%,#C98F2A 100%);border:0;cursor:pointer;transition:filter .2s}
+.consult-fab-wrap{animation:consult-pulse 2.4s ease-out infinite}
+.consult-fab:hover{filter:brightness(1.08)}
+.consult-fab:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+@keyframes consult-pulse{0%{box-shadow:0 0 0 0 rgba(226,176,74,.65)}70%{box-shadow:0 0 0 14px rgba(226,176,74,0)}100%{box-shadow:0 0 0 0 rgba(226,176,74,0)}}
+@media (prefers-reduced-motion:reduce){.consult-fab-wrap{animation:none}}
+</style>
 </head>
 <body class="selection:bg-obsidian-900 selection:text-gold-200">
 <!-- Shared Pearlescent SVG Gradient -->
@@ -771,9 +779,9 @@ select option:disabled { color: #71675e !important; }
 <button class="px-3 py-2 rounded-xl bg-obsidian-900 text-gold-200 text-xs font-semibold" type="submit">→</button>
 </form>
 </div>
-<div class="flex items-center rounded-full overflow-hidden shadow-xl border border-[#D5AC5A]/60 bg-obsidian-900/95 backdrop-blur-md">
+<div class="consult-fab-wrap flex items-center rounded-full overflow-hidden shadow-xl border border-[#D5AC5A]/60 bg-obsidian-900/95 backdrop-blur-md">
 <button class="px-4 py-2.5 text-xs text-[#F3E5C8] hover:text-white border-r border-[#D5AC5A]/35 transition" id="btn-open-admin-fab" style="display:none" type="button">Кабинет</button>
-<button class="px-4 py-2.5 text-xs text-[#E2BE72] hover:text-white font-semibold transition" id="btn-toggle-ai-chat" type="button">Консультант</button>
+<button class="consult-fab" id="btn-toggle-ai-chat" type="button" aria-label="Открыть чат с консультантом"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24" width="18"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg><span>Консультант</span></button>
 </div>
 </div>
 <!-- Toast -->
