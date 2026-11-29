@@ -49,6 +49,7 @@
       background-image: url("data:image/svg+xml,%3Csvg width='32' height='4' viewBox='0 0 32 4' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 2 L4 0.3 L8 2 L4 3.7 Z M16 2 L20 0.3 L24 2 L20 3.7 Z' fill='%23D4B678' fill-opacity='0.7'/%3E%3C/svg%3E");
       background-repeat: repeat-x;
     }
+    .brand-logo { object-fit:cover; box-shadow:0 0 0 1px rgba(212,182,120,.45), 0 2px 8px rgba(0,0,0,.35); }
     .pearl-medallion {
       position: relative;
       background: linear-gradient(145deg, #17100E, #2E1418);
@@ -171,7 +172,7 @@ section[id] { scroll-margin-top:100px; }
 @media(max-width:639px){
 .feat-strip .pearl-medallion{display:none}.feat-strip>div{justify-content:center;text-align:center}
 button {min-height:44px;} input:not([type=checkbox]):not([type=radio]),select,textarea {font-size:16px!important;min-height:48px;max-width:100%;}
-header .shrink-0 {flex-shrink:1;} header .font-script {font-size:25px!important;white-space:nowrap;} header .pearl-medallion {display:none;}
+header .shrink-0 {flex-shrink:1;} header .font-script {font-size:25px!important;white-space:nowrap;} header .brand-logo {width:32px;height:32px;} header .brand-sub {white-space:nowrap;letter-spacing:.14em;}
 header button {flex-shrink:0;} header .gap-3 {gap:8px;} header .gap-2 {gap:6px;}
 #product-modal,#checkout-modal,#admin-modal {padding:0!important;} #product-modal>div,#checkout-modal>div,#admin-modal>div {margin:0!important;border-radius:0;min-height:100dvh;}
 #pm-body {padding:16px!important;} #checkout-form {padding:16px!important;} #pm-body .text-xs,#checkout-form .text-xs {font-size:14px;line-height:1.5;}
@@ -182,6 +183,8 @@ header button {flex-shrink:0;} header .gap-3 {gap:8px;} header .gap-2 {gap:6px;}
 h1 {font-size:clamp(30px,8.6vw,44px)!important;} .rug-card .add-btn {min-height:40px;} .rug-card .fav-btn {min-height:0;}
 }
 .lux-toggle{display:none}
+@media(max-width:379px){header .brand-sub{display:none} header .font-script{font-size:23px!important}}
+@media(max-width:339px){header .brand-logo{width:24px;height:24px} header .font-script{font-size:18px!important} header a[href="/#top"]{gap:6px}}
 @media(max-width:767px){
 .lux-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 4px;background:none;border:0;color:#f6ead0;font-size:15px;font-weight:600}
 .lux-toggle b{margin-left:auto;min-width:22px;height:22px;border-radius:11px;background:#d4af5f;color:#1d1412;font-size:12px;line-height:22px;text-align:center}
@@ -230,16 +233,10 @@ select option:disabled { color: #71675e !important; }
 <div class="flex items-center justify-between h-16 sm:h-[72px] gap-3">
 <!-- Brand -->
 <a class="flex items-center gap-2.5 shrink-0" href="/#top">
-<div class="w-9 h-9 sm:w-10 sm:h-10 pearl-medallion flex items-center justify-center">
-<svg class="w-5 h-5 pearl-svg" fill="none" stroke-width="1.5" viewbox="0 0 24 24">
-<rect height="14" rx="1" width="14" x="5" y="5"></rect>
-<rect height="14" rx="1" transform="rotate(45 12 12)" width="14" x="5" y="5"></rect>
-<circle class="pearl-fill" cx="12" cy="12" r="2.3" stroke="none"></circle>
-</svg>
-</div>
+<img class="brand-logo w-9 h-9 sm:w-11 sm:h-11 rounded-xl shrink-0" src="/assets/logo-48.webp" srcset="/assets/logo-48.webp 1x, /assets/logo-96.webp 2x" width="44" height="44" alt="" decoding="async" fetchpriority="high"/>
 <div class="leading-tight">
 <div class="font-script oriental-gold-text text-2xl sm:text-3xl leading-none">Мираж</div>
-<div class="text-[9px] uppercase tracking-[0.26em] text-gold-200/70 mt-0.5">Галерея ковров</div>
+<div class="brand-sub text-[9px] uppercase tracking-[0.26em] text-gold-200/70 mt-0.5">Галерея ковров</div>
 </div>
 </a>
 <!-- Desktop Nav -->
@@ -408,13 +405,7 @@ select option:disabled { color: #71675e !important; }
 <div class="flex flex-col md:flex-row items-center justify-between gap-5 pb-6 border-b border-gold-400/20">
 <!-- Brand -->
 <div class="flex items-center gap-3">
-<div class="w-9 h-9 pearl-medallion flex items-center justify-center shrink-0">
-<svg class="w-4 h-4 pearl-svg" fill="none" stroke-width="1.5" viewbox="0 0 24 24">
-<rect height="14" rx="1" width="14" x="5" y="5"></rect>
-<rect height="14" rx="1" transform="rotate(45 12 12)" width="14" x="5" y="5"></rect>
-<circle class="pearl-fill" cx="12" cy="12" r="2.2" stroke="none"></circle>
-</svg>
-</div>
+<img class="brand-logo w-10 h-10 rounded-xl shrink-0" src="/assets/logo-48.webp" srcset="/assets/logo-48.webp 1x, /assets/logo-96.webp 2x" width="40" height="40" alt="" loading="lazy" decoding="async"/>
 <div>
 <div class="font-script oriental-gold-text text-2xl leading-none">Мираж</div>
 <div class="text-[10px] tracking-[0.22em] uppercase text-gold-200/60 mt-1">Иран · Турция · Китай</div>

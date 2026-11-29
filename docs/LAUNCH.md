@@ -1,5 +1,17 @@
 # Запуск сайта «Мираж» — что осталось сделать
 
+## 0. Публикация (одно действие)
+
+Сайт готов к публикации. Production собирается из ветки `main`, поэтому опубликовать — значит слить pull request с готовой веткой в `main`:
+
+1. GitHub → репозиторий → **Pull requests** → открыть PR ветки `claude/determined-davinci-hdlxx1` → **Ready for review** → **Merge pull request**.
+2. Vercel сам соберёт и выкатит сайт за 1–2 минуты (Vercel → Deployments, статус *Ready*).
+3. Проверить: главная страница открывается, в шапке иконка-ковёр, работает каталог и кабинет `/owner.html`.
+
+Уже настроено в Vercel: база Neon (`DATABASE_URL`), вход владельца (`OWNER_LOGIN`, `OWNER_PASSWORD_HASH`, `OWNER_API_TOKEN`), контакты (`MANAGER_PHONE`, `MANAGER_TELEGRAM`, `AI_MANAGER_PHONE`), кабинет поставщика, push-уведомления (VAPID), ежедневные задачи (`CRON_SECRET`).
+
+Ниже — то, что можно подключить после публикации: сайт работает и без этого.
+
 Всё в коде готово. Ниже — только то, что делается в аккаунтах владельца. Состояние каждого пункта видно в кабинете: **Кабинет → «Подключения»**.
 
 Все ключи вводятся только в **Vercel → Project → Settings → Environment Variables** (тип *Sensitive*). После добавления — **Deployments → Redeploy**. В код, в Git и в браузер ключи не попадают.
