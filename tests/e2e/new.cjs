@@ -34,7 +34,7 @@ const own = (body) => fetch(B + '/api/catalog', { method: 'POST', headers: { 'Co
   await p.click('#checkout-close').catch(() => {}); await p.goto(B + '/'); await p.waitForSelector('.rug-card');
   await p.click('#btn-toggle-ai-chat'); await p.fill('#ai-chat-input', 'Здравствуйте'); await p.press('#ai-chat-input', 'Enter'); await p.waitForTimeout(1200);
   ok('чат: приветствие без ИИ', /консультант магазина/.test(await p.textContent('#ai-chat-messages')));
-  await p.fill('#ai-chat-input', 'Дадите скидку на два ковра?'); await p.press('#ai-chat-input', 'Enter'); await p.waitForTimeout(1500);
+  await p.fill('#ai-chat-input', 'Можете обрезать ковёр под мой размер?'); await p.press('#ai-chat-input', 'Enter'); await p.waitForTimeout(1500);
   const chat = await p.textContent('#ai-chat-messages');
   ok('чат: неизвестный вопрос → «уточню и отвечу здесь» + Telegram', /Уточню/.test(chat) && await p.locator('#ai-chat-messages a[href*="t.me"]').count() > 0, chat.slice(-160));
   await p.screenshot({ path: S + '/new-chat.png' });

@@ -175,7 +175,7 @@ test('interiors: the real carpet photo goes to the image model; the result is sa
 
 test('one assistant: an unanswered site question waits in the chat; the owner answers from the cabinet and the buyer sees it there; Telegram answers go to the same chat', async () => {
   let r = await request(api, { action: 'chat', text: 'Можете обрезать ковёр под мой размер к субботе?', visitorId: 'visitor-0777', ip: '10.0.0.77' });
-  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /отвечу вам прямо здесь/); assert.doesNotMatch(r.data.reply, /Кемал|менеджер/i);
+  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /отвечу вам здесь же.*номер телефона/); assert.doesNotMatch(r.data.reply, /Кемал|менеджер/i);
   const ask = (await leadsOf('ask')).find(l => l.details.visitorId === 'visitor-0777'); assert.ok(ask, 'question stored with the visitor');
   r = await request(api, { action: 'chat-poll', visitorId: 'visitor-0777' }); assert.deepEqual(r.data.messages, []);
   r = await request(api, { action: 'lead-reply', id: ask.id, text: 'Да, в субботу с 10 до 18, адрес пришлю.' }); assert.equal(r.status, 401);
@@ -226,4 +226,36 @@ test('bot connects itself on the first storefront visit once TELEGRAM_BOT_TOKEN 
     assert.equal(calls.length, n, 'connected once, not on every visit');
     assert.equal(await telegram.ensure(global.__mirazhTestPool, 'https://x'), null);
   } finally { global.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; }
+});
+
+test('no AI key: the site chat still answers price, colour, budget, delivery, payment and discount questions from facts', async () => {
+  const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
+  const ask = q => ai.offline(ai.norm(q), {}, list, {}, 'site');
+  const pick = ask('Нужен бежевый ковёр 2 на 3 в гостиную, до 20 тысяч');
+  assert.match(pick, /Подобрал варианты/); assert.match(pick, /Купить в 1 клик/);
+  const prices = [...pick.matchAll(/— ([\d\s ]+) ₽ за (2x(2,9|2,95|3)) м/g)].map(m => Number(m[1].replace(/\D/g, '')));
+  assert.ok(prices.length >= 3 && prices.every(n => n <= 20000), pick);
+  const found = ai.relevant(list, ai.norm('бежевый 2 на 3 до 20 тысяч'), {}, 5);
+  assert.ok(found.every(p => p.colors.includes('Бежевый')));
+  assert.ok(new Set(found.map(p => p.collection)).size >= 3, 'different collections, not one alphabetical block');
+  assert.match(ask('Доставка в Казань сколько стоит?'), /СДЭК.*1500–3000/);
+  assert.match(ask('доставка по москве'), /МКАД.*10 000/);
+  assert.equal(ask('Сколько доставка в Ялту?'), null, 'Crimea delivery price is the manager\'s answer');
+  assert.match(ask('как оплатить'), /На сайте платить не нужно/);
+  assert.match(ask('а скидки есть?'), /10%/);
+  assert.equal(ask('Можно скидку 20% если возьму два?'), null, 'more than 10% goes to the manager');
+  assert.equal(ask('Хочу вернуть ковёр'), null);
+  assert.equal(ask('Я перевел оплату'), null);
+  assert.match(ask('Хочу заказать'), /Купить в 1 клик/);
+  assert.equal(ai.phoneIn('мой номер 8 (978) 123-45-67'), '+79781234567');
+  assert.equal(ai.phoneIn('ковёр 200x300 за 18600'), null);
+});
+
+test('site chat: a phone number typed in the chat becomes a callback request at once', async () => {
+  let r = await request(api, { action: 'chat', text: 'Нужен серый ковёр в спальню', visitorId: 'visitor-0901', ip: '10.0.0.91' });
+  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.handoff, false); assert.match(r.data.reply, /Подобрал/);
+  r = await request(api, { action: 'chat', text: 'перезвоните +7 916 555-12-34', visitorId: 'visitor-0901', ip: '10.0.0.91' });
+  assert.match(r.data.reply, /Записал номер \+79165551234/); assert.ok(r.data.lead);
+  const cb = (await leadsOf('callback')).find(l => l.phone === '+79165551234');
+  assert.ok(cb); assert.match(cb.details.comment, /серый ковёр/);
 });

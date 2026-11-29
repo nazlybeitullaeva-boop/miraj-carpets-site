@@ -5,6 +5,7 @@ const escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 // keeps the session cookie in memory and the CDN caches each photo for 30 days.
 const IMG_HOSTS=new Set(['carpet.msk.ru','kovry-opt.ru']);
 const sessions=new Map();
+const WIDTHS=new Set([160,320,480,640,1080,1920]);
 async function login(host){
  if(!process.env.SUPPLIER_LOGIN||!process.env.SUPPLIER_PASSWORD)return '';
  const body=new URLSearchParams({AUTH_FORM:'Y',TYPE:'AUTH',USER_LOGIN:process.env.SUPPLIER_LOGIN,USER_PASSWORD:process.env.SUPPLIER_PASSWORD});
@@ -23,8 +24,11 @@ async function image(req,res){
   if(!(r.headers.get('content-type')||'').startsWith('image/')){const cookie=await login(u.hostname);if(cookie)r=await upstream(u,cookie);}
   const type=r.headers.get('content-type')||'';
   if(!r.ok||!type.startsWith('image/')){res.setHeader('X-Upstream',r.status+' '+type.slice(0,30)+(process.env.SUPPLIER_LOGIN?'':' no-supplier-login'));res.statusCode=r.status===404?404:502;res.setHeader('Cache-Control','public, s-maxage=600');return res.end();}
-  const body=Buffer.from(await r.arrayBuffer());
-  res.setHeader('Content-Type',type);res.setHeader('Cache-Control','public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400');
+  let body=Buffer.from(await r.arrayBuffer()),outType=type;
+  // Supplier originals are 250–500 KB each: shrink to the width the page asked for (WebP), so a phone loads the catalogue several times faster.
+  const w=Number(req.query.w);
+  if(WIDTHS.has(w)){try{body=await require('sharp')(body).rotate().resize({width:w,withoutEnlargement:true}).webp({quality:78}).toBuffer();outType='image/webp';}catch{}}
+  res.setHeader('Content-Type',outType);res.setHeader('Cache-Control','public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400');
   res.statusCode=200;return res.end(body);
  }catch(e){res.setHeader('X-Upstream','error '+String(e.cause?.code||e.name).slice(0,40));res.statusCode=504;return res.end();}
 }

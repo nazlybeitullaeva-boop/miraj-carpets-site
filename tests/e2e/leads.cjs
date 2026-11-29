@@ -6,7 +6,7 @@ await c.locator('#catalog-grid article').first().click();await c.waitForSelector
 const [pop]=await Promise.all([c.waitForEvent('popup').catch(()=>null),c.click('#pm-share-telegram')]);if(pop)await pop.close();
 await c.click('#pm-add-cart');await c.click('#pm-close');await c.click('#btn-open-cart');await c.click('#btn-proceed-checkout');
 await c.fill('#co-name','Анна Тест');await c.fill('#co-phone','+7 900 111-22-33');await c.fill('#co-email','anna@example.com');await c.fill('#co-address','Москва, Тверская 1');await c.check('#co-terms-ack');
-await c.locator('#checkout-form button[type=submit]').last().click();await c.waitForFunction(()=>/Заявка З-|не сохранилась/.test(document.getElementById('co-receipt-text').textContent),null,{timeout:10000});
+await c.locator('#checkout-form button[type=submit]').last().click();await c.waitForFunction(()=>/(Заявка|Заказ) З-|не сохранилась/.test(document.getElementById('co-receipt-text').textContent),null,{timeout:10000});
 console.log('buyer:',(await c.textContent('#co-receipt-text')).slice(0,80));
 await c.click('#checkout-close');
 await c.evaluate(()=>document.getElementById('page-cooperation-modal').classList.remove('hidden'));

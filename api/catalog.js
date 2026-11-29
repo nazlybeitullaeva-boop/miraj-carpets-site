@@ -117,6 +117,11 @@ module.exports=async(req,res)=>{
       if(!visitor)throw a.fail(400,'Обновите страницу');
       await a.limit('chat-ip:'+clientIp(req),40,60);await a.limit('chat-v:'+visitor,25,60);
       const p=await db(),ctx=await context(p),chat=await ai.loadChat(p,'web:'+visitor),text=String(body.text||'').slice(0,600);
+      // A phone number typed in the chat is a callback request: saved as a lead at once, the buyer gets a confirmation.
+      const phone=ai.phoneIn(text);
+      if(phone){let saved=null;try{await a.limit('chat-callback:'+visitor,3,60);saved=await ctx.createLead({kind:'callback',channel:'site',phone,comment:'Из чата сайта: '+[...chat.history.filter(h=>h.role==='user').slice(-3).map(h=>h.text),text].join(' / ').slice(0,480),visitorId:visitor,page:String(body.page||'').slice(0,300)});}catch{}
+        const reply=saved&&saved.number?`Спасибо! Записал номер ${phone} (заявка ${saved.number}). Перезвоним вам в ближайшее время и всё подскажем 🤝`:'Спасибо! Номер получил, перезвоним вам в ближайшее время 🤝';
+        await ai.saveChat(p,chat,[{role:'user',text},{role:'model',text:reply}]);return res.json({reply,handoff:false,lead:saved&&saved.number||null});}
       const out=await ai.answer(text,chat,{...ctx,channel:'site'});
       if(!out)return res.json({reply:null});
       await ai.saveChat(p,chat,[{role:'user',text},{role:'model',text:out.reply}]);
