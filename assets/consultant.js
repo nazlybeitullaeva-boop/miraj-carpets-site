@@ -102,14 +102,14 @@
   function open(opts = {}) {
     const f = opts.focus || openCard();
     if (f) focus = f;
-    win.classList.remove('hidden'); win.classList.add('mc-open');
+    win.classList.remove('hidden'); win.classList.add('mc-open'); fab.classList.add('open');
     if (mobile()) document.documentElement.classList.add('mc-lock');
     unread = 0; badge(); ls('mirazh-chat-opened', '1');
     if (opts.order) addForm();
     render(); poll();
     if (!mobile()) setTimeout(() => input.focus(), 50);
   }
-  function close() { win.classList.add('hidden'); win.classList.remove('mc-open'); document.documentElement.classList.remove('mc-lock'); }
+  function close() { fab.classList.remove('open'); win.classList.add('hidden'); win.classList.remove('mc-open'); document.documentElement.classList.remove('mc-lock'); }
   window.openConsultant = open;
 
   function addForm() {

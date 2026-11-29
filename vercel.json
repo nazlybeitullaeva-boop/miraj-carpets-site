@@ -166,5 +166,17 @@
     "api/catalog.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/kovry/kovry-krym",
+      "destination": "/kovry/kovry-rossiya/",
+      "permanent": true
+    },
+    {
+      "source": "/kovry/kovry-krym/",
+      "destination": "/kovry/kovry-rossiya/",
+      "permanent": true
+    }
+  ]
 }
