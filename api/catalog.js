@@ -111,17 +111,15 @@ module.exports=async(req,res)=>{
       try{return res.json({image:await room.generate(body,fetch,String(req.headers['x-vercel-oidc-token']||''))});}
       catch(e){if(e.name==='TimeoutError')throw a.fail(504,'Нейросеть отвечает слишком долго. Повторите попытку.');if(!e.status)console.error('room-preview',e&&e.message);throw e.status?e:a.fail(502,'Не удалось создать примерку. Повторите позже.');}
     }
-    if(body.action==='chat'){// public: AI consultant on the site
+    if(body.action==='chat'){// public: AI consultant on the site (knows the open carpet; phone → request; order → CRM)
       if(!configured())throw a.fail(503,'Консультант временно недоступен');
       const visitor=/^[a-z0-9-]{8,40}$/.test(String(body.visitorId||''))?body.visitorId:null;
       if(!visitor)throw a.fail(400,'Обновите страницу');
       await a.limit('chat-ip:'+clientIp(req),40,60);await a.limit('chat-v:'+visitor,25,60);
-      const p=await db(),ctx=await context(p),chat=await ai.loadChat(p,'web:'+visitor),text=String(body.text||'').slice(0,600);
-      const out=await ai.answer(text,chat,{...ctx,channel:'site'});
+      const p=await db(),ctx=await context(p);
+      const out=await require('../lib/sitechat.cjs').handle(ctx,{visitor,text:String(body.text||'').slice(0,600),productId:String(body.productId||'').slice(0,120),size:String(body.size||'').slice(0,120),page:String(body.page||'').slice(0,300)});
       if(!out)return res.json({reply:null});
-      await ai.saveChat(p,chat,[{role:'user',text},{role:'model',text:out.reply}]);
-      if(out.handoff){try{await a.limit('chat-handoff:'+visitor,3,60);await ctx.createLead({kind:'ask',channel:'site',comment:text,visitorId:visitor,page:String(body.page||'').slice(0,300)});}catch{}}
-      return res.json({reply:out.reply,handoff:out.handoff});
+      return res.json(out);
     }
     if(body.action==='chat-poll'){// public: answers typed by the owner in the cabinet for this site chat
       if(!configured())return res.json({messages:[]});
