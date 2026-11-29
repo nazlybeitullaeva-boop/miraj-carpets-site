@@ -20,6 +20,15 @@ test('rules answer greetings, contacts and exact articles without the model', as
   const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
   const p = list.find(x => /^[a-z0-9]+$/i.test(x.sku.split('_')[0]) && x.sku.split('_')[0].length >= 4);
   assert.match(ai.rules(p.sku.split('_')[0].toLowerCase(), c, list, {}) || '', new RegExp(p.collection));
+  // Frequent Avito questions: same answer every time, no model.
+  assert.match(ai.rules(ai.norm('А Авито доставка есть?'), c, list, {}), /СДЭК.*Авито Доставки.*нет.*видео/);
+  assert.match(ai.rules(ai.norm('Отправите через Авито?'), c, list, {}), /Авито Доставки/);
+  assert.match(ai.rules(ai.norm('Где можно посмотреть вживую?'), c, list, {}), /Мытищах.*Осташковское.*за день.*Когда/);
+  assert.match(ai.rules(ai.norm('Самовывоз есть?'), c, list, {}), /Мытищах/);
+  assert.equal(ai.rules(ai.norm('Самовывоз в Крыму где?'), c, list, {}), null, 'Crimea pickup address is the manager\'s answer');
+  assert.match(ai.SYSTEM, /каждый ответ с ценой заканчивай одним мягким следующим шагом/);
+  assert.match(ai.SYSTEM, /цена за самый маленький размер/);
+  assert.match(ai.SYSTEM, /обрезка ковра под размер, опт — handoff/);
   const found = ai.relevant(list, ai.norm('Иранский ковёр 2х3 есть?'), {});
   assert.ok(found.length > 0 && found.every(x => x.country === 'Иран'));
 });
@@ -165,7 +174,7 @@ test('interiors: the real carpet photo goes to the image model; the result is sa
 });
 
 test('one assistant: an unanswered site question waits in the chat; the owner answers from the cabinet and the buyer sees it there; Telegram answers go to the same chat', async () => {
-  let r = await request(api, { action: 'chat', text: 'Можно приехать посмотреть ковры вживую в субботу?', visitorId: 'visitor-0777', ip: '10.0.0.77' });
+  let r = await request(api, { action: 'chat', text: 'Можете обрезать ковёр под мой размер к субботе?', visitorId: 'visitor-0777', ip: '10.0.0.77' });
   assert.equal(r.data.handoff, true); assert.match(r.data.reply, /отвечу вам прямо здесь/); assert.doesNotMatch(r.data.reply, /Кемал|менеджер/i);
   const ask = (await leadsOf('ask')).find(l => l.details.visitorId === 'visitor-0777'); assert.ok(ask, 'question stored with the visitor');
   r = await request(api, { action: 'chat-poll', visitorId: 'visitor-0777' }); assert.deepEqual(r.data.messages, []);
