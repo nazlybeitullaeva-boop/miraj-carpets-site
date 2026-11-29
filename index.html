@@ -762,7 +762,7 @@ select option:disabled { color: #71675e !important; }
 <div class="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
 <div class="hidden w-[320px] sm:w-[360px] bg-ivory-50 rounded-2xl border border-gold-400/50 shadow-2xl overflow-hidden flex flex-col max-h-[70vh]" id="ai-chat-window">
 <div class="bg-obsidian-900 text-white px-4 py-3 flex items-center justify-between">
-<div class="text-sm font-medium">Консультант «Мираж»</div>
+<div class="text-sm font-medium">Менеджер «Мираж»</div>
 <button class="p-1 rounded-lg hover:bg-white/10" id="ai-chat-close" type="button"><svg class="lucide lucide-x w-4 h-4" data-lucide="x" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
 </div>
 <div class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-xs min-h-[180px] max-h-[300px]" id="ai-chat-messages"><div class="flex justify-start"><div class="max-w-[85%] rounded-2xl px-3 py-2 bg-white border border-ivory-200 text-ink-900">Здравствуйте! Я справочник «Мираж». Отвечаю по опубликованным характеристикам и условиям. Для подтверждения цены и наличия нужен менеджер.</div></div></div>
@@ -773,7 +773,7 @@ select option:disabled { color: #71675e !important; }
 </div>
 <div class="flex items-center rounded-full overflow-hidden shadow-xl border border-[#D5AC5A]/60 bg-obsidian-900/95 backdrop-blur-md">
 <button class="px-4 py-2.5 text-xs text-[#F3E5C8] hover:text-white border-r border-[#D5AC5A]/35 transition" id="btn-open-admin-fab" style="display:none" type="button">Кабинет</button>
-<button class="px-4 py-2.5 text-xs text-[#E2BE72] hover:text-white font-semibold transition" id="btn-toggle-ai-chat" type="button">Консультант</button>
+<button class="px-4 py-2.5 text-xs text-[#E2BE72] hover:text-white font-semibold transition" id="btn-toggle-ai-chat" type="button">Менеджер</button>
 </div>
 </div>
 <!-- Toast -->
@@ -2038,7 +2038,7 @@ select option:disabled { color: #71675e !important; }
       document.getElementById('supplier-import-file').disabled = true;
 
       // Consultant Chat (No Fitting Promises!)
-      const chatMsgs = [{ from: 'bot', text: 'Здравствуйте! Я консультант «Мираж». Подскажу по коврам, размерам, ценам, наличию и доставке. Сложные вопросы помогу передать менеджеру.' }];
+      const chatMsgs = [{ from: 'bot', text: 'Здравствуйте! Я менеджер-консультант «Мираж». Подскажу по коврам, размерам, ценам, наличию и доставке. Сложные вопросы помогу передать менеджеру.' }];
       try { const saved = JSON.parse(localStorage.getItem('mirazh-chat-v1') || 'null'); if (saved && saved.at > Date.now() - 86400000 && Array.isArray(saved.m)) chatMsgs.push(...saved.m.filter(m => m && (m.from === 'user' || m.from === 'bot') && typeof m.text === 'string').slice(-30)); } catch {}
       const renderChat = () => {
         const box = document.getElementById('ai-chat-messages');

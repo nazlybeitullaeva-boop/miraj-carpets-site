@@ -254,3 +254,20 @@ test('bot connects itself on the first storefront visit once TELEGRAM_BOT_TOKEN 
     assert.equal(await telegram.ensure(global.__mirazhTestPool, 'https://x'), null);
   } finally { global.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; }
 });
+
+test('one manager everywhere: chat, product texts and finance share identity, facts and expertise; product texts get collection specs', async () => {
+  const M = require('../lib/manager.cjs');
+  for (const sys of [M.chatSystem(), M.copySystem(), M.financeSystem()]) { assert.ok(sys.includes(M.IDENTITY)); assert.match(sys, /один и тот же менеджер/); }
+  assert.ok(M.copySystem().includes(M.EXPERTISE) && M.copySystem().includes(M.VOICE));
+  assert.equal(ai.SYSTEM, M.chatSystem());
+  process.env.OWNER_API_TOKEN = 'unit-owner'; process.env.GEMINI_API_KEY = 'unit-key'; process.env.GEMINI_MODEL = 'gemini-2.5-flash';
+  const p = catalog.find(x => x.collection === 'VIERE'); let sent;
+  global.fetch = async (url, opts) => { sent = JSON.parse(opts.body); return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ title: 'Ковёр VIERE', description: 'Текст', seoTitle: 'SEO', seoDescription: 'SEO описание' }) }] } }] }) }; };
+  try {
+    let code, out; const res = { setHeader() {}, status(c) { code = c; return this; }, json(v) { out = v; return this; } };
+    await require('../api/assistant.js')({ method: 'POST', headers: { origin, 'x-requested-with': 'Mirazh', authorization: 'Bearer unit-owner' }, body: { productId: p.id } }, res);
+    assert.equal(out.published, false, JSON.stringify(out)); assert.equal(sent.systemInstruction.parts[0].text, M.copySystem());
+    const facts = JSON.parse(sent.contents[0].parts[0].text).facts;
+    assert.equal(facts.density, '1 000 000 узл/м²'); assert.equal(facts.pile, '11 мм');
+  } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_MODEL; }
+});
