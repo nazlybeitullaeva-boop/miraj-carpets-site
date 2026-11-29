@@ -9,7 +9,7 @@ const ok = (n, c, d = '') => console.log((c ? 'OK  ' : 'FAIL') + ' ' + n + (d ? 
   await p.locator('#rooms').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${S}/a8-${tag}-rooms.png` });
   const picks = await p.locator('#picks .pick').allTextContents(); ok(tag + ': подборки', picks.length >= 3, picks.join(' | '));
   await p.locator('#picks .pick', { hasText: 'Премиум' }).click(); await p.waitForTimeout(400);
-  ok(tag + ': премиум фильтрует', /Позиций: \d+/.test(await p.textContent('#catalog-count')), await p.textContent('#catalog-count'));
+  ok(tag + ': премиум фильтрует', /Найдено ковров: \d+/.test(await p.textContent('#catalog-count')), await p.textContent('#catalog-count'));
   ok(tag + ': метка Премиум на карточке', await p.locator('.rug-card .badge-prem').count() > 0);
   await p.locator('#picks .pick').first().click();
   await p.locator('.room-tile').first().click(); await p.waitForTimeout(600);

@@ -89,11 +89,11 @@ test('site chat: the buyer agrees on a carpet — the order is created in the CR
   global.fetch = async () => ({ ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ answer: 'Условия заказа: VIERE 2,4х3,4.', handoff: false, intent: 'order', order: { productId: p.id, size: '2.4х3.4', qty: 1, name: 'Анна', phone: '+7 900 000-00-00', city: 'Москва', delivery: 'courier' } }) }] } }] }) });
   try {
     let r = await request(api, { action: 'chat', text: 'Беру VIERE 2,4 на 3,4, Анна +7 900 000-00-00', visitorId: 'visitor-order-1', ip: '10.0.1.1' });
-    assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /Заявка З-\d{6}-\d{4} оформлена, сумма по прайсу/);
+    assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /Заказ З-\d{6}-\d{4} оформлен, сумма/);
     const orders = (await leadsOf('order')).filter(l => l.details.visitorId === 'visitor-order-1');
     assert.equal(orders.length, 1); assert.match(orders[0].details.items[0].size, /^2,4x3,4 м/);
     r = await request(api, { action: 'chat', text: 'Да, всё верно, оформляйте', visitorId: 'visitor-order-1', ip: '10.0.1.1' });
-    assert.doesNotMatch(r.data.reply, /Заявка/, 'no duplicate order');
+    assert.doesNotMatch(r.data.reply, /Заказ З-/, 'no duplicate order');
     assert.equal((await leadsOf('order')).filter(l => l.details.visitorId === 'visitor-order-1').length, 1);
   } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
 });
@@ -158,7 +158,7 @@ test('Telegram AI manager: order from the chat, payment by transfer goes to the 
   const hook = update => request(api, update, { 'x-telegram-bot-api-secret-token': secret }, 'POST', { hook: 'telegram' });
   try {
     await hook({ message: { chat: { id: 701, type: 'private' }, from: { id: 701, first_name: 'Ахмед', username: 'ahmed_k' }, text: 'Беру BIANCA F427AC 3 на 4' } });
-    const reply = sent.find(x => x.m === 'sendMessage').body.text; assert.match(reply, /Заявка З-\d{6}-\d{4} оформлена/);
+    const reply = sent.find(x => x.m === 'sendMessage').body.text; assert.match(reply, /Заказ З-\d{6}-\d{4} оформлен/);
     let order = (await leadsOf('order')).find(l => l.details.chatKey === 'tg:701'); assert.ok(order, 'order created from the chat'); assert.equal(order.total, 30000); assert.equal(order.details.telegramUser, 'ahmed_k');
     sent.length = 0; model = { answer: 'Спасибо!', handoff: false, intent: 'none' };
     await hook({ message: { chat: { id: 701, type: 'private' }, from: { id: 701, username: 'ahmed_k' }, text: 'Перевёл 30 000 ₽' } });

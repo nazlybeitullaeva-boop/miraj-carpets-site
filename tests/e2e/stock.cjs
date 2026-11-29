@@ -18,7 +18,7 @@ console.log('own photo loaded',await p.evaluate(()=>{const i=[...document.queryS
 await p.click('#pm-add-cart');await p.click('#pm-close');await p.click('#filter-reset');
 await p.fill('#mobile-search','4433A').catch(()=>{});
 await p.click('#btn-open-cart');await p.click('#btn-proceed-checkout');await p.fill('#co-name','Тест');await p.fill('#co-phone','+7 900 000-00-00');await p.fill('#co-email','t@example.com');await p.fill('#co-address','Москва');await p.check('#co-terms-ack');await p.locator('#checkout-form button[type=submit]').last().click();
-await p.waitForFunction(()=>/Заявка З-|не сохранилась/.test(document.getElementById('co-receipt-text').textContent),null,{timeout:10000});console.log('lead',(await p.textContent('#co-receipt-text')).slice(0,70));
+await p.waitForFunction(()=>/Заказ З-|не удалось сохранить/.test(document.getElementById('co-receipt-text').textContent),null,{timeout:10000});console.log('lead',(await p.textContent('#co-receipt-text')).slice(0,70));
 await p.goto('http://localhost:4180/?product=carpet-34173#catalog');await p.waitForSelector('#product-modal:not(.hidden)',{timeout:20000});await p.locator('text=Доступные размеры').scrollIntoViewIfNeeded();await p.screenshot({path:S+'/stock-card.png'});
 console.log('chips',(await p.$$eval('.pm-sz-btn',b=>b.slice(0,3).map(x=>x.textContent.replace(/\s+/g,' ').trim()))).join(' | '));
 console.log('errors:',errs.length?errs:'none');await b.close();})().catch(e=>{console.error('FAIL',e.message);process.exit(1)});
