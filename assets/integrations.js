@@ -18,7 +18,7 @@
       row(!!t.token, 'Telegram-бот', t.token ? (t.webhook ? `Бот @${t.username || '…'} подключён к сайту.${t.lastError ? ' Последняя ошибка Telegram: ' + t.lastError : ''}` : 'Токен добавлен — нажмите «Подключить бота».') : 'Создайте бота в @BotFather и добавьте TELEGRAM_BOT_TOKEN в Vercel.'),
       row(!!d.ownerChat, 'Уведомления в Telegram', d.ownerChat ? 'Заказы и вопросы приходят вам в Telegram.' : 'Добавьте TELEGRAM_CHAT_ID (ваш chat id), чтобы заказы приходили в Telegram.'),
       row(t.business > 0 && t.businessCanReply, 'Telegram Business (ваши личные чаты)', t.business > 0 ? (t.businessCanReply ? 'ИИ отвечает клиентам в ваших чатах. Если вы пишете клиенту сами — бот молчит в этом чате 12 часов.' : 'Разрешите боту отвечать: Настройки → Telegram Business → Чат-боты.') : 'Telegram → Настройки → Telegram для бизнеса → Чат-боты → выберите бота и разрешите отвечать. Нужен Telegram Premium.'),
-      row(d.ai.configured, 'ИИ-консультант', d.ai.configured ? `Работает (модель ${d.ai.model}, не больше ${d.ai.dailyLimit} обращений к ИИ в день). Вопросы без ответа уходят вам.` : 'Сейчас отвечает по правилам и передаёт остальное вам. Для ИИ добавьте GEMINI_API_KEY и GEMINI_CHAT_MODEL.'),
+      row(d.ai.configured, 'ИИ-консультант', d.ai.configured ? `Работает (модель ${d.ai.model}, не больше ${d.ai.dailyLimit} обращений к ИИ в день). Вопросы без ответа уходят вам.` : 'Сейчас отвечает по правилам и передаёт остальное вам. Чтобы включить ИИ, добавьте в Vercel один ключ GEMINI_API_KEY (aistudio.google.com → Get API key) и нажмите Redeploy.'),
       row(d.interiors && d.interiors.configured, 'Фото в интерьере (ИИ)', d.interiors && d.interiors.configured ? 'Работает: раздел «Наличие» → «Фото в интерьере».' : 'Добавьте GEMINI_API_KEY — заработает генерация фото ковров в интерьере.'),
       row(true, 'Оплата', 'На сайте оплаты нет: реквизиты присылает менеджер в переписке, ИИ-менеджер сам записывает оплату в заказ (кнопка «Оплата получена» для подтверждения).'),
       false && row(d.payments.ready, 'ЮKassa (онлайн-оплата)', d.payments.ready ? `Подключена, режим: ${d.payments.mode === 'live' ? (d.payments.live ? 'боевой' : 'боевой, но выключен (LIVE_PAYMENTS_ENABLED)') : 'тестовый'}.` : ((d.payments.problems || []).join('; ') || 'Добавьте ключи ЮKassa') + '. Ключи берутся в личном кабинете ЮKassa → Интеграция → Ключи API.'),
@@ -31,6 +31,12 @@
     const b = el('intg-connect'); b.disabled = true;
     try { const r = await api('/api/catalog', { action: 'telegram-connect' }); el('status').textContent = `Бот @${r.username} подключён. Теперь подключите его в Telegram Business.`; await load(); }
     catch (e) { el('status').textContent = e.message; }
+    b.disabled = false;
+  };
+  el('intg-ai-check').onclick = async () => {
+    const b = el('intg-ai-check'), out = el('intg-ai-status'); b.disabled = true; out.textContent = 'Проверяю…';
+    try { const r = await api('/api/catalog', { action: 'ai-check' }); out.textContent = r.ok ? `✓ ИИ работает (модель ${r.model}). Консультант на сайте и в Telegram отвечает с помощью ИИ.` : r.error; }
+    catch (e) { out.textContent = e.message; }
     b.disabled = false;
   };
   window.addEventListener('mirazh:open', e => {

@@ -98,6 +98,7 @@ Telegram Bot API ◄────────────────────
 | `crm.cjs` | Клиенты, склейка по телефону и посетителю, история, «Хиты» (`hits()`: очки за 60 дней, кэш 30 минут). |
 | `stock.cjs` | Наличие по размерам, собственные товары владельца (`settings.manual`), фото владельца (`mirazh_photos`). |
 | `waitlist.cjs` | «Сообщите, когда появится»: проверка и уведомление. |
+| `gemini.cjs` | Общие настройки Gemini: модели по умолчанию (нужен только `GEMINI_API_KEY`), `thinkingBudget`/`thinkingLevel` по поколению модели, проверка ключа для кабинета (`action: 'ai-check'`). |
 | `interiors.cjs` | Генерация интерьеров: Gemini напрямую (`GEMINI_API_KEY`) или Vercel AI Gateway. Сжатие через sharp. |
 | `seo.cjs` | sitemap, лендинги (регионы, страны, формы), гиды по коллекциям `/kovry/kollekciya-*`. |
 | `notify.cjs` | Центр уведомлений: БД, Telegram владельцу, web-push (VAPID). |

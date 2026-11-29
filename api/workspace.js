@@ -12,5 +12,5 @@ module.exports=async(req,res)=>{
   ...(!p.properties?.STIL&&!p.properties?.STYLE?['Стиль']:[]),
   ...(p.sizes.some(s=>!s.supplierVariantId)?['Идентификатор варианта']:[])
  ]}));
- res.json({products:catalog.length,variants:catalog.reduce((n,p)=>n+p.sizes.length,0),missingPhotos:issues.filter(x=>x.missing.includes('Фото')).length,issues,integrations:{gemini:!!(process.env.GEMINI_API_KEY&&process.env.GEMINI_MODEL),payment:!!process.env.YOOKASSA_SHOP_ID,cdek:!!process.env.CDEK_CLIENT_ID},persistence:require('../lib/db.cjs').configured()?'database':'download-only'});
+ res.json({products:catalog.length,variants:catalog.reduce((n,p)=>n+p.sizes.length,0),missingPhotos:issues.filter(x=>x.missing.includes('Фото')).length,issues,integrations:{gemini:!!require('../lib/gemini.cjs').textModel(),payment:!!process.env.YOOKASSA_SHOP_ID,cdek:!!process.env.CDEK_CLIENT_ID},persistence:require('../lib/db.cjs').configured()?'database':'download-only'});
 };

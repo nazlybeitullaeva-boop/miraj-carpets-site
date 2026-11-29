@@ -41,7 +41,7 @@ test('site chat without an AI key: answers by rules, hands the rest to the AI ma
 });
 
 test('AI consultant: short grounded request, cache for repeated first questions, handoff when facts are missing', async () => {
-  process.env.GEMINI_API_KEY = 'unit-key'; process.env.GEMINI_CHAT_MODEL = 'gemini-unit-flash';
+  process.env.GEMINI_API_KEY = 'unit-key'; process.env.GEMINI_CHAT_MODEL = 'gemini-2.5-flash';
   const calls = []; let answer = { answer: 'Есть иранские ковры 2×3 м, например из коллекции в каталоге.', handoff: false };
   global.fetch = async (url, opts) => { calls.push({ url: String(url), body: JSON.parse(opts.body) }); return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(answer) }] } }] }) }; };
   try {
@@ -192,4 +192,14 @@ test('AI: no exact size — nearest sizes are offered instead of «нет»', as
   const near = ai.relevant(list, ai.norm('ковёр 1,1х1,1'), {});
   assert.ok(near.length > 0, 'nearest sizes found');
   assert.equal(near.nearest, true);
+});
+
+test('owner can check the Gemini key from the cabinet; anonymous callers cannot', async () => {
+  let r = await request(api, { action: 'ai-check' });
+  assert.equal(r.status, 401);
+  r = await request(api, { action: 'ai-check' }, key);
+  assert.equal(r.status, 200); assert.equal(r.data.ok, false); assert.match(r.data.error, /GEMINI_API_KEY/);
+  process.env.GEMINI_API_KEY = 'unit-key'; global.fetch = async () => ({ ok: true });
+  try { r = await request(api, { action: 'ai-check' }, key); assert.equal(r.data.ok, true); assert.equal(r.data.model, 'gemini-flash-latest'); }
+  finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; }
 });
