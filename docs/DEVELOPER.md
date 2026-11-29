@@ -83,6 +83,7 @@ Telegram Bot API ◄────────────────────
 | `customers`, `customer`, `customer-note` | owner, editor | Клиенты и их история. |
 | `stock-set` | owner, editor | Наличие, свои товары, фото. После сохранения рассылаются уведомления «появилось в наличии». |
 | `interior-generate` | owner, editor | Фото ковра в интерьере через ИИ (`lib/interiors.cjs`). |
+| `room-preview` | публично | «Примерить в моей комнате»: фото комнаты покупателя + ковёр → изображение (`lib/room-preview.cjs`). Лимиты по IP и на весь сайт, фото не сохраняется. |
 | `integrations`, `telegram-connect` | owner | Экран «Подключения», установка webhook бота. |
 
 Роли: `owner` может всё, `editor` работает с заявками, ценами и наличием, `viewer` только читает. Проверка — `a.permit(user, [...])`.
@@ -100,6 +101,7 @@ Telegram Bot API ◄────────────────────
 | `waitlist.cjs` | «Сообщите, когда появится»: проверка и уведомление. |
 | `gemini.cjs` | Общие настройки Gemini: модели по умолчанию (нужен только `GEMINI_API_KEY`), `thinkingBudget`/`thinkingLevel` по поколению модели, проверка ключа для кабинета (`action: 'ai-check'`). |
 | `interiors.cjs` | Генерация интерьеров: Gemini напрямую (`GEMINI_API_KEY`) или Vercel AI Gateway. Сжатие через sharp. |
+| `room-preview.cjs` | Примерка ковра в комнате покупателя. Та же модель, что у интерьеров (`imageModel`); проверка фото по сигнатуре, размер ковра в промпте. |
 | `seo.cjs` | sitemap, лендинги (регионы, страны, формы), гиды по коллекциям `/kovry/kollekciya-*`. |
 | `notify.cjs` | Центр уведомлений: БД, Telegram владельцу, web-push (VAPID). |
 | `auth.cjs` | Сессии (HttpOnly-cookie, 14 дней), scrypt, CSRF, `limit(bucket, max, minutes)` — общий ограничитель частоты. |

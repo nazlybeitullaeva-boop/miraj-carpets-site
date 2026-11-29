@@ -3,7 +3,7 @@ const B = 'http://localhost:4180';
 (async () => { const b = await chromium.launch(); const errs = [];
  const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage(); p.on('pageerror', e => errs.push(e.message));
  await p.goto(B + '/'); await p.waitForSelector('.rug-card');
- await p.click('#btn-toggle-ai-chat'); await p.fill('#ai-chat-input', 'Можно посмотреть ковры вживую в субботу?'); await p.press('#ai-chat-input', 'Enter'); await p.waitForTimeout(1500);
+ await p.click('#btn-toggle-ai-chat'); await p.fill('#ai-chat-input', 'Можно вернуть ковёр в субботу, если не подойдёт по цвету?'); await p.press('#ai-chat-input', 'Enter'); await p.waitForTimeout(1500);
  console.log('chat:', (await p.textContent('#ai-chat-messages')).slice(-150));
  const o = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage(); o.on('pageerror', e => errs.push('owner ' + e.message));
  await o.goto(B + '/owner.html'); await o.click('.auth-key summary'); await o.fill('#key', 'local-e2e-only'); await o.click('#login-form button'); await o.waitForSelector('#workspace:not([hidden])'); await o.waitForTimeout(1200);
