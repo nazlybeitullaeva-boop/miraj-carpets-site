@@ -51,7 +51,7 @@
 ## 5. Что ещё не подключено (на дату передачи)
 
 Актуальный список — в кабинете, раздел «Подключения». На 29.11.2026:
-- Telegram-бот и бизнес-аккаунт ИИ-менеджера: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `AI_MANAGER_TELEGRAM`;
+- Telegram-бот: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (ИИ-менеджер в Telegram уже задан номером `AI_MANAGER_PHONE`);
 - ключ Gemini — без него ИИ отвечает только по правилам;
 - фото в интерьере: ключ Gemini или карта в Vercel AI Gateway, либо готовые фото и импорт `scripts/import-interiors.cjs`;
 - свой домен, Яндекс Метрика, Яндекс Вебмастер и Google Search Console;
