@@ -22,7 +22,7 @@
     const help = el('div', 'card'); help.append(el('div', 'muted', 'Вопросы по заказу'));
     const msg = `Здравствуйте! Вопрос по заказу ${o.number}: ${location.href}`, btns = el('div', 'btns');
     if (c.phone) { const w = el('a', 'wa', 'WhatsApp'); w.href = 'https://wa.me/' + c.phone.replace(/\D/g, '').replace(/^8/, '7') + '?text=' + encodeURIComponent(msg); w.target = '_blank'; btns.append(w); }
-    const t = el('a', 'tg', 'Telegram'); t.href = c.telegram ? 'https://t.me/' + c.telegram + '?text=' + encodeURIComponent(msg) : 'https://t.me/share/url?url=' + encodeURIComponent(location.href) + '&text=' + encodeURIComponent(msg); t.target = '_blank'; btns.append(t);
+    const t = el('a', 'tg', 'Telegram'); t.onclick = () => navigator.clipboard?.writeText(msg).catch(() => {}); t.href = c.chat ? c.chat + '?text=' + encodeURIComponent(msg) : 'https://t.me/share/url?url=' + encodeURIComponent(location.href) + '&text=' + encodeURIComponent(msg); t.target = '_blank'; btns.append(t);
     help.append(btns);
     root.replaceChildren(head, items, hist, help);
   } catch (e) { root.replaceChildren(el('div', 'card err', e.message + '. Проверьте ссылку или напишите менеджеру.')); }

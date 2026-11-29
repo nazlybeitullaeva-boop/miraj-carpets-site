@@ -825,8 +825,7 @@ select option:disabled { color: #71675e !important; }
       return 'https://wa.me/' + (digits ? digits : '') + '?text=' + encodeURIComponent(text);
     }
     function telegramShare(text) {
-      const tg = CONTACTS.manager || CONTACTS.telegram;
-      if (tg) return 'https://t.me/'+tg+'?text='+encodeURIComponent(text);
+      if (CONTACTS.chat) return CONTACTS.chat+'?text='+encodeURIComponent(text);
       return 'https://t.me/share/url?url='+encodeURIComponent(location.origin)+'&text='+encodeURIComponent(text);
     }
     function catalogAnswer(q) {
@@ -1661,7 +1660,7 @@ select option:disabled { color: #71675e !important; }
         const response=await fetch('/data/catalog.json'); if(!response.ok)throw Error();
         const catalog=await response.json(); let editorial={publications:[]},pricing=null;
         try { const edits=await fetch('/api/catalog',{signal:AbortSignal.timeout(4000)}); if(edits.ok){editorial=await edits.json();pricing=editorial.pricing||null;HITS=new Set(editorial.hits||[]);Object.assign(CONTACTS,editorial.contacts||{});} } catch {}
-        if(CONTACTS.manager||CONTACTS.telegram)document.querySelectorAll('[data-manager-tg]').forEach(a=>{a.hidden=false;a.href='https://t.me/'+(CONTACTS.manager||CONTACTS.telegram);});
+        if(CONTACTS.chat)document.querySelectorAll('[data-manager-tg]').forEach(a=>{a.hidden=false;a.href=CONTACTS.chat;});
         if(CONTACTS.phone)document.querySelectorAll('[data-manager-phone]').forEach(a=>{a.hidden=false;a.href='tel:'+CONTACTS.phone.replace(/[^+0-9]/g,'');a.textContent=CONTACTS.phone;});if(CONTACTS.phone)document.querySelectorAll('[data-manager-wa]').forEach(a=>{a.hidden=false;a.href='https://wa.me/'+CONTACTS.phone.replace(/\D/g,'').replace(/^8/,'7');});
         if(!pricing){const r=await fetch('/data/pricing.json');if(!r.ok)throw Error();pricing=await r.json();}
         for(const row of editorial.publications||[]){const p=catalog.find(p=>p.id===row.product_id);if(p&&row.content){if(row.content.title)p.name=row.content.title;if(row.content.description)p.editorialDescription=row.content.description;}}
@@ -1805,8 +1804,8 @@ select option:disabled { color: #71675e !important; }
         download.onclick=()=>{const blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mirazh-selection.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};box.append(download);
         const copy=document.createElement('button');copy.type='button';copy.textContent='Скопировать сообщение';copy.className=download.className;copy.onclick=()=>copyInquiry(msg());box.append(copy);
         const wa=document.createElement('a');wa.textContent='Написать менеджеру в WhatsApp';wa.className='px-4 py-3 rounded-xl mt-3 font-semibold inline-block';wa.style.cssText='background:#16703c;color:#fff;margin-right:8px';wa.href=whatsappLink(msg());wa.target='_blank';wa.rel='noopener noreferrer';wa.onclick=()=>navigator.clipboard?.writeText(msg()).catch(()=>{});box.append(wa);
-        const share=document.createElement('a');share.textContent=CONTACTS.telegram?'Написать менеджеру в Telegram':'Отправить в Telegram';share.className='px-4 py-3 rounded-xl mt-3 bg-obsidian-900 text-gold-200 font-semibold inline-block';share.href=telegramShare(msg());share.onclick=()=>navigator.clipboard?.writeText(msg()).catch(()=>{});share.target='_blank';share.rel='noopener noreferrer';box.append(share);box.insertBefore(share,wa);share.style.marginRight='8px';wa.style.marginRight='0';
-        const hint=document.createElement('p');hint.textContent=CONTACTS.telegram?'Откроется чат с менеджером: текст уже вставлен, останется нажать «Отправить».':'В Telegram выберите получателя и подтвердите отправку.';box.append(hint);
+        const share=document.createElement('a');share.textContent=CONTACTS.chat?'Написать менеджеру в Telegram':'Отправить в Telegram';share.className='px-4 py-3 rounded-xl mt-3 bg-obsidian-900 text-gold-200 font-semibold inline-block';share.href=telegramShare(msg());share.onclick=()=>navigator.clipboard?.writeText(msg()).catch(()=>{});share.target='_blank';share.rel='noopener noreferrer';box.append(share);box.insertBefore(share,wa);share.style.marginRight='8px';wa.style.marginRight='0';
+        const hint=document.createElement('p');hint.textContent=CONTACTS.chat?'Откроется чат с менеджером. Текст сообщения уже скопирован: если он не вставился сам, вставьте его и нажмите «Отправить».':'В Telegram выберите получателя и подтвердите отправку.';box.append(hint);
         document.getElementById('checkout-form').classList.add('hidden');document.getElementById('checkout-success').classList.remove('hidden');
         try { sessionStorage.removeItem('mirazh-checkout-open'); const saved = JSON.parse(localStorage.getItem('mirazh-checkout-v1') || '{}'); delete saved['co-comment']; localStorage.setItem('mirazh-checkout-v1', JSON.stringify(saved)); } catch {}
         const v=id=>document.getElementById(id)?.value||'';
@@ -1931,6 +1930,8 @@ select option:disabled { color: #71675e !important; }
         }
       });
       document.addEventListener('click', e => {
+        // Telegram opened by phone number may not paste the prepared text: it is always copied, so the buyer just pastes it.
+        const tgA = e.target.closest('a[href^="https://t.me/"]'); if (tgA) { try { const txt = new URL(tgA.href).searchParams.get('text'); if (txt) navigator.clipboard?.writeText(txt).catch(() => {}); } catch {} }
         const t = e.target.closest('[data-open-collections],[data-open-callback],[data-close-overlay]'); if (!t) return;
         document.getElementById('mobile-menu')?.classList.add('hidden');
         if (t.hasAttribute('data-open-collections')) openCollections();

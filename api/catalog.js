@@ -20,7 +20,12 @@ function photoAccess(){return {'kovry-opt.ru':!!(process.env.SUPPLIER_LOGIN&&pro
 function contacts(){
   const tg=String(process.env.MANAGER_TELEGRAM||'').replace(/^@/,'');
   const mg=String(process.env.AI_MANAGER_TELEGRAM||'').replace(/^@/,'');
-  return {manager:/^[A-Za-z0-9_]{5,32}$/.test(mg)?mg:null,telegram:/^[A-Za-z0-9_]{5,32}$/.test(tg)?tg:null,phone:/^\+?[0-9 ()-]{10,20}$/.test(process.env.MANAGER_PHONE||'')?process.env.MANAGER_PHONE:null};
+  // AI manager's Telegram by phone number (business account without a public username): t.me/+79780000000.
+  const mp=String(process.env.AI_MANAGER_PHONE||'').replace(/[^0-9]/g,'').replace(/^8(?=\d{10}$)/,'7');
+  const manager=/^[A-Za-z0-9_]{5,32}$/.test(mg)?mg:null,telegram=/^[A-Za-z0-9_]{5,32}$/.test(tg)?tg:null,managerPhone=/^\d{10,15}$/.test(mp)?mp:null;
+  // One ready link to the chat where buyers write: AI manager by username, then by phone, then the shop's own Telegram.
+  const chat=manager?'https://t.me/'+manager:managerPhone?'https://t.me/+'+managerPhone:telegram?'https://t.me/'+telegram:null;
+  return {manager,managerPhone,telegram,chat,phone:/^\+?[0-9 ()-]{10,20}$/.test(process.env.MANAGER_PHONE||'')?process.env.MANAGER_PHONE:null};
 }
 async function botName(p){try{return (await p.query("SELECT value FROM mirazh_settings WHERE key='tg-bot'")).rows[0]?.value?.username||null;}catch{return null;}}
 // Everything the consultant, the bot and the back-in-stock check need, for one request.
