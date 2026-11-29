@@ -130,6 +130,7 @@ select { color-scheme: light; }
 select option, select optgroup { color: #241c17 !important; background-color: #fffaf2 !important; }
 select option:disabled { color: #71675e !important; }
 </style>
+<style id="room-preview-css">.z-\[60\]{z-index:60}.bg-black\/75{background-color:rgb(0 0 0/.75)}.bg-obsidian-900\/60{background-color:rgb(21 15 13/.6)}.bg-gold-100{background-color:#F7F1E5}.hover\:bg-gold-200:hover{background-color:#E8D9BC}.border-2{border-width:2px}.border-4{border-width:4px}.border-dashed{border-style:dashed}.border-gold-500{border-color:#BFA05E}.border-gold-400\/60{border-color:rgb(212 182 120/.6)}.border-gold-200\/30{border-color:rgb(232 217 188/.3)}.border-t-gold-200{border-top-color:#E8D9BC}.disabled\:opacity-50:disabled{opacity:.5}.disabled\:cursor-not-allowed:disabled{cursor:not-allowed}.list-disc{list-style-type:disc}.ml-1{margin-left:.25rem}.pl-4{padding-left:1rem}.opacity-80{opacity:.8}.text-lg{font-size:1.125rem;line-height:1.75rem}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border-width:0}@keyframes spin{to{transform:rotate(360deg)}}.animate-spin{animation:spin 1s linear infinite}@media (min-width:640px){.sm\:hidden{display:none}}@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
 </head>
 <body class="selection:bg-obsidian-900 selection:text-gold-200">
 <!-- Shared Pearlescent SVG Gradient -->
@@ -410,6 +411,45 @@ select option:disabled { color: #71675e !important; }
 </div>
 </div>
 <div class="p-4 sm:p-7" id="pm-body"></div>
+</div>
+</div>
+<!-- ==================== AI ROOM PREVIEW MODAL ==================== -->
+<div class="hidden fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm overflow-y-auto p-0 sm:p-5" id="room-modal" role="dialog" aria-modal="true" aria-labelledby="room-title">
+<div class="max-w-4xl mx-auto bg-ivory-50 sm:rounded-2xl border border-gold-400/40 shadow-2xl overflow-hidden min-h-screen sm:min-h-0 sm:my-4">
+<div class="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-ivory-200 px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+<div class="min-w-0"><div class="font-display text-lg text-ink-900" id="room-title">Примерка в вашей комнате</div><div class="text-xs text-ink-500 truncate" id="room-product-name"></div></div>
+<button aria-label="Закрыть" class="p-1.5 rounded-lg hover:bg-ivory-200 text-ink-700" id="room-close" type="button"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+</div>
+<div class="p-4 sm:p-6 space-y-4" id="room-body">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<div class="space-y-3">
+<div class="flex items-center gap-3 bg-white rounded-xl border border-ivory-200 p-2.5"><img alt="" class="w-16 h-16 rounded-lg object-cover bg-ivory-100" id="room-carpet-img" src=""/><div class="text-xs min-w-0"><div class="font-semibold text-ink-900 truncate" id="room-carpet-name"></div><label class="block mt-1 text-ink-500">Размер <select class="ml-1 bg-ivory-50 border border-ivory-300 rounded-lg px-2 py-1 text-ink-900" id="room-size"></select></label></div></div>
+<label class="block rounded-2xl border-2 border-dashed border-gold-400/60 bg-white hover:bg-ivory-100 transition p-5 text-center cursor-pointer" for="room-file" id="room-drop">
+<div class="text-sm font-semibold text-ink-900">Загрузите фото своей комнаты</div>
+<div class="text-xs text-ink-500 mt-1">JPEG, PNG или WebP. Можно перетащить файл сюда.</div>
+<input accept="image/jpeg,image/png,image/webp,image/*" class="sr-only" id="room-file" type="file"/>
+</label>
+<label class="sm:hidden block w-full py-3 rounded-xl border border-ivory-300 text-sm text-center cursor-pointer" for="room-camera">Сфотографировать комнату<input accept="image/*" capture="environment" class="sr-only" id="room-camera" type="file"/></label>
+<ul class="text-xs text-ink-500 space-y-1 list-disc pl-4"><li>Снимайте так, чтобы был виден свободный участок пола.</li><li>Лучше при дневном свете, камера на уровне груди.</li><li>Ковёр будет вписан с учётом выбранного размера.</li></ul>
+</div>
+<div class="space-y-3">
+<div class="relative aspect-[4/3] rounded-2xl overflow-hidden bg-ivory-100 border border-gold-400/50 flex items-center justify-center" id="room-stage">
+<div class="text-xs text-ink-500 px-6 text-center" id="room-placeholder">Здесь появится ваша комната с выбранным ковром</div>
+<img alt="Фото комнаты" class="hidden w-full h-full object-contain" id="room-before"/>
+<img alt="Комната с ковром — визуализация ИИ" class="hidden w-full h-full object-contain" id="room-after"/>
+<div class="hidden absolute inset-0 bg-obsidian-900/60 text-gold-100 flex flex-col items-center justify-center gap-3 text-sm" id="room-loading"><div class="w-10 h-10 rounded-full border-4 border-gold-200/30 border-t-gold-200 animate-spin"></div><div>ИИ раскладывает ковёр…</div><div class="text-xs opacity-80">Обычно 15–40 секунд</div></div>
+<div class="hidden absolute top-3 left-3 flex rounded-full overflow-hidden text-xs border border-gold-400/60" id="room-compare"><button class="px-3 py-1.5 bg-obsidian-900 text-gold-200" data-room-view="after" type="button">С ковром</button><button class="px-3 py-1.5 bg-white/90 text-ink-700" data-room-view="before" type="button">До</button></div>
+</div>
+<p class="hidden text-xs text-oxblood-700" id="room-error" role="alert"></p>
+<label class="flex items-start gap-2 text-xs text-ink-700"><input class="mt-0.5" id="room-consent" type="checkbox"/><span>Согласен, что фото будет передано нейросети для создания изображения. Сайт фото не сохраняет.</span></label>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+<button class="py-3.5 rounded-xl gold-cta text-obsidian-900 font-semibold text-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled="" id="room-generate" type="button">Примерить ковёр</button>
+<a class="hidden py-3.5 rounded-xl bg-obsidian-900 text-gold-200 font-semibold text-sm text-center" download="mirazh-primerka.png" id="room-download">Сохранить изображение</a>
+</div>
+<p class="text-[11px] text-ink-500">Изображение создаётся ИИ и приблизительно передаёт цвет, фактуру и масштаб. Перед заказом сверяйтесь с фото поставщика и размером.</p>
+</div>
+</div>
+</div>
 </div>
 </div>
 <!-- ==================== FULLSCREEN ZOOM & SWIPE LIGHTBOX ==================== -->
@@ -984,6 +1024,7 @@ select option:disabled { color: #71675e !important; }
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-auto">
+              <button type="button" id="pm-room-preview" class="${roomPreview.enabled ? '' : 'hidden '}sm:col-span-2 py-3.5 rounded-xl border-2 border-gold-500 bg-gold-100 text-ink-900 font-semibold text-sm hover:bg-gold-200 transition">✨ Примерить в моей комнате</button>
               <button type="button" id="pm-add-cart" class="py-3.5 rounded-xl bg-obsidian-900 hover:bg-oxblood-700 text-gold-200 font-semibold text-sm transition">В корзину</button>
               <button type="button" id="pm-copy-inquiry" class="py-3 rounded-xl border border-ivory-300 text-sm">Скопировать вопрос о ковре</button><a id="pm-share-telegram" target="_blank" rel="noopener noreferrer" class="py-3 rounded-xl border border-ivory-300 text-sm text-center">Поделиться в Telegram</a><button type="button" id="pm-buy-now" class="py-3.5 rounded-xl gold-cta text-obsidian-900 font-semibold text-sm transition">Оформить заказ</button>
             </div>
@@ -1021,6 +1062,7 @@ select option:disabled { color: #71675e !important; }
       });
       document.getElementById('pm-copy-inquiry').onclick=()=>copyInquiry(productInquiry(p,state.activeSizeIdx));
       document.getElementById('pm-share-telegram').href=telegramShare(productInquiry(p,state.activeSizeIdx));
+      document.getElementById('pm-room-preview').addEventListener('click', () => openRoomPreview(p.id, state.activeSizeIdx));
       document.getElementById('pm-add-cart').addEventListener('click', () => addToCart(p.id, state.activeSizeIdx));
       document.getElementById('pm-buy-now').addEventListener('click', () => {
         addToCart(p.id, state.activeSizeIdx, false);
@@ -1034,6 +1076,111 @@ select option:disabled { color: #71675e !important; }
         renderProductModal();
         showToast('Отзыв добавлен');
       });
+    }
+
+
+    // ==================== AI ROOM PREVIEW ====================
+    const roomPreview = { enabled: false, productId: null, sizeIdx: 0, image: null, result: null, busy: false };
+    async function loadRoomPreviewStatus() {
+      try {
+        const r = await fetch('/api/room-preview', { headers: { 'X-Requested-With': 'Mirazh' } });
+        roomPreview.enabled = r.ok && (await r.json()).enabled === true;
+      } catch { roomPreview.enabled = false; }
+      const b = document.getElementById('pm-room-preview');
+      if (b) b.classList.toggle('hidden', !roomPreview.enabled);
+    }
+    function openRoomPreview(id, sizeIdx = 0) {
+      const p = PRODUCTS.find(x => x.id === id);
+      if (!p) return;
+      roomPreview.productId = id; roomPreview.sizeIdx = sizeIdx; roomPreview.result = null;
+      document.getElementById('room-product-name').textContent = p.name;
+      document.getElementById('room-carpet-name').textContent = p.name;
+      document.getElementById('room-carpet-img').src = p.photos[0]?.src || '';
+      document.getElementById('room-size').innerHTML = p.sizes.map((s, i) => `<option value="${i}" ${i === sizeIdx ? 'selected' : ''}>${escapeHtml(s.label)}</option>`).join('');
+      renderRoomPreview();
+      document.getElementById('room-modal').classList.remove('hidden');
+    }
+    function closeRoomPreview() {
+      document.getElementById('room-modal').classList.add('hidden');
+    }
+    function roomView(view) {
+      const showAfter = view === 'after' && roomPreview.result;
+      document.getElementById('room-after').classList.toggle('hidden', !showAfter);
+      document.getElementById('room-before').classList.toggle('hidden', showAfter || !roomPreview.image);
+      document.querySelectorAll('[data-room-view]').forEach(b => {
+        const on = b.dataset.roomView === (showAfter ? 'after' : 'before');
+        b.className = 'px-3 py-1.5 ' + (on ? 'bg-obsidian-900 text-gold-200' : 'bg-white/90 text-ink-700');
+      });
+    }
+    function renderRoomPreview(error = '') {
+      const has = !!roomPreview.image;
+      document.getElementById('room-placeholder').classList.toggle('hidden', has);
+      document.getElementById('room-before').src = roomPreview.image || '';
+      document.getElementById('room-after').src = roomPreview.result || '';
+      document.getElementById('room-loading').classList.toggle('hidden', !roomPreview.busy);
+      document.getElementById('room-compare').classList.toggle('hidden', !roomPreview.result);
+      const dl = document.getElementById('room-download');
+      dl.classList.toggle('hidden', !roomPreview.result);
+      if (roomPreview.result) { dl.href = roomPreview.result; dl.download = 'mirazh-primerka.' + (roomPreview.result.startsWith('data:image/jpeg') ? 'jpg' : roomPreview.result.startsWith('data:image/webp') ? 'webp' : 'png'); }
+      const err = document.getElementById('room-error');
+      err.textContent = error; err.classList.toggle('hidden', !error);
+      document.getElementById('room-generate').disabled = !has || roomPreview.busy || !document.getElementById('room-consent').checked;
+      document.getElementById('room-generate').textContent = roomPreview.result ? 'Сгенерировать ещё раз' : 'Примерить ковёр';
+      roomView(roomPreview.result ? 'after' : 'before');
+    }
+    // Shrinks the photo in the browser so uploads stay small and EXIF (incl. GPS) is dropped.
+    async function compressRoomPhoto(file, maxSide = 1536) {
+      if (!file || !/^image\//.test(file.type || 'image/')) throw new Error('Выберите файл изображения');
+      if (file.size > 25 * 1024 * 1024) throw new Error('Фото больше 25 МБ. Выберите снимок поменьше.');
+      let bmp;
+      try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+      catch {
+        bmp = await new Promise((ok, no) => { const img = new Image(); img.onload = () => ok(img); img.onerror = () => no(new Error('Не удалось открыть фото. Сохраните его как JPEG и попробуйте снова.')); img.src = URL.createObjectURL(file); });
+      }
+      const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', 0.86);
+    }
+    async function pickRoomPhoto(file) {
+      if (!file) return;
+      try {
+        roomPreview.image = await compressRoomPhoto(file);
+        roomPreview.result = null;
+        renderRoomPreview();
+      } catch (e) { renderRoomPreview(e.message || 'Не удалось открыть фото'); }
+    }
+    async function generateRoomPreview() {
+      if (roomPreview.busy || !roomPreview.image) return;
+      roomPreview.busy = true; renderRoomPreview();
+      let error = '';
+      try {
+        const r = await fetch('/api/room-preview', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' },
+          body: JSON.stringify({ productId: roomPreview.productId, sizeIdx: roomPreview.sizeIdx, image: roomPreview.image })
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok || !data.image) throw new Error(data.error || 'Не удалось создать примерку. Повторите позже.');
+        roomPreview.result = data.image;
+      } catch (e) { error = e.message || 'Нет связи с сервером. Проверьте интернет.'; }
+      roomPreview.busy = false;
+      renderRoomPreview(error);
+    }
+    function initRoomPreview() {
+      document.getElementById('room-close').addEventListener('click', closeRoomPreview);
+      document.getElementById('room-modal').addEventListener('click', e => { if (e.target.id === 'room-modal') closeRoomPreview(); });
+      ['room-file', 'room-camera'].forEach(id => document.getElementById(id).addEventListener('change', e => { pickRoomPhoto(e.target.files[0]); e.target.value = ''; }));
+      const drop = document.getElementById('room-drop');
+      drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('bg-ivory-100'); });
+      drop.addEventListener('dragleave', () => drop.classList.remove('bg-ivory-100'));
+      drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('bg-ivory-100'); pickRoomPhoto(e.dataTransfer.files[0]); });
+      document.getElementById('room-size').addEventListener('change', e => { roomPreview.sizeIdx = Number(e.target.value); });
+      document.getElementById('room-consent').addEventListener('change', () => renderRoomPreview());
+      document.getElementById('room-generate').addEventListener('click', generateRoomPreview);
+      document.querySelectorAll('[data-room-view]').forEach(b => b.addEventListener('click', () => roomView(b.dataset.roomView)));
+      loadRoomPreviewStatus();
     }
 
     // ==================== CART & CHECKOUT ====================
@@ -1329,6 +1476,7 @@ select option:disabled { color: #71675e !important; }
       document.getElementById('btn-mobile-menu').addEventListener('click', () => document.getElementById('mobile-menu').classList.toggle('hidden'));
       document.querySelectorAll('.mobile-nav-link').forEach(a => a.addEventListener('click', () => document.getElementById('mobile-menu').classList.add('hidden')));
 
+      initRoomPreview();
       // Product modal
       document.getElementById('pm-close').addEventListener('click', closeProductModal);
       document.getElementById('product-modal').addEventListener('click', e => { if (e.target.id === 'product-modal') closeProductModal(); });
@@ -1455,6 +1603,7 @@ select option:disabled { color: #71675e !important; }
       // Global Escape & Lightbox arrows
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape') {
+          if (!document.getElementById('room-modal').classList.contains('hidden')) { closeRoomPreview(); return; }
           ['lightbox-modal', 'product-modal', 'checkout-modal', 'admin-modal', 'page-delivery-modal', 'page-terms-modal', 'page-cooperation-modal', 'info-modal', 'cart-drawer', 'ai-chat-window'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.classList.add('hidden');

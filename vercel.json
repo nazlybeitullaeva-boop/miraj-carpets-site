@@ -45,5 +45,12 @@
       "destination": "/api/product?id=:id"
     }
   ],
-  "installCommand": "npm ci --omit=dev"
+  "installCommand": "npm ci --omit=dev",
+  "functions": {
+    "api/room-preview.js": {
+      "maxDuration": 60,
+      "memory": 1024,
+      "includeFiles": "assets/**"
+    }
+  }
 }
