@@ -34,10 +34,11 @@ async function aiSummary(user, q) {
   const data = await core.analytics(q), issues = await core.anomalies();
   const facts = { period: data.period, gross: data.gross / 100, refunds: data.refunds / 100, net: data.net / 100, successCount: data.successCount, averageCheck: data.averageCheck / 100, failedCount: data.failedCount, unpaidCount: data.unpaidCount, unpaidAmount: data.unpaidAmount / 100, fees: data.feesComplete ? data.fees / 100 : null, methods: data.methods.map(m => ({ label: m.label, count: m.count, amount: m.amount / 100 })), issues: issues.map(i => i.text) };
   let text = null, source = 'rules';
-  if (process.env.GEMINI_API_KEY && /^[a-zA-Z0-9._-]+$/.test(process.env.GEMINI_MODEL || '')) {
+  const G = require('../lib/gemini.cjs'), model = G.textModel();
+  if (model) {
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL}:generateContent`, { method: 'POST', signal: AbortSignal.timeout(25000), headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: 'Ты финансовый аналитик магазина. Отвечай кратко на русском: 1) итоги, 2) риски и расхождения, 3) 2–3 рекомендации (в т.ч. по ценообразованию как предложение владельцу). Используй только числа из facts, не выдумывай данные. Ты не можешь выполнять действия: возвраты, изменения цен, скидки и реквизиты решает только владелец.' }] }, contents: [{ role: 'user', parts: [{ text: JSON.stringify(facts) }] }], generationConfig: { maxOutputTokens: 900 } }) });
+      const r = await fetch(G.url(model), { method: 'POST', signal: AbortSignal.timeout(25000), headers: G.headers(),
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: 'Ты финансовый аналитик магазина. Отвечай кратко на русском: 1) итоги, 2) риски и расхождения, 3) 2–3 рекомендации (в т.ч. по ценообразованию как предложение владельцу). Используй только числа из facts, не выдумывай данные. Ты не можешь выполнять действия: возвраты, изменения цен, скидки и реквизиты решает только владелец.' }] }, contents: [{ role: 'user', parts: [{ text: JSON.stringify(facts) }] }], generationConfig: G.config(model, { maxOutputTokens: 900 }) }) });
       const d = await r.json(); const c = d.candidates?.[0];
       if (r.ok && c?.finishReason === 'STOP') { text = c.content.parts.map(p => p.text || '').join('').slice(0, 6000); source = 'gemini'; }
     } catch {}
