@@ -119,9 +119,18 @@ module.exports=async(req,res)=>{
       const p=await db(),ctx=await context(p),chat=await ai.loadChat(p,'web:'+visitor),text=String(body.text||'').slice(0,600);
       const out=await ai.answer(text,chat,{...ctx,channel:'site'});
       if(!out)return res.json({reply:null});
-      await ai.saveChat(p,chat,[{role:'user',text},{role:'model',text:out.reply}]);
+      let reply=out.reply;
+      // The buyer agreed on a carpet in the site chat: the order goes to the CRM straight away (as in Telegram), no form to fill in.
+      if(out.intent==='order'&&out.order&&(out.order.name||out.order.phone)){try{
+        const open=(await p.query("SELECT number FROM mirazh_leads WHERE kind='order' AND status IN ('new','in_work') AND details->>'visitorId'=$1 AND created_at>now()-interval '2 days' LIMIT 1",[visitor])).rows[0];
+        if(!open){await a.limit('chat-order:'+visitor,2,60*24);const o=out.order;
+          const lead=await ctx.createLead({kind:'order',channel:'site',name:o.name||'',phone:/^\+?[0-9 ()-]{6,30}$/.test(o.phone||'')?o.phone:'',region:o.city||'',delivery:o.delivery||'',address:o.address||'',visitorId:visitor,page:String(body.page||'').slice(0,300),
+            items:[{id:o.productId,size:o.size,qty:Math.max(1,Math.min(20,Math.round(Number(o.qty)||1)))}]});
+          reply+=`\nЗаявка ${lead.number} оформлена${lead.total?', сумма по прайсу '+Number(lead.total).toLocaleString('ru-RU')+' ₽':''}. Менеджер свяжется с вами для подтверждения.`;}
+      }catch{}}
+      await ai.saveChat(p,chat,[{role:'user',text},{role:'model',text:reply}]);
       if(out.handoff){try{await a.limit('chat-handoff:'+visitor,3,60);await ctx.createLead({kind:'ask',channel:'site',comment:text,visitorId:visitor,page:String(body.page||'').slice(0,300)});}catch{}}
-      return res.json({reply:out.reply,handoff:out.handoff});
+      return res.json({reply,handoff:out.handoff});
     }
     if(body.action==='chat-poll'){// public: answers typed by the owner in the cabinet for this site chat
       if(!configured())return res.json({messages:[]});

@@ -54,6 +54,7 @@ Production собирается автоматически из ветки `main
 - [docs/LAUNCH.md](docs/LAUNCH.md) — что владелец подключает сам: Telegram-бот, ИИ, домен, фото в интерьере.
 - [docs/STOCK-SYNC.md](docs/STOCK-SYNC.md) — ежедневное обновление каталога и наличия от поставщиков.
 - [docs/PAYMENTS.md](docs/PAYMENTS.md) — модуль ЮKassa. Код готов, но **выключен**: оплата сейчас идёт переводом в переписке.
+- [docs/AI-MANAGER-PROMPT.md](docs/AI-MANAGER-PROMPT.md) — полный промт ИИ-менеджера, база знаний о коврах, скрипты продаж и ответы на возражения, карта автоматизации пути клиента.
 - [docs/SALES-PLAYBOOK.md](docs/SALES-PLAYBOOK.md) — как продаёт ИИ-менеджер: выводы из 540 переписок на Авито.
 - [docs/TASK-GEMINI-INTERIORS.md](docs/TASK-GEMINI-INTERIORS.md) — как сделать фото ковров в интерьере.
 - `docs/ACCEPTANCE-REPORT.md`, `docs/TASK-GEMINI-PHOTOS.md` — исторические документы, могут не соответствовать текущему коду.

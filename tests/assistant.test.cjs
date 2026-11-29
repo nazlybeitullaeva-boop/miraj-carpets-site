@@ -57,7 +57,7 @@ test('AI consultant: short grounded request, cache for repeated first questions,
     let r = await request(api, { action: 'chat', text: 'Есть иранский ковёр 2х3?', visitorId: 'visitor-0003', ip: '10.0.0.3' });
     assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /иранские/); assert.equal(calls.length, 1);
     const sent = calls[0].body;
-    assert.equal(sent.generationConfig.maxOutputTokens, 400); assert.deepEqual(sent.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+    assert.equal(sent.generationConfig.maxOutputTokens, 600); assert.deepEqual(sent.generationConfig.thinkingConfig, { thinkingBudget: 0 });
     assert.match(sent.systemInstruction.parts[0].text, /НЕ выдумывай/);
     const prompt = sent.contents.at(-1).parts[0].text; assert.match(prompt, /Иран/); assert.ok(prompt.length < 6000, 'facts stay short: ' + prompt.length);
     r = await request(api, { action: 'chat', text: 'есть иранский ковер 2х3', visitorId: 'visitor-0004', ip: '10.0.0.4' });
@@ -68,6 +68,33 @@ test('AI consultant: short grounded request, cache for repeated first questions,
     global.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
     r = await request(api, { action: 'chat', text: 'Какой ворс у турецких ковров?', visitorId: 'visitor-0006', ip: '10.0.0.6' });
     assert.equal(r.data.handoff, true, 'model errors are handed to Kemal instead of failing');
+  } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
+});
+
+test('AI picks carpets like a salesperson: room size, colour, style, budget; keeps the context of the previous question', async () => {
+  const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
+  const room = ai.relevant(list, ai.norm('Комната 3 на 4, что посоветуете?'), {});
+  assert.ok(room.room && room.length > 0, 'room size is recognised');
+  const dims = l => String(l).split(' · ')[0].replace(' м', '').split('x').map(v => parseFloat(v.replace(',', '.'))).sort((a, b) => a - b);
+  for (const p of room) { const [a, b] = dims(p.sizes[0].label); assert.ok(a < 3 && b < 4, 'carpet is smaller than the room: ' + p.sizes[0].label); }
+  const beige = ai.relevant(list, ai.norm('бежевый классика до 30 тыс'), {});
+  assert.ok(beige.length > 0 && beige.every(p => p.colors.includes('Бежевый') && p.sizes[0].retailPrice <= 30000));
+  assert.equal(ai.relevant(list, ai.norm('доставка до 30 ноября успеете?'), {}).length, 0, 'a date is not a budget');
+  assert.match(ai.SYSTEM, /ВОЗРАЖЕНИЯ/); assert.match(ai.SYSTEM, /ЭКСПЕРТИЗА/);
+});
+
+test('site chat: the buyer agrees on a carpet — the order is created in the CRM from the conversation, once', async () => {
+  process.env.GEMINI_API_KEY = 'unit-key'; process.env.GEMINI_CHAT_MODEL = 'gemini-2.5-flash';
+  const p = catalog.find(x => x.collection === 'VIERE');
+  global.fetch = async () => ({ ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ answer: 'Условия заказа: VIERE 2,4х3,4.', handoff: false, intent: 'order', order: { productId: p.id, size: '2.4х3.4', qty: 1, name: 'Анна', phone: '+7 900 000-00-00', city: 'Москва', delivery: 'courier' } }) }] } }] }) });
+  try {
+    let r = await request(api, { action: 'chat', text: 'Беру VIERE 2,4 на 3,4, Анна +7 900 000-00-00', visitorId: 'visitor-order-1', ip: '10.0.1.1' });
+    assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /Заявка З-\d{6}-\d{4} оформлена, сумма по прайсу/);
+    const orders = (await leadsOf('order')).filter(l => l.details.visitorId === 'visitor-order-1');
+    assert.equal(orders.length, 1); assert.match(orders[0].details.items[0].size, /^2,4x3,4 м/);
+    r = await request(api, { action: 'chat', text: 'Да, всё верно, оформляйте', visitorId: 'visitor-order-1', ip: '10.0.1.1' });
+    assert.doesNotMatch(r.data.reply, /Заявка/, 'no duplicate order');
+    assert.equal((await leadsOf('order')).filter(l => l.details.visitorId === 'visitor-order-1').length, 1);
   } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
 });
 
