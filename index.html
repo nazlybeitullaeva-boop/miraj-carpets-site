@@ -209,6 +209,20 @@ select { color-scheme: light; }
 select option, select optgroup { color: #241c17 !important; background-color: #fffaf2 !important; }
 select option:disabled { color: #71675e !important; }
 </style>
+<style id="ai-fab-css">
+.ai-fab{position:relative;display:flex;align-items:center;gap:10px;padding:9px 18px 9px 10px;border-radius:999px;background:linear-gradient(135deg,#25a46a,#167a4c);color:#fff;border:2px solid #fff;box-shadow:0 10px 26px -6px rgba(22,122,76,.65),0 2px 6px rgba(0,0,0,.25);cursor:pointer;transition:transform .2s,box-shadow .2s;min-height:52px}
+.ai-fab:hover{transform:translateY(-2px);box-shadow:0 14px 30px -6px rgba(22,122,76,.75),0 2px 6px rgba(0,0,0,.25)}
+.ai-fab::before{content:"";position:absolute;inset:-2px;border-radius:inherit;box-shadow:0 0 0 0 rgba(37,164,106,.55);animation:aiFabPulse 2.4s ease-out infinite;pointer-events:none}
+.ai-fab-icon{position:relative;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ai-fab-dot{position:absolute;top:1px;right:1px;width:10px;height:10px;border-radius:50%;background:#8ef0b8;border:2px solid #167a4c}
+.ai-fab-text{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;text-align:left}
+.ai-fab-text b{font-size:15px;font-weight:700;letter-spacing:.01em}
+.ai-fab-text small{font-size:11px;opacity:.9;font-weight:500}
+.ai-fab.open::before{animation:none}
+@keyframes aiFabPulse{0%{box-shadow:0 0 0 0 rgba(37,164,106,.55)}70%{box-shadow:0 0 0 16px rgba(37,164,106,0)}100%{box-shadow:0 0 0 0 rgba(37,164,106,0)}}
+@media(max-width:639px){.ai-fab{padding:7px 14px 7px 8px;min-height:48px}.ai-fab-text b{font-size:14px}.ai-fab-text small{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.ai-fab::before{animation:none}.ai-fab{transition:none}}
+</style>
 </head>
 <body class="selection:bg-obsidian-900 selection:text-gold-200">
 <!-- Shared Pearlescent SVG Gradient -->
@@ -768,9 +782,9 @@ select option:disabled { color: #71675e !important; }
 <button class="px-3 py-2 rounded-xl bg-obsidian-900 text-gold-200 text-xs font-semibold" type="submit">→</button>
 </form>
 </div>
-<div class="flex items-center rounded-full overflow-hidden shadow-xl border border-[#D5AC5A]/60 bg-obsidian-900/95 backdrop-blur-md">
-<button class="px-4 py-2.5 text-xs text-[#F3E5C8] hover:text-white border-r border-[#D5AC5A]/35 transition" id="btn-open-admin-fab" style="display:none" type="button">Кабинет</button>
-<button class="px-4 py-2.5 text-xs text-[#E2BE72] hover:text-white font-semibold transition" id="btn-toggle-ai-chat" type="button">Консультант</button>
+<div class="flex items-center gap-2">
+<button class="px-4 py-2.5 text-xs text-[#F3E5C8] hover:text-white rounded-full shadow-xl border border-[#D5AC5A]/60 bg-obsidian-900/95 transition" id="btn-open-admin-fab" style="display:none" type="button">Кабинет</button>
+<button class="ai-fab" id="btn-toggle-ai-chat" type="button" aria-label="Открыть чат с консультантом"><span class="ai-fab-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8M8 13h5"></path></svg><i class="ai-fab-dot"></i></span><span class="ai-fab-text"><b>Консультант</b><small>онлайн · задайте вопрос</small></span></button>
 </div>
 </div>
 <!-- Toast -->
@@ -2044,7 +2058,7 @@ select option:disabled { color: #71675e !important; }
         try { localStorage.setItem('mirazh-chat-v1', JSON.stringify({ at: Date.now(), m: chatMsgs.slice(1).filter(m => m.text !== '…').slice(-30) })); } catch {}
       };
       renderChat();
-      document.getElementById('btn-toggle-ai-chat').addEventListener('click', () => { document.getElementById('ai-chat-window').classList.toggle('hidden'); pollOwner(); });
+      document.getElementById('btn-toggle-ai-chat').addEventListener('click', e => { const open = !document.getElementById('ai-chat-window').classList.toggle('hidden'); e.currentTarget.classList.toggle('open', open); pollOwner(); });
       // Answers the manager typed in the cabinet arrive in this chat (checked while a question is waiting, up to 3 days).
       let pollTimer = 0;
       async function pollOwner() {
