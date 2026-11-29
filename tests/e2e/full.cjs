@@ -7,7 +7,7 @@ async function shop(b, dev, tag) {
   const ctx = await b.newContext(dev), p = await ctx.newPage(); watch(p, tag);
   await p.goto(U + '/'); await p.waitForFunction(() => document.querySelectorAll('#catalog-grid article').length > 0, null, { timeout: 20000 });
   const total = await p.textContent('#catalog-count'); ok(`${tag}: каталог загрузился`, true, total.trim());
-  const title = await p.title(); ok(`${tag}: в заголовке Иран·Турция·Китай`, /китай/i.test(title) && /иран/i.test(title) && /Крым/.test(title));
+  const title = await p.title(); ok(`${tag}: в заголовке Иран·Турция·Китай`, /китай/i.test(title) && /иран/i.test(title) && !/Крым/.test(title));
   for (const c of ['iran', 'turkey', 'china']) {
     await p.click(`.cat-tab[data-cat=${c}]`); await p.waitForTimeout(300);
     const n = await p.locator('#catalog-grid article').count(); ok(`${tag}: быстрый выбор ${c}`, n > 0, n + ' карточек');
