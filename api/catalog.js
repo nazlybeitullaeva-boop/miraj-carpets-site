@@ -13,6 +13,15 @@ const waitlist=require('../lib/waitlist.cjs');
 const {notify,deliver}=require('../lib/notify.cjs');
 const {paymentConfig}=require('../lib/payments/config.cjs');
 const SITE=(process.env.SITE_URL||'https://uzor-doma.vercel.app').replace(/\/$/,'');
+const room=require('../lib/room-preview.cjs');
+// Room preview limits: shared through the database; per server instance when no database is connected (local stand).
+const roomHits=new Map();
+async function roomLimit(bucket,max){
+  if(configured())return a.limit(bucket,max);
+  const now=Date.now(),e=roomHits.get(bucket);
+  if(!e||e.expires<now){roomHits.set(bucket,{count:1,expires:now+15*60000});return;}
+  if(++e.count>max)throw a.fail(429,'Слишком много попыток. Повторите через 15 минут.');
+}
 const clientIp=req=>String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
 
 // Supplier photo hosts the site can show: kovry-opt.ru serves photos only after the server logs in.
@@ -76,12 +85,12 @@ module.exports=async(req,res)=>{
         res.setHeader('Content-Type',ph.mime);res.setHeader('Cache-Control','public, max-age=86400, s-maxage=31536000, immutable');res.setHeader('X-Content-Type-Options','nosniff');
         return res.end(Buffer.from(ph.data,'base64'));
       }
-      if(!configured())return res.json({publications:[],pricing:await effectivePricing(null),contacts:contacts(),photoAccess:photoAccess(),stock:{},manual:[],photos:{}});
+      if(!configured())return res.json({publications:[],pricing:await effectivePricing(null),contacts:contacts(),photoAccess:photoAccess(),stock:{},manual:[],photos:{},roomPreview:room.enabled()});
       const p=await db();
       await telegram.ensure(p,SITE);
       const r=await p.query('SELECT product_id,content FROM mirazh_publications');
       let hits=[];try{hits=await crm.hits(p);}catch{}
-      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:{...contacts(),bot:await botName(p)},hits,photoAccess:photoAccess(),...await stock.publicData(p)});
+      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:{...contacts(),bot:await botName(p)},hits,photoAccess:photoAccess(),...await stock.publicData(p),roomPreview:room.enabled()});
     }
     if(req.method!=='POST')throw a.fail(405,'Метод не поддерживается');
     a.safeRequest(req);const body=req.body||{};
@@ -94,6 +103,13 @@ module.exports=async(req,res)=>{
       if(body.website)return res.json({ok:true,number:'З-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+String(1000+Math.floor(Math.random()*9000))});
       await a.limit('lead-ip:'+ip,20);const phone=String(body.phone||'').replace(/\D/g,'');if(phone.length>=10)await a.limit('lead-phone:'+phone.slice(-10),10);const p=await db();
       return res.json({ok:true,...await leads.create(p,body,await effectivePricing(p))});
+    }
+    if(body.action==='room-preview'){// public: «Примерить в моей комнате» — the buyer's room photo with the chosen carpet (photo is not stored)
+      if(!room.enabled())throw a.fail(503,'Примерка в комнате скоро будет доступна.');
+      room.parseRoomImage(body.image);// validate before spending a limit slot
+      const L=room.limits();await roomLimit('room-ip:'+clientIp(req),L.perIp);await roomLimit('room-total',L.total);
+      try{return res.json({image:await room.generate(body,fetch,String(req.headers['x-vercel-oidc-token']||''))});}
+      catch(e){if(e.name==='TimeoutError')throw a.fail(504,'Нейросеть отвечает слишком долго. Повторите попытку.');if(!e.status)console.error('room-preview',e&&e.message);throw e.status?e:a.fail(502,'Не удалось создать примерку. Повторите позже.');}
     }
     if(body.action==='chat'){// public: AI consultant on the site
       if(!configured())throw a.fail(503,'Консультант временно недоступен');
