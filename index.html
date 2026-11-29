@@ -209,6 +209,77 @@ select { color-scheme: light; }
 select option, select optgroup { color: #241c17 !important; background-color: #fffaf2 !important; }
 select option:disabled { color: #71675e !important; }
 </style>
+<style id="consultant-css">
+.mc-dock{z-index:65}
+#ai-chat-window.mc-window{width:min(390px,calc(100vw - 24px));max-height:min(640px,calc(100dvh - 90px));background:#fbf8f2;border:1px solid rgba(212,182,120,.55);border-radius:18px;box-shadow:0 24px 60px -18px rgba(21,15,13,.45);overflow:hidden;flex-direction:column;font-size:13.5px;color:#241c17}
+#ai-chat-window.mc-window:not(.hidden){display:flex}
+.mc-head{display:flex;align-items:center;gap:10px;background:#150F0D;color:#fff;padding:11px 12px 11px 14px}
+.mc-ava{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#E8D9BC,#BFA05E);color:#150F0D;font:600 17px/36px Georgia,serif;text-align:center;flex:0 0 36px}
+.mc-title{flex:1;min-width:0;font-weight:600;font-size:14px}.mc-status{font-weight:400;font-size:11.5px;color:#cfc3a8;display:flex;align-items:center;gap:6px}
+.mc-status i,.mc-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ccf7a;box-shadow:0 0 0 3px rgba(60,207,122,.2)}
+.mc-dot{margin-right:7px;vertical-align:1px}
+.mc-x{width:34px;height:34px;border-radius:10px;font-size:22px;line-height:1;color:#E8D9BC;background:transparent}.mc-x:hover{background:rgba(255,255,255,.1)}
+.mc-channels{display:flex;gap:6px;padding:8px 10px;background:#fff;border-bottom:1px solid #eee6d6;overflow-x:auto;scrollbar-width:none}
+.mc-channels>*{flex:0 0 auto;padding:6px 11px;border-radius:999px;border:1px solid #e2d8c4;font-size:12px;font-weight:600;color:#241c17;background:#fff;text-decoration:none;min-height:0!important}
+.mc-channels #mc-tg{color:#1f6aa5;border-color:#bcd5ea}.mc-channels #mc-wa{color:#16703c;border-color:#bfe0cb}
+.mc-channels [hidden]{display:none}
+.mc-focus{display:flex;align-items:center;gap:9px;padding:7px 10px;background:#f4ecdc;border-bottom:1px solid #eadfc9}
+.mc-focus[hidden]{display:none}
+.mc-focus img{width:38px;height:38px;border-radius:8px;object-fit:cover;background:#eee}.mc-focus>div{flex:1;min-width:0}
+.mc-focus-k{font-size:10.5px;color:#8a7a5c;text-transform:uppercase;letter-spacing:.06em}.mc-focus-n{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc-focus button{font-size:18px;color:#8a7a5c;width:28px;height:28px;min-height:0!important}
+.mc-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;min-height:200px;overscroll-behavior:contain}
+.mc-row{display:flex}.mc-right{justify-content:flex-end}
+.mc-msg{max-width:86%;padding:9px 12px;border-radius:16px;line-height:1.45;word-wrap:break-word}
+.mc-bot{background:#fff;border:1px solid #ece3d1;border-bottom-left-radius:5px}
+.mc-user{background:#150F0D;color:#F7F1E5;border-bottom-right-radius:5px}
+.mc-from{font-size:11px;font-weight:700;color:#9A7C3E;margin-bottom:2px}
+.mc-link{color:#9A7C3E;text-decoration:underline}.mc-user .mc-link{color:#E8D9BC}
+.mc-btn{display:block;margin-top:8px;padding:8px 10px;border-radius:10px;background:#150F0D;color:#F7F1E5!important;text-align:center;font-weight:600;text-decoration:none}
+.mc-tg{background:#1f6aa5}
+.mc-typing{display:flex;gap:4px;padding:12px 14px}.mc-typing i{width:7px;height:7px;border-radius:50%;background:#BFA05E;animation:mcb 1s infinite ease-in-out}.mc-typing i:nth-child(2){animation-delay:.15s}.mc-typing i:nth-child(3){animation-delay:.3s}
+@keyframes mcb{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.mc-card{display:flex;gap:10px;background:#fff;border:1px solid #e7dcc6;border-radius:14px;padding:8px;max-width:92%}
+.mc-card img{width:72px;height:72px;border-radius:10px;object-fit:cover;background:#f3eee4;flex:0 0 72px}
+.mc-card-body{min-width:0;flex:1}.mc-card-name{font-weight:600;font-size:12.5px;line-height:1.3;max-height:2.6em;overflow:hidden}
+.mc-card-meta{font-size:12px;color:#6d5f4b;margin:2px 0 6px}
+.mc-card-btns{display:flex;gap:6px}.mc-card-btns button{flex:1;padding:6px 4px;border-radius:9px;border:1px solid #d9ccb2;font-size:12px;font-weight:600;background:#fff;min-height:0!important}
+.mc-primary{background:#150F0D!important;color:#F7F1E5!important;border-color:#150F0D!important}
+.mc-form{background:#fff;border:1px solid #e2d3b2;border-radius:16px;padding:12px;width:92%;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 18px -12px rgba(21,15,13,.4)}
+.mc-form-title{font-weight:700;font-size:13px}
+.mc-form input:not([type=radio]){width:100%;font-size:16px;padding:10px 12px;border:1px solid #dccfb6;border-radius:11px;background:#fbf8f2}
+.mc-pref{display:flex;gap:6px}.mc-pref label{flex:1}.mc-pref input{position:absolute;opacity:0;pointer-events:none}
+.mc-pref span{display:block;text-align:center;padding:7px 4px;border:1px solid #dccfb6;border-radius:10px;font-size:12px;cursor:pointer}
+.mc-pref input:checked+span{background:#150F0D;color:#F7F1E5;border-color:#150F0D}
+.mc-pref input:focus-visible+span{outline:2px solid #BFA05E}
+.mc-wide{width:100%;padding:11px;border-radius:12px;font-weight:700;font-size:14px}
+.mc-note{font-size:11px;color:#8a7a5c}.mc-err{font-size:12px;color:#8b1d2c}
+.mc-done{background:#eef8f1;border:1px solid #bfe0cb;color:#14532d;border-radius:14px;padding:10px 12px;max-width:92%}
+.mc-chips{display:flex;gap:6px;padding:0 10px 8px;overflow-x:auto;scrollbar-width:none}
+.mc-chips:empty{display:none}
+.mc-chips button{flex:0 0 auto;padding:7px 12px;border-radius:999px;border:1px solid #d9c59a;background:#fff;color:#4a3b22;font-size:12.5px;font-weight:600;min-height:0!important;white-space:nowrap}
+.mc-chips button:hover{background:#f7efdd}
+.mc-input{display:flex;align-items:flex-end;gap:8px;padding:9px 10px;background:#fff;border-top:1px solid #eee6d6}
+.mc-input textarea{flex:1;min-width:0;resize:none;font-size:16px;line-height:1.35;padding:9px 12px;border:1px solid #dccfb6;border-radius:14px;background:#fbf8f2;max-height:120px;outline:none}
+.mc-input textarea:focus{border-color:#9A7C3E}
+.mc-input button{width:42px;height:42px;min-height:0!important;border-radius:50%;background:#150F0D;color:#E2BE72;font-size:16px;flex:0 0 42px}
+.mc-input button:disabled{opacity:.4}
+.mc-foot{font-size:10.5px;color:#9a8b70;text-align:center;padding:0 10px 8px;background:#fff}
+.mc-fab{position:relative}
+.mc-badge{position:absolute;top:-6px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#c62f3e;color:#fff;font-size:11px;line-height:19px;text-align:center}
+.mc-badge[hidden]{display:none}
+.mc-nudge{position:relative;max-width:270px;background:#fff;border:1px solid rgba(212,182,120,.7);border-radius:16px;padding:12px 30px 12px 14px;font-size:13px;color:#241c17;box-shadow:0 16px 40px -16px rgba(21,15,13,.45);animation:mcin .3s ease-out}
+.mc-nudge[hidden]{display:none}
+.mc-nudge-open{margin-top:8px;padding:7px 12px;border-radius:10px;background:#150F0D;color:#E2BE72;font-weight:600;font-size:12.5px;min-height:0!important}
+.mc-nudge-x{position:absolute;top:4px;right:6px;font-size:18px;color:#9a8b70;min-height:0!important}
+@keyframes mcin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (max-width:639px){
+ #ai-chat-window.mc-window{position:fixed;inset:0;width:100%;max-height:none;height:100dvh;border-radius:0;border:0}
+ html.mc-lock,html.mc-lock body{overflow:hidden}
+ html.mc-lock .mc-dock>.rounded-full,html.mc-lock .mc-nudge{display:none}
+}
+@media (prefers-reduced-motion:reduce){.mc-typing i,.mc-nudge{animation:none}}
+</style>
 </head>
 <body class="selection:bg-obsidian-900 selection:text-gold-200">
 <!-- Shared Pearlescent SVG Gradient -->
@@ -759,28 +830,28 @@ select option:disabled { color: #71675e !important; }
 </div>
 </div>
 <!-- Floating Consultant + Owner Buttons -->
-<div class="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
-<div class="hidden w-[320px] sm:w-[360px] bg-ivory-50 rounded-2xl border border-gold-400/50 shadow-2xl overflow-hidden flex flex-col max-h-[70vh]" id="ai-chat-window">
-<div class="bg-obsidian-900 text-white px-4 py-3 flex items-center justify-between">
-<div class="text-sm font-medium">Консультант «Мираж»</div>
-<button class="p-1 rounded-lg hover:bg-white/10" id="ai-chat-close" type="button"><svg class="lucide lucide-x w-4 h-4" data-lucide="x" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
+<div class="fixed bottom-4 right-4 flex flex-col items-end gap-2 mc-dock">
+<div class="hidden mc-window" id="ai-chat-window" role="dialog" aria-label="Консультант «Мираж»">
+<div class="mc-head"><div class="mc-ava" aria-hidden="true">М</div><div class="mc-title"><div>Консультант «Мираж»</div><div class="mc-status"><i></i>онлайн · отвечаем быстро</div></div>
+<button aria-label="Закрыть чат" class="mc-x" id="ai-chat-close" type="button">×</button></div>
+<div class="mc-channels"><a id="mc-tg" target="_blank" rel="noopener noreferrer">Telegram</a><a id="mc-wa" target="_blank" rel="noopener noreferrer" hidden>WhatsApp</a><a id="mc-call" hidden>Позвонить</a><button type="button" data-open-callback>Перезвоните мне</button></div>
+<div class="mc-focus" id="mc-focus" hidden></div>
+<div class="mc-msgs" id="ai-chat-messages" aria-live="polite"></div>
+<div class="mc-chips" id="mc-chips"></div>
+<form class="mc-input" id="ai-chat-form"><textarea id="ai-chat-input" rows="1" maxlength="600" placeholder="Напишите вопрос или телефон…" aria-label="Сообщение консультанту"></textarea><button id="mc-send" type="submit" aria-label="Отправить" disabled>➤</button></form>
+<div class="mc-foot">Ответит ИИ-консультант, сложные вопросы — менеджер. Оставьте телефон — перезвоним.</div>
 </div>
-<div class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-xs min-h-[180px] max-h-[300px]" id="ai-chat-messages"><div class="flex justify-start"><div class="max-w-[85%] rounded-2xl px-3 py-2 bg-white border border-ivory-200 text-ink-900">Здравствуйте! Я справочник «Мираж». Отвечаю по опубликованным характеристикам и условиям. Для подтверждения цены и наличия нужен менеджер.</div></div></div>
-<form class="p-2.5 bg-white border-t border-ivory-200 flex gap-2" id="ai-chat-form">
-<input class="flex-1 text-xs bg-ivory-50 border border-ivory-300 rounded-xl px-3 py-2 focus:outline-none focus:border-gold-600" id="ai-chat-input" placeholder="Задайте вопрос..." type="text"/>
-<button class="px-3 py-2 rounded-xl bg-obsidian-900 text-gold-200 text-xs font-semibold" type="submit">→</button>
-</form>
-</div>
+<div class="mc-nudge" id="mc-nudge" hidden><button type="button" class="mc-nudge-x" id="mc-nudge-x" aria-label="Скрыть">×</button><div id="mc-nudge-text"></div><button type="button" class="mc-nudge-open" id="mc-nudge-open">Спросить в чате</button></div>
 <div class="flex items-center rounded-full overflow-hidden shadow-xl border border-[#D5AC5A]/60 bg-obsidian-900/95 backdrop-blur-md">
 <button class="px-4 py-2.5 text-xs text-[#F3E5C8] hover:text-white border-r border-[#D5AC5A]/35 transition" id="btn-open-admin-fab" style="display:none" type="button">Кабинет</button>
-<button class="px-4 py-2.5 text-xs text-[#E2BE72] hover:text-white font-semibold transition" id="btn-toggle-ai-chat" type="button">Консультант</button>
+<button class="px-4 py-2.5 text-xs text-[#E2BE72] hover:text-white font-semibold transition mc-fab" id="btn-toggle-ai-chat" type="button"><i class="mc-dot" aria-hidden="true"></i>Консультант<span class="mc-badge" id="mc-badge" hidden>0</span></button>
 </div>
 </div>
 <!-- Toast -->
 <div class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[80] bg-obsidian-900 text-gold-100 border border-gold-400/40 px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm" id="toast">
 <span id="toast-msg"></span>
 </div>
-<script src="/assets/pricing.js"></script>
+<script src="/assets/pricing.js"></script><script src="/assets/consultant.js" defer></script>
 <script>
     // ==================== VERIFIED SUPPLIER CATALOG DATA ====================
     // No fabricated retail prices, no fabricated discounts, no fabricated stock counts, no fabricated reviews.
@@ -1349,6 +1420,7 @@ select option:disabled { color: #71675e !important; }
               ${roomPreview.enabled && /^https:\/\/(kovry-opt\.ru|carpet\.msk\.ru)\//.test((CATALOG_SRC[p.baseId] || '')) ? `<button type="button" id="pm-room-preview" class="sm:col-span-2 py-3.5 rounded-xl border-2 border-gold-500 bg-gold-100 text-ink-900 font-semibold text-sm hover:bg-gold-200 transition">✨ Примерить в моей комнате</button>` : ''}
               <div class="sm:col-span-2 rounded-xl p-3" style="background:#5b1a24;color:#fff">
                 <div class="text-sm font-semibold text-center mb-2">Уточнить у консультанта</div>
+                <button type="button" id="pm-ask-chat" style="background:#E2BE72;color:#150F0D;display:block;width:100%" class="py-3 mb-2 rounded-lg text-sm text-center font-semibold">💬 Спросить в чате — ответ сразу</button>
                 <div class="grid grid-cols-2 gap-2">
                   <a id="pm-share-telegram" target="_blank" rel="noopener noreferrer" style="background:#fff;color:#1f6aa5;display:block" class="py-3 rounded-lg text-sm text-center font-semibold">Telegram</a>
                   <a id="pm-ask-wa" target="_blank" rel="noopener noreferrer" style="background:#fff;color:#16703c;display:block" class="py-3 rounded-lg text-sm text-center font-semibold">WhatsApp</a>
@@ -1399,7 +1471,7 @@ select option:disabled { color: #71675e !important; }
         closeProductModal();
         document.getElementById('page-terms-modal').classList.remove('hidden');
       });
-            const tg=document.getElementById('pm-share-telegram'),wa=document.getElementById('pm-ask-wa'),inq=productInquiry(p,state.activeSizeIdx);tg.href=telegramShare(inq);wa.href=whatsappLink(inq);const ask=()=>{navigator.clipboard?.writeText(inq).catch(()=>{});track('consult',p.baseId||p.id,{size:p.sizes[state.activeSizeIdx]?.label});sendLead({kind:'consult',items:[{id:p.id,size:p.sizes[state.activeSizeIdx]?.label,qty:1}]});showToast('Сообщение скопировано и вставлено в чат — нажмите «Отправить»');};tg.onclick=ask;wa.onclick=ask;
+            const tg=document.getElementById('pm-share-telegram'),wa=document.getElementById('pm-ask-wa'),inq=productInquiry(p,state.activeSizeIdx);tg.href=telegramShare(inq);wa.href=whatsappLink(inq);const ask=()=>{navigator.clipboard?.writeText(inq).catch(()=>{});track('consult',p.baseId||p.id,{size:p.sizes[state.activeSizeIdx]?.label});sendLead({kind:'consult',items:[{id:p.id,size:p.sizes[state.activeSizeIdx]?.label,qty:1}]});showToast('Сообщение скопировано и вставлено в чат — нажмите «Отправить»');};tg.onclick=ask;wa.onclick=ask;document.getElementById('pm-ask-chat').onclick=()=>{track('consult',p.baseId||p.id,{size:p.sizes[state.activeSizeIdx]?.label});window.openConsultant&&window.openConsultant({focus:{id:p.id,sizeIdx:state.activeSizeIdx}});};
       document.getElementById('pm-wait-form')?.addEventListener('submit', async e => {
         e.preventDefault(); const btn = e.target.querySelector('button:not(.msel-btn)'); btn.disabled = true;
         const d = await sendLead({ kind: 'waitlist', phone: document.getElementById('pm-wait-phone').value, items: [{ id: p.id, size: p.sizes[state.activeSizeIdx]?.label, qty: 1 }] });
@@ -2036,59 +2108,6 @@ select option:disabled { color: #71675e !important; }
       });
       document.getElementById('admin-close').addEventListener('click', () => document.getElementById('admin-modal').classList.add('hidden'));
       document.getElementById('supplier-import-file').disabled = true;
-
-      // Consultant Chat (No Fitting Promises!)
-      const chatMsgs = [{ from: 'bot', text: 'Здравствуйте! Я консультант «Мираж». Подскажу по коврам, размерам, ценам, наличию и доставке. Сложные вопросы помогу передать менеджеру.' }];
-      try { const saved = JSON.parse(localStorage.getItem('mirazh-chat-v1') || 'null'); if (saved && saved.at > Date.now() - 86400000 && Array.isArray(saved.m)) chatMsgs.push(...saved.m.filter(m => m && (m.from === 'user' || m.from === 'bot') && typeof m.text === 'string').slice(-30)); } catch {}
-      const renderChat = () => {
-        const box = document.getElementById('ai-chat-messages');
-        box.innerHTML = chatMsgs.map(m => `<div class="flex ${m.from === 'user' ? 'justify-end' : 'justify-start'}"><div class="max-w-[85%] rounded-2xl px-3 py-2 ${m.from === 'user' ? 'bg-obsidian-900 text-gold-100' : 'bg-white border border-ivory-200 text-ink-900'}">${m.text}</div></div>`).join('');
-        box.scrollTop = box.scrollHeight;
-        try { localStorage.setItem('mirazh-chat-v1', JSON.stringify({ at: Date.now(), m: chatMsgs.slice(1).filter(m => m.text !== '…').slice(-30) })); } catch {}
-      };
-      renderChat();
-      document.getElementById('btn-toggle-ai-chat').addEventListener('click', () => { document.getElementById('ai-chat-window').classList.toggle('hidden'); pollOwner(); });
-      // Answers the manager typed in the cabinet arrive in this chat (checked while a question is waiting, up to 3 days).
-      let pollTimer = 0;
-      async function pollOwner() {
-        let since = '', waiting = 0; try { since = localStorage.getItem('mirazh-chat-seen') || ''; waiting = Number(localStorage.getItem('mirazh-chat-wait')) || 0; } catch {}
-        if (!waiting || waiting < Date.now() - 3 * 86400000) return;
-        try {
-          const r = await fetch('/api/catalog', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'chat-poll', visitorId: VISITOR, since }) });
-          const d = await r.json(); if (!r.ok || !Array.isArray(d.messages) || !d.messages.length) return;
-          for (const m of d.messages) chatMsgs.push({ from: 'bot', text: escapeHtml(m.text) });
-          try { localStorage.setItem('mirazh-chat-seen', d.messages[d.messages.length - 1].at); } catch {}
-          renderChat();
-          const w = document.getElementById('ai-chat-window'); if (w.classList.contains('hidden')) { w.classList.remove('hidden'); showToast('Пришёл ответ на ваш вопрос'); }
-        } catch {}
-      }
-      function startChatPoll() { clearInterval(pollTimer); pollTimer = setInterval(() => { if (!document.hidden) pollOwner(); }, 25000); }
-      try { if ((Number(localStorage.getItem('mirazh-chat-wait')) || 0) > Date.now() - 3 * 86400000) { startChatPoll(); setTimeout(pollOwner, 1500); } } catch {}
-      document.getElementById('ai-chat-close').addEventListener('click', () => document.getElementById('ai-chat-window').classList.add('hidden'));
-      document.getElementById('ai-chat-form').addEventListener('submit', e => {
-        e.preventDefault();
-        const inp = document.getElementById('ai-chat-input');
-        const q = inp.value.trim();
-        if (!q) return;
-        chatMsgs.push({ from: 'user', text: escapeHtml(q) });
-        inp.value = '';
-        renderChat();
-        chatMsgs.push({ from: 'bot', text: '…' }); renderChat();
-        const btn = e.target.querySelector('button:not(.msel-btn)'); if (btn) btn.disabled = true;
-        fetch('/api/catalog', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'chat', text: q, visitorId: VISITOR, page: location.href.slice(0, 300) }) })
-          .then(r => r.json().then(d => ({ ok: r.ok, d }))).catch(() => ({ ok: false, d: {} }))
-          .then(({ ok, d }) => {
-            chatMsgs.pop();
-            let text = ok && d.reply ? escapeHtml(d.reply) : escapeHtml(d.error || catalogAnswer(q));
-            if (!ok || d.handoff) {
-              const msg = 'Здравствуйте! Продолжаю разговор с сайта «Мираж». Мой вопрос: ' + q;
-              text += `<a href="${telegramShare(msg)}" target="_blank" rel="noopener noreferrer" class="block text-center py-2 mt-2 rounded-lg font-semibold" style="background:#1f6aa5;color:#fff">Продолжить в Telegram</a>`;
-              if (ok) { try { localStorage.setItem('mirazh-chat-wait', String(Date.now())); } catch {} startChatPoll(); }
-            }
-            if (d.reply !== null || !ok) chatMsgs.push({ from: 'bot', text });
-            renderChat(); if (btn) btn.disabled = false;
-          });
-      });
 
       // Global Escape & Lightbox arrows
       document.addEventListener('keydown', e => {
