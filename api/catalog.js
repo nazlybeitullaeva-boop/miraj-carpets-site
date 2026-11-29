@@ -84,6 +84,8 @@ module.exports=async(req,res)=>{
     }
     if(req.method!=='POST')throw a.fail(405,'Метод не поддерживается');
     a.safeRequest(req);const body=req.body||{};
+    // Public forms carry a few short fields: a huge body is junk, not a request (owner photo uploads are not limited here).
+    if(['lead','chat','chat-poll','track'].includes(body.action)&&Number(req.headers['content-length']||JSON.stringify(body).length)>32768)throw a.fail(413,'Слишком длинное сообщение');
     if(body.action==='lead'){// public: storefront request for the owner
       if(!configured())throw a.fail(503,'Приём заявок временно недоступен');
       const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();

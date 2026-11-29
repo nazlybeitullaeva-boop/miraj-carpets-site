@@ -99,7 +99,7 @@
 .lux-select:focus{outline:none;border-color:#d4af5f;background-color:rgba(212,175,95,.08)}
 .lux-select option{background:#1d1412;color:#f6ead0}
 .lux-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(212,175,95,.18)}
-.lux-sizes{grid-column:1/-1;margin-bottom:4px}.lux-sizes .lux-label small{font-weight:400;opacity:.6;text-transform:none;letter-spacing:0}.size-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.size-chip{font-size:13px;color:#f6ead0;padding:7px 11px;border-radius:10px;border:1px solid rgba(212,175,95,.3);background:rgba(255,255,255,.04);line-height:1.1;white-space:nowrap}.size-chip i{font-style:normal;font-size:11px;opacity:.55;margin-left:5px}.size-chip.on{background:linear-gradient(135deg,#e6c98a,#b8924a);color:#1d1412;border-color:transparent;font-weight:600}.size-chip.on i{opacity:.75}.size-chip:hover{border-color:rgba(212,175,95,.7)}.size-more{font-size:13px;color:#e6c98a;text-decoration:underline;padding:7px 6px}
+.lux-sizes{grid-column:1/-1;margin-bottom:4px}.lux-sizes .lux-label small{font-weight:400;opacity:.6;text-transform:none;letter-spacing:0}.size-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.size-chip{font-size:13px;color:#f6ead0;padding:7px 11px;border-radius:10px;border:1px solid rgba(212,175,95,.3);background:rgba(255,255,255,.04);line-height:1.1;white-space:nowrap}.size-chip i{font-style:normal;font-size:11px;opacity:.55;margin-left:5px}.size-chip.on{background:linear-gradient(135deg,#e6c98a,#b8924a);color:#1d1412;border-color:transparent;font-weight:600}.size-chip.on i{opacity:.75}.size-chip:hover{border-color:rgba(212,175,95,.7)}.size-chip.zero{opacity:.35}.size-more{font-size:13px;color:#e6c98a;text-decoration:underline;padding:7px 6px}
 .lux-chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#f6ead0;padding:9px 16px;border-radius:999px;border:1px solid rgba(212,175,95,.35);background:rgba(255,255,255,.04)}
 .lux-chip.gold-cta{background:linear-gradient(135deg,#e6c98a,#b8924a);color:#1d1412;border-color:transparent;font-weight:600}
 .lux-reset{font-size:13px;color:rgba(246,234,208,.75);text-decoration:underline;text-underline-offset:3px;padding:9px 4px}
@@ -862,17 +862,20 @@ select option:disabled { color: #71675e !important; }
     const selectedSizes=()=>state.size==='all'?[]:String(state.size).split('|').filter(Boolean);
     function sizeMatches(size){return state.size==='all'||selectedSizes().includes(size);}
     // Size in centimetres, as buyers say it: «2x2,9 м» → «200×290».
-    function sizeCm(size){const d=dimsOf(size);return d?d.map(v=>Math.round(v*100)).join('×'):String(size).replace(/ м$/,'');}
+    function sizeCm(size){const d=dimsOf(size);if(d)return d.map(v=>Math.round(v*100)).join('×');const r=String(size).match(/^Ковровая дорожка ([\d,]+) м$/);return r?'дорожка '+Math.round(parseFloat(r[1].replace(',','.'))*100):String(size).replace(/ м$/,'');}
     // Card size buttons in the same order: standard sizes first, then the rest from small to large.
     function sizeOrder(p){const rank=s=>{const i=POPULAR_SIZES.indexOf(variantFacets(s).size);return i<0?99:i;},area=s=>{const d=dimsOf(s.label);return d?d[0]*d[1]:999;};return p.sizes.map((s,i)=>({i,r:rank(s),a:area(s)})).sort((x,y)=>(x.r-y.r)||(x.a-y.a)||(x.i-y.i)).map(x=>x.i);}
     let sizesExpanded=false, SIZE_COUNTS=null;
     function renderSizeChips(){
       const box=document.getElementById('size-chips'); if(!box||!PRODUCTS.length) return;
-      if(!SIZE_COUNTS){SIZE_COUNTS=new Map();for(const p of PRODUCTS){for(const z of new Set(p.sizes.map(v=>variantFacets(v).size)))SIZE_COUNTS.set(z,(SIZE_COUNTS.get(z)||0)+1);}}
+      if(!SIZE_COUNTS){SIZE_COUNTS=new Map();for(const p of PRODUCTS){for(const z of new Set(p.sizes.map(v=>variantFacets(v).size)))SIZE_COUNTS.set(z,0);}}
+      // Counts follow the buyer's other filters (country, collection, shape, price…): 0 → the chip dims.
+      const live=new Map();const [lo,hi]=state.price==='all'?[0,Infinity]:state.price.split('-').map(Number);
+      for(const p of PRODUCTS){if(!passesFilters(p,true))continue;const seen=new Set();for(const v of p.sizes){const f=variantFacets(v);if(seen.has(f.size))continue;if(state.shape!=='all'&&f.shape!==state.shape)continue;if(state.price!=='all'&&!(v.retailPrice!==null&&v.retailPrice>=lo&&v.retailPrice<hi))continue;seen.add(f.size);live.set(f.size,(live.get(f.size)||0)+1);}}
       const pinned=POPULAR_SIZES.filter(v=>SIZE_COUNTS.has(v)), sel=selectedSizes();
       const rest=[...SIZE_COUNTS.keys()].filter(v=>!pinned.includes(v)).sort((a,b)=>{const x=dimsOf(a),y=dimsOf(b);return (x?x[0]*x[1]:1e6)-(y?y[0]*y[1]:1e6)||a.localeCompare(b,'ru',{numeric:true});});
       const shown=sizesExpanded?[...pinned,...rest]:[...pinned,...rest.filter(v=>sel.includes(v))];
-      const chip=v=>{const b=document.createElement('button');b.type='button';b.className='size-chip'+(sel.includes(v)?' on':'');b.setAttribute('aria-pressed',String(sel.includes(v)));b.dataset.size=v;b.innerHTML=escapeHtml(sizeCm(v))+'<i>'+SIZE_COUNTS.get(v)+'</i>';return b;};
+      const chip=v=>{const b=document.createElement('button');b.type='button';b.className='size-chip'+(sel.includes(v)?' on':'');b.setAttribute('aria-pressed',String(sel.includes(v)));b.dataset.size=v;const n=live.get(v)||0;if(!n&&!sel.includes(v))b.classList.add('zero');b.innerHTML=escapeHtml(sizeCm(v))+'<i>'+n+'</i>';return b;};
       const more=document.createElement('button');more.type='button';more.className='size-more';more.dataset.sizeMore='1';more.textContent=sizesExpanded?'Скрыть':'Показать все ('+SIZE_COUNTS.size+')';
       box.replaceChildren(...shown.map(chip),...(rest.length?[more]:[]));
     }
@@ -885,6 +888,24 @@ select option:disabled { color: #71675e !important; }
       const [lo,hi]=state.price==='all'?[0,Infinity]:state.price.split('-').map(Number);
       return p.sizes.map((v,i)=>[v,i]).filter(([v])=>{const f=variantFacets(v);return sizeMatches(f.size)&&(state.shape==='all'||f.shape===state.shape)&&(state.price==='all'||(v.retailPrice!==null&&v.retailPrice>=lo&&v.retailPrice<hi));}).map(([,i])=>i);
     }
+    // Every filter except the size/shape/price of a variant can be skipped: the size chips count with all the OTHER filters (like altyn-kovri.ru).
+    function passesFilters(p, skipVariant = false) {
+      if (state.category !== 'all' && p.category !== state.category) return false;
+      if (state.collection !== 'all' && p.collection !== state.collection) return false;
+      if (state.material !== 'all' && p.material !== state.material) return false;
+      if (state.country !== 'all' && p.country !== state.country) return false;
+      if (!skipVariant && !matchesVariant(p)) return false;
+      if (state.favsOnly && !state.favorites.has(p.id)) return false;
+      if (state.saleOnly && !p.sale) return false;
+      if (state.pick !== 'all' && !hasPick(p, state.pick)) return false;
+      if (state.inStockOnly && !p.sizes.some(inStock)) return false;
+      if (state.color !== 'all' && !(p.colors || []).includes(state.color)) return false;
+      if (state.design !== 'all' && !(p.designs || []).includes(state.design)) return false;
+      if (state.pile !== 'all' && p.pile !== state.pile) return false;
+      if (state.room !== 'all' && !(p.rooms || []).includes(state.room)) return false;
+      if (state.search.trim() && !matchesQuery(p, state.search)) return false;
+      return true;
+    }
     function matchesVariant(p) { return matchingSizes(p).length > 0; }
     const inStock = sz => /^В наличии/.test(sz.stockStatus || '');
     function stockSummary(p) {
@@ -893,8 +914,10 @@ select option:disabled { color: #71675e !important; }
       return 'Нет в наличии';
     }
     function shownPrice(p) {
-      const idx=matchingSizes(p),prices=(idx.length?idx:p.sizes.map((_,i)=>i)).map(i=>p.sizes[i].retailPrice).filter(v=>v!==null);
-      return {min:prices.length?Math.min(...prices):null,many:prices.length>1,first:idx.length?idx[0]:0};
+      const idx=matchingSizes(p),pool=(idx.length?idx:p.sizes.map((_,i)=>i)).filter(i=>p.sizes[i].retailPrice!==null);
+      // Like altyn-kovri.ru: the card names the size its price is for (the cheapest of the matching sizes).
+      const best=pool.reduce((b,i)=>b===null||p.sizes[i].retailPrice<p.sizes[b].retailPrice?i:b,null);
+      return {min:best===null?null:p.sizes[best].retailPrice,many:pool.length>1,first:best!==null?best:(idx.length?idx[0]:0),label:best===null?'':(p.sizes[best].perMeter?'':'за ')+sizeCm(variantFacets(p.sizes[best]).size).replace(/^дорожка /,'ширина ')+' см'};
     }
     const FILTER_LABELS = { category: null, collection: 'Коллекция', material: 'Материал', shape: 'Форма', size: 'Размер', country: 'Страна', color: 'Цвет', design: 'Стиль', pile: 'Ворс', room: 'Комната', price: 'Цена' };
     if (typeof document.getElementById === 'function') document.getElementById('filters-toggle')?.addEventListener('click', e => { const o = document.getElementById('lux-filters').classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', String(o)); });
@@ -1053,23 +1076,7 @@ select option:disabled { color: #71675e !important; }
     }
     function renderCatalog() {
       document.getElementById('catalog-more')?.remove();
-      const list = PRODUCTS.filter(p => {
-        if (state.category !== 'all' && p.category !== state.category) return false;
-        if (state.collection !== 'all' && p.collection !== state.collection) return false;
-        if (state.material !== 'all' && p.material !== state.material) return false;
-        if (state.country !== 'all' && p.country !== state.country) return false;
-        if (!matchesVariant(p)) return false;
-        if (state.favsOnly && !state.favorites.has(p.id)) return false;
-        if (state.saleOnly && !p.sale) return false;
-        if (state.pick !== 'all' && !hasPick(p, state.pick)) return false;
-        if (state.inStockOnly && !p.sizes.some(inStock)) return false;
-        if (state.color !== 'all' && !(p.colors || []).includes(state.color)) return false;
-        if (state.design !== 'all' && !(p.designs || []).includes(state.design)) return false;
-        if (state.pile !== 'all' && p.pile !== state.pile) return false;
-        if (state.room !== 'all' && !(p.rooms || []).includes(state.room)) return false;
-        if (state.search.trim() && !matchesQuery(p, state.search)) return false;
-        return true;
-      });
+      const list = PRODUCTS.filter(p => passesFilters(p));
 
       const noPhoto=p=>p.photos[0].src.startsWith('/assets/')?1:0,rank=p=>noPhoto(p)*10+({'В наличии':0,'Под заказ':1}[stockSummary(p)]??2);list.sort((a,b)=>rank(a)-rank(b)||(MIX.get(a.id)??0)-(MIX.get(b.id)??0));
       if(state.sort==='name')list.sort((a,b)=>noPhoto(a)-noPhoto(b)||a.name.localeCompare(b.name,'ru',{numeric:true}));
@@ -1112,7 +1119,7 @@ select option:disabled { color: #71675e !important; }
               </div>
               <div class="mt-auto pt-2 sm:pt-3 border-t border-ivory-200 space-y-2 sm:space-y-2.5">
                 <div>
-                  <div class="text-[15px] sm:text-base font-semibold text-ink-900">${(()=>{const sp=shownPrice(p);return sp.min===null?fmtPrice(null):(sp.many?'от ':'')+fmtPrice(sp.min)+unit(p.sizes[0]);})()}${p.sale?' <span class="ml-1 px-2 py-0.5 rounded-full bg-oxblood-700 text-white text-[10px] align-middle">Распродажа</span>':''}</div>
+                  <div class="text-[15px] sm:text-base font-semibold text-ink-900">${(()=>{const sp=shownPrice(p);return sp.min===null?fmtPrice(null):fmtPrice(sp.min)+unit(p.sizes[0])+(sp.label?' <span class="text-[11px] sm:text-xs font-normal text-ink-500 whitespace-nowrap">'+escapeHtml(sp.label)+'</span>':'');})()}${p.sale?' <span class="ml-1 px-2 py-0.5 rounded-full bg-oxblood-700 text-white text-[10px] align-middle">Распродажа</span>':''}</div>
                   <div class="text-[10px] sm:text-[11px] text-ink-500 mt-0.5"><span class="hidden sm:inline">${p.pricePerM2?fmtPrice(p.pricePerM2)+' за м² · ':''}</span>${p.sizes.length>1?`<span class="sm:hidden">${p.sizes.length} ${p.sizes.length % 10 >= 2 && p.sizes.length % 10 <= 4 && (p.sizes.length % 100 < 12 || p.sizes.length % 100 > 14) ? 'размера' : 'размеров'} · </span>`:''}${escapeHtml(stockSummary(p))}</div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2">
