@@ -44,9 +44,13 @@
         paid.onclick = async () => { const def = (d.payment && d.payment.amount) || l.total || ''; const v = prompt(`Сумма, которая пришла по заказу ${l.number}, ₽`, def); if (v === null) return; paid.disabled = true; try { await api('/api/catalog', { action: 'lead-paid', id: l.id, amount: Number(String(v).replace(/\D/g, '')) || undefined }); el('status').textContent = `Оплата по заказу ${l.number} записана.`; await load(); } catch (e) { el('status').textContent = e.message; paid.disabled = false; } };
         row.append(paid);
       }
+      // The buyer hears about «в работе» / «завершена» in the chat where they wrote (Telegram or the site chat), unless unticked.
+      const canTell = l.kind === 'order' && (d.telegramChat || d.visitorId) && (l.status === 'new' || l.status === 'in_work');
+      let tell = null;
+      if (canTell) { const lab = node('label'); lab.style.cssText = 'display:inline-flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap;width:auto;margin:0 6px'; tell = document.createElement('input'); tell.type = 'checkbox'; tell.style.cssText = 'width:18px;height:18px;min-height:0;margin:0;flex:none'; tell.checked = true; lab.append(tell, document.createTextNode(d.telegramChat ? 'Сообщить покупателю в Telegram' : 'Сообщить покупателю в чат на сайте')); row.append(lab); }
       for (const [st, label] of NEXT[l.status] || []) {
         const b = node('button', label); b.type = 'button';
-        b.onclick = async () => { b.disabled = true; try { await api('/api/catalog', { action: 'lead-status', id: l.id, status: st, note: note.value }); el('status').textContent = `Заявка ${l.number}: ${STATUS[st].toLowerCase()}.`; await load(); } catch (e) { el('status').textContent = e.message; b.disabled = false; } };
+        b.onclick = async () => { b.disabled = true; try { const r = await api('/api/catalog', { action: 'lead-status', id: l.id, status: st, note: note.value, notify: !!(tell && tell.checked) && ((l.status === 'new' && st === 'in_work') || (l.status === 'in_work' && st === 'done')) }); el('status').textContent = `Заявка ${l.number}: ${STATUS[st].toLowerCase()}.` + (r.told ? ` Покупателю отправлено ${r.told}.` : ''); await load(); } catch (e) { el('status').textContent = e.message; b.disabled = false; } };
         row.append(b);
       }
       if (role === 'owner' && l.status === 'canceled') { const del = node('button', 'Удалить навсегда'); del.type = 'button'; del.className = 'secondary'; del.onclick = async () => { if (!confirm(`Удалить заявку ${l.number} без возможности восстановления?`)) return; try { await api('/api/catalog', { action: 'lead-delete', id: l.id }); await load(); } catch (e) { el('status').textContent = e.message; } }; row.append(del); }

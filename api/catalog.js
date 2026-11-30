@@ -163,7 +163,10 @@ module.exports=async(req,res)=>{
     if(body.action==='lead-reply'){a.permit(user,['owner','editor']);const p=await db();
       const lead=(await p.query('SELECT * FROM mirazh_leads WHERE id=$1',[String(body.id||'').slice(0,64)])).rows[0];if(!lead)throw a.fail(404,'Заявка не найдена');
       try{return res.json({ok:true,where:await telegram.replyToLead(p,lead,body.text,user.username)});}catch(e){throw a.fail(e.status||502,e.message);}}
-    if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});return res.json({ok:true,lead:row});}
+    if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});
+      // Tell the buyer in their chat (Telegram or the site chat) that the order is in work / done — only when the owner left the tick on.
+      let told='';if(body.notify===true){try{told=await leads.tellBuyer(await db(),row,{telegram,ai});}catch{}}
+      return res.json({ok:true,lead:row,told});}
     a.permit(user,['owner']);
     const {name,value}=validate(body);
     await tx(async c=>{
