@@ -1004,6 +1004,8 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       try {
         const r = await fetch('/api/catalog', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'lead', visitorId: VISITOR, website: document.getElementById('hp-website')?.value || '', page: location.href.slice(0, 300), ...payload }), signal: AbortSignal.timeout(8000) });
         const d = await r.json().catch(() => ({}));
+        // After an order the site chat listens for the manager's messages (status of the order) for 3 days.
+        if (r.ok && d.number && payload && payload.kind === 'order') { try { localStorage.setItem('mirazh-chat-wait', String(Date.now())); } catch {} }
         return r.ok ? d : { error: d.error || 'Не удалось передать заявку' };
       } catch { return { error: 'Нет связи с сервером' }; }
     }

@@ -158,7 +158,10 @@ module.exports=async(req,res)=>{
       const replies=[...(d.replies||[]),{text,at:new Date().toISOString(),by:user.username}].slice(-20);
       await p.query("UPDATE mirazh_leads SET details=$2,status=CASE WHEN status='new' THEN 'in_work' ELSE status END,handled_by=$3,updated_at=now() WHERE id=$1",[lead.id,JSON.stringify({...d,replies}),user.username]);
       return res.json({ok:true,where});}
-    if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});return res.json({ok:true,lead:row});}
+    if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});
+      // Tell the buyer in their chat (Telegram or the site chat) that the order is in work / done — only when the owner left the tick on.
+      let told='';if(body.notify===true){try{told=await leads.tellBuyer(await db(),row,{telegram,ai});}catch{}}
+      return res.json({ok:true,lead:row,told});}
     a.permit(user,['owner']);
     const {name,value}=validate(body);
     await tx(async c=>{

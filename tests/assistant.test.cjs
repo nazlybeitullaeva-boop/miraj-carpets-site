@@ -257,3 +257,17 @@ test('site chat without an AI key: a carpet search answers with matching carpets
   assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.handoff, false); assert.match(r.data.reply, /Подобрал/);
   assert.ok(Array.isArray(r.data.products) && r.data.products.length > 0);
 });
+
+test('order status: the buyer is told «в работе» / «завершён» in their chat when the owner leaves the tick on', async () => {
+  let r = await request(api, { action: 'lead', kind: 'order', phone: '+7 900 555-00-11', visitorId: 'visitor-0950', items: [{ id: catalog[0].id, size: catalog[0].sizes[0].label, qty: 1 }] });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const lead = (await global.__mirazhTestPool.query('SELECT id,number FROM mirazh_leads WHERE number=$1', [r.data.number])).rows[0];
+  r = await request(api, { action: 'lead-status', id: lead.id, status: 'in_work', note: 'внутренняя заметка', notify: true }, key);
+  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.told, 'в чат на сайте');
+  let poll = await request(api, { action: 'chat-poll', visitorId: 'visitor-0950' });
+  assert.match(poll.data.messages.at(-1).text, new RegExp(lead.number + '.*в работу'));
+  assert.ok(poll.data.messages.every(m => !/внутренняя заметка/.test(m.text)), 'the internal note is never sent');
+  r = await request(api, { action: 'lead-status', id: lead.id, status: 'done', notify: false }, key);
+  assert.equal(r.data.told, ''); poll = await request(api, { action: 'chat-poll', visitorId: 'visitor-0950' });
+  assert.ok(!poll.data.messages.some(m => /завершён/.test(m.text)), 'unticked: nothing is sent');
+});
