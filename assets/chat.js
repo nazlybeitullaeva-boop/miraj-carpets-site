@@ -1,4 +1,4 @@
-// Site chat «Менеджер Мираж» (the one ИИ-менеджер, lib/manager.cjs) in the manner of Telegram: text with replies and copy, photos (gallery, camera,
+// Site chat «Менеджер Kilim» (the one ИИ-менеджер, lib/manager.cjs) in the manner of Telegram: text with replies and copy, photos (gallery, camera,
 // paste, drag & drop), voice messages (hold the mic to record, slide left to cancel, up to lock; a tap records
 // hands-free), transcripts, typing indicator, read ticks, date separators, a photo viewer and history that survives reloads.
 // It also knows the carpet that is open (and attaches it to every question), shows carpet cards with «Открыть» /
@@ -93,13 +93,13 @@
       if (!m || m.classList.contains('hidden') || !st || !st.activeProductId) return null;
       return product(st.activeProductId) ? { id: st.activeProductId, sizeIdx: st.activeSizeIdx || 0 } : null;
     }
-    const greeting = () => { const p = focus && product(focus.id); return p ? `Здравствуйте! Подскажу по ковру «${p.name}»: цена, наличие, доставка, видео. Спрашивайте текстом, голосом 🎤 или пришлите фото 📷` : 'Здравствуйте! Я консультант «Мираж» 🤝 Подскажу цену и наличие любого размера, помогу подобрать ковёр (например: «бежевый 2×3 до 20 тысяч»), расскажу про доставку. Можно написать, отправить голосовое 🎤 или фото 📷 — ковёр, который ищете, или вашу комнату. Или просто оставьте телефон — менеджер свяжется.'; };
+    const greeting = () => { const p = focus && product(focus.id); return p ? `Здравствуйте! Подскажу по ковру «${p.name}»: цена, наличие, доставка, видео. Спрашивайте текстом, голосом 🎤 или пришлите фото 📷` : 'Здравствуйте! Я консультант «Kilim» 🤝 Подскажу цену и наличие любого размера, помогу подобрать ковёр (например: «бежевый 2×3 до 20 тысяч»), расскажу про доставку. Можно написать, отправить голосовое 🎤 или фото 📷 — ковёр, который ищете, или вашу комнату. Или просто оставьте телефон — менеджер свяжется.'; };
     // Text for Telegram / WhatsApp: the carpet, size and price, or the last question.
     function handoffText() {
       const p = focus && product(focus.id), inq = G('productInquiry');
       if (p && inq) return inq(p, focus.sizeIdx);
       const last = [...msgs].reverse().find(m => m.from === 'user' && (m.text || m.transcript));
-      return 'Здравствуйте! Пишу с сайта «Мираж».' + (last ? ' Мой вопрос: ' + (last.text || last.transcript) : '');
+      return 'Здравствуйте! Пишу с сайта «Kilim».' + (last ? ' Мой вопрос: ' + (last.text || last.transcript) : '');
     }
     const transcriptText = () => msgs.filter(m => !m.form).slice(-8).map(m => (m.from === 'user' ? 'Клиент: ' : 'Менеджер: ') + (m.photos ? '[фото] ' : '') + (m.voice ? '🎤 ' : '') + String(m.text || m.transcript || '').replace(/\s+/g, ' ').slice(0, 300)).join('\n');
     function chipList() {
@@ -112,7 +112,7 @@
     if (!win) return;
     win.className = 'hidden mc';
     win.innerHTML = `
-      <div class="mc-head"><div class="mc-ava" aria-hidden="true"><img src="/assets/logo-96.webp?v=4" alt="" width="42" height="42"></div><div class="mc-title"><b>Менеджер «Мираж»</b><small id="mc-status">онлайн</small></div>
+      <div class="mc-head"><div class="mc-ava" aria-hidden="true"><img src="/assets/logo-96.webp?v=4" alt="" width="42" height="42"></div><div class="mc-title"><b>Менеджер «Kilim»</b><small id="mc-status">онлайн</small></div>
         <button type="button" class="mc-hbtn" id="ai-chat-close" aria-label="Закрыть чат">${ICON.close}</button></div>
       <div class="mc-channels"><a id="mc-tg" target="_blank" rel="noopener noreferrer">Telegram</a><a id="mc-wa" target="_blank" rel="noopener noreferrer" hidden>WhatsApp</a><a id="mc-call" hidden>Позвонить</a><button type="button" data-open-callback>Связаться с менеджером</button></div>
       <div class="mc-focus" id="mc-focus" hidden></div>

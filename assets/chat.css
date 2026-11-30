@@ -1,4 +1,4 @@
-/* Site chat «Консультант Мираж»: Telegram-style messages, photos, voice messages. */
+/* Site chat «Консультант Kilim»: Telegram-style messages, photos, voice messages. */
 #ai-chat-window.mc{position:relative;display:flex;flex-direction:column;width:min(400px,calc(100vw - 24px));height:min(620px,calc(100dvh - 120px));max-height:none;background:#efe7da;border:1px solid rgba(212,182,120,.5);border-radius:18px;box-shadow:0 24px 60px -12px rgba(21,15,13,.45);overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#1C1614}
 #ai-chat-window.mc.hidden{display:none!important}
 .mc *{box-sizing:border-box}
