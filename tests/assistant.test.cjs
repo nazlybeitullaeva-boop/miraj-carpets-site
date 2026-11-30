@@ -73,7 +73,9 @@ test('AI consultant: short grounded request, cache for repeated first questions,
     assert.equal(r.data.handoff, true); assert.match(r.data.reply, /84 000 ₽/, 'prices from the facts survive a handoff'); assert.match(r.data.reply, /номер телефона/);
     global.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
     r = await request(api, { action: 'chat', text: 'Какой ворс у турецких ковров?', visitorId: 'visitor-0006', ip: '10.0.0.6' });
-    assert.equal(r.data.handoff, true, 'model errors are handed to Kemal instead of failing');
+    assert.equal(r.data.handoff, false, 'model error: general know-how is answered without the model'); assert.match(r.data.reply, /Короткий ворс/);
+    r = await request(api, { action: 'chat', text: 'Какая гарантия на турецкие ковры?', visitorId: 'visitor-0008', ip: '10.0.0.8' });
+    assert.equal(r.data.handoff, true, 'model errors on the rest are handed to Kemal instead of failing');
   } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
 });
 
@@ -277,4 +279,16 @@ test('sizes written with a slash and sizes larger than the whole catalogue', asy
   const big = ai.biggerThanAll(list, ai.norm('ковер 6/10'), {});
   assert.match(big, /Такого большого размера \(6x10 м\) в каталоге нет/); assert.equal((big.match(/\?product=/g) || []).length, 3);
   assert.equal(ai.biggerThanAll(list, ai.norm('ковер 2/3'), {}), '', 'normal sizes exist: no such note');
+});
+
+test('without the model: expert answers on size by room, care, kids and pets; a concrete search still lists carpets', async () => {
+  const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
+  const say = q => (ai.offline(ai.norm(q), {}, list, {}, 'bot') || {}).reply || '';
+  assert.match(say('Какой ковер взять в гостиную 18 м2?'), /2x3 или 2,4x3,4/);
+  assert.match(say('Как ухаживать за ковром?'), /пылесосить/);
+  assert.match(say('У нас кот, какой ковёр лучше?'), /короткий ворс/);
+  assert.match(say('Есть ковёр 2х3 серый? у нас кот'), /\?product=/, 'size and colour: catalogue first');
+  const p = list.find(x => x.collection === 'ISFAHAN');
+  assert.match(ai.relevant(list, ai.norm('isfahan 2x3'), {}).length ? 'ok' : '', /ok/);
+  assert.ok(p.specs && p.specs.pile, 'collection specs are attached to products');
 });
