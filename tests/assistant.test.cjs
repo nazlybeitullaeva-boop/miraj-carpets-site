@@ -92,6 +92,12 @@ test('Telegram: secret-checked webhook, Business replies in Kemal chats, owner r
     sent.length = 0;
     await hook({ business_message: { business_connection_id: 'bc1', chat: { id: 42, type: 'private' }, from: { id: 42 }, text: 'Спасибо, жду' } });
     assert.equal(sent.filter(x => x.m === 'sendMessage').length, 0, 'Kemal answers himself — the bot stays silent');
+    sent.length = 0; // a handed-over question does not silence the assistant for the buyer's next questions
+    await hook({ business_message: { business_connection_id: 'bc1', chat: { id: 43, type: 'private' }, from: { id: 43 }, text: 'Можно вернуть ковёр, если не подойдёт?' } });
+    assert.match(sent.find(x => x.m === 'sendMessage').body.text, /Уточню/);
+    sent.length = 0;
+    await hook({ business_message: { business_connection_id: 'bc1', chat: { id: 43, type: 'private' }, from: { id: 43 }, text: 'А доставка в Казань сколько стоит?' } });
+    assert.match((sent.find(x => x.m === 'sendMessage') || { body: { text: '' } }).body.text, /СДЭК/, 'next question answered right away');
     const prod = catalog.find(p => p.sizes.length > 1);
     r = await request(api, { action: 'stock-set', id: prod.id, status: 'out' }, key); assert.equal(r.status, 200);
     await hook({ message: { chat: { id: 55, type: 'private' }, from: { id: 55, first_name: 'Ильяс', username: 'ilyas' }, text: `/start w_${prod.id}__0` } });
@@ -259,4 +265,13 @@ test('site chat without an AI key: a carpet search answers with matching carpets
   const r = await request(api, { action: 'chat', text: 'Нужен серый ковёр 2 на 3 до 25 тысяч', visitorId: 'visitor-0901', ip: '10.0.0.91' });
   assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.handoff, false); assert.match(r.data.reply, /Подобрал/);
   assert.ok(Array.isArray(r.data.products) && r.data.products.length > 0);
+});
+
+test('sizes written with a slash and sizes larger than the whole catalogue', async () => {
+  assert.deepEqual(ai.parseQuery(ai.norm('Мне нужен ковер 6/10')).sz, [6, 10]);
+  assert.deepEqual(ai.parseQuery(ai.norm('160/230')).sz, [1.6, 2.3]);
+  const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
+  const big = ai.biggerThanAll(list, ai.norm('ковер 6/10'), {});
+  assert.match(big, /Такого большого размера \(6x10 м\) в каталоге нет/); assert.equal((big.match(/\?product=/g) || []).length, 3);
+  assert.equal(ai.biggerThanAll(list, ai.norm('ковер 2/3'), {}), '', 'normal sizes exist: no such note');
 });
