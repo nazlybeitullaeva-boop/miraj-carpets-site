@@ -292,3 +292,23 @@ test('without the model: expert answers on size by room, care, kids and pets; a 
   assert.match(ai.relevant(list, ai.norm('isfahan 2x3'), {}).length ? 'ok' : '', /ok/);
   assert.ok(p.specs && p.specs.pile, 'collection specs are attached to products');
 });
+
+test('follow-ups: sizes in words, a named model without the size, the model remembered from earlier messages, plain links', async () => {
+  assert.deepEqual(ai.parseQuery(ai.norm('Посчитай просто два на два сколько выйдет')).sz, [2, 2]);
+  assert.deepEqual(ai.parseQuery(ai.norm('полтора на два')).sz, [1.5, 2]);
+  const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
+  const f = ai.relevant(list, ai.norm('Paris 4140 PIGEON два на два'), {});
+  assert.deepEqual(f.sizeMissing, [2, 2]); assert.equal(f[0].name, 'Paris 4140 PIGEON', 'the model is shown with the sizes it has');
+  assert.equal(ai.plainLinks('из каталога [https://uzor-doma.vercel](https://uzor-doma.vercel).app/#catalog](https://uzor-doma.vercel.app/#catalog) (можно'), 'из каталога https://uzor-doma.vercel.app/#catalog (можно');
+  assert.equal(ai.plainLinks('Смотрите [каталог](https://x.ru/a).'), 'Смотрите каталог https://x.ru/a.');
+  // the next message «посчитай два на два» searches with the model named before
+  process.env.GEMINI_API_KEY = 'k'; process.env.GEMINI_CHAT_MODEL = 'gemini-2.5-flash'; const calls = [];
+  global.fetch = async (url, opts) => { calls.push(JSON.parse(opts.body)); return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ answer: 'Размера 2x2 нет, есть 1,5x2,25 м — 25 313 ₽.', handoff: false }) }] } }] }) }; };
+  try {
+    const pool = { query: async () => ({ rows: [] }) };
+    const ctx = { pool, contacts: {}, effectivePricing: async () => ({ collections: require('../data/pricing.json').collections }), stock: {}, limit: async () => {}, channel: 'business' };
+    await ai.answer('Посчитай просто два на два сколько выйдет', { history: [{ role: 'user', text: 'Ковёр Paris 4140 PIGEON — цена и наличие?' }, { role: 'model', text: '90 000 ₽' }] }, ctx);
+    const prompt = calls[0].contents.at(-1).parts[0].text;
+    assert.match(prompt, /НЕТ размера 2x2 м/); assert.match(prompt, /Paris 4140 PIGEON .*1,5x2,25 м — 25\s313 ₽/);
+  } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
+});
