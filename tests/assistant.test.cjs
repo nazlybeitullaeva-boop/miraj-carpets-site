@@ -30,6 +30,8 @@ test('rules answer greetings, contacts and exact articles without the model', as
   assert.match(ai.SYSTEM, /каждый ответ с ценой заканчивай одним мягким следующим шагом/);
   assert.match(ai.SYSTEM, /цена за самый маленький размер/);
   assert.match(ai.SYSTEM, /обрезка ковра под размер, опт — handoff/);
+  assert.match(ai.SYSTEM, /ЗНАНИЯ/); assert.match(ai.SYSTEM, /Под обеденным столом/); assert.match(ai.SYSTEM, /Вискоза — шелковистый блеск, но боится воды/);
+  assert.match(ai.SYSTEM, /материал называй только из ФАКТОВ/, 'general know-how never becomes a claim about a specific carpet');
   const found = ai.relevant(list, ai.norm('Иранский ковёр 2х3 есть?'), {});
   assert.ok(found.length > 0 && found.every(x => x.country === 'Иран'));
 });
@@ -58,7 +60,7 @@ test('AI consultant: short grounded request, cache for repeated first questions,
     let r = await request(api, { action: 'chat', text: 'Есть иранский ковёр 2х3?', visitorId: 'visitor-0003', ip: '10.0.0.3' });
     assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /иранские/); assert.equal(calls.length, 1);
     const sent = calls[0].body;
-    assert.equal(sent.generationConfig.maxOutputTokens, 400); assert.deepEqual(sent.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+    assert.equal(sent.generationConfig.maxOutputTokens, 700); assert.deepEqual(sent.generationConfig.thinkingConfig, { thinkingBudget: 0 });
     assert.match(sent.systemInstruction.parts[0].text, /НЕ выдумывай/);
     const prompt = sent.contents.at(-1).parts[0].text; assert.match(prompt, /Иран/); assert.ok(prompt.length < 6000, 'facts stay short: ' + prompt.length);
     r = await request(api, { action: 'chat', text: 'есть иранский ковер 2х3', visitorId: 'visitor-0004', ip: '10.0.0.4' });
@@ -66,9 +68,14 @@ test('AI consultant: short grounded request, cache for repeated first questions,
     answer = { answer: 'не знаю', handoff: true };
     r = await request(api, { action: 'chat', text: 'Когда привезёте новую партию из Тебриза?', visitorId: 'visitor-0005', ip: '10.0.0.5' });
     assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Уточню/); assert.doesNotMatch(r.data.reply, /не знаю/);
+    answer = { answer: 'Ковра 6x10 м нет, самые большие — 4x6 м за 84 000 ₽ и 4x5 м за 40 000 ₽. Изготовление под ваш размер уточню у менеджера.', handoff: true };
+    r = await request(api, { action: 'chat', text: 'Нужен ковёр 6 на 10 под заказ', visitorId: 'visitor-0007', ip: '10.0.0.7' });
+    assert.equal(r.data.handoff, true); assert.match(r.data.reply, /84 000 ₽/, 'prices from the facts survive a handoff'); assert.match(r.data.reply, /номер телефона/);
     global.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
     r = await request(api, { action: 'chat', text: 'Какой ворс у турецких ковров?', visitorId: 'visitor-0006', ip: '10.0.0.6' });
-    assert.equal(r.data.handoff, true, 'model errors are handed to Kemal instead of failing');
+    assert.equal(r.data.handoff, false, 'model error: general know-how is answered without the model'); assert.match(r.data.reply, /Короткий ворс/);
+    r = await request(api, { action: 'chat', text: 'Какая гарантия на турецкие ковры?', visitorId: 'visitor-0008', ip: '10.0.0.8' });
+    assert.equal(r.data.handoff, true, 'model errors on the rest are handed to Kemal instead of failing');
   } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
 });
 
@@ -90,6 +97,12 @@ test('Telegram: secret-checked webhook, Business replies in Kemal chats, owner r
     sent.length = 0;
     await hook({ business_message: { business_connection_id: 'bc1', chat: { id: 42, type: 'private' }, from: { id: 42 }, text: 'Спасибо, жду' } });
     assert.equal(sent.filter(x => x.m === 'sendMessage').length, 0, 'Kemal answers himself — the bot stays silent');
+    sent.length = 0; // a handed-over question does not silence the assistant for the buyer's next questions
+    await hook({ business_message: { business_connection_id: 'bc1', chat: { id: 43, type: 'private' }, from: { id: 43 }, text: 'Можно вернуть ковёр, если не подойдёт?' } });
+    assert.match(sent.find(x => x.m === 'sendMessage').body.text, /Уточню/);
+    sent.length = 0;
+    await hook({ business_message: { business_connection_id: 'bc1', chat: { id: 43, type: 'private' }, from: { id: 43 }, text: 'А доставка в Казань сколько стоит?' } });
+    assert.match((sent.find(x => x.m === 'sendMessage') || { body: { text: '' } }).body.text, /СДЭК/, 'next question answered right away');
     const prod = catalog.find(p => p.sizes.length > 1);
     r = await request(api, { action: 'stock-set', id: prod.id, status: 'out' }, key); assert.equal(r.status, 200);
     await hook({ message: { chat: { id: 55, type: 'private' }, from: { id: 55, first_name: 'Ильяс', username: 'ilyas' }, text: `/start w_${prod.id}__0` } });
@@ -133,6 +146,7 @@ test('Telegram AI manager: order from the chat, payment by transfer goes to the 
   try {
     await hook({ message: { chat: { id: 701, type: 'private' }, from: { id: 701, first_name: 'Ахмед', username: 'ahmed_k' }, text: 'Беру BIANCA F427AC 3 на 4' } });
     const reply = sent.find(x => x.m === 'sendMessage').body.text; assert.match(reply, /Заявка З-\d{6}-\d{4} оформлена/);
+    const typing = sent.findIndex(x => x.m === 'sendChatAction'); assert.ok(typing >= 0 && typing < sent.findIndex(x => x.m === 'sendMessage'), '«печатает…» shown before the answer'); assert.equal(sent[typing].body.action, 'typing');
     let order = (await leadsOf('order')).find(l => l.details.chatKey === 'tg:701'); assert.ok(order, 'order created from the chat'); assert.equal(order.total, 30000); assert.equal(order.details.telegramUser, 'ahmed_k');
     sent.length = 0; model = { answer: 'Спасибо!', handoff: false, intent: 'none' };
     await hook({ message: { chat: { id: 701, type: 'private' }, from: { id: 701, username: 'ahmed_k' }, text: 'Перевёл 30 000 ₽' } });
@@ -298,4 +312,79 @@ test('site chat without an AI key: a carpet search answers with matching carpets
   const r = await request(api, { action: 'chat', text: 'Нужен серый ковёр 2 на 3 до 25 тысяч', visitorId: 'visitor-0901', ip: '10.0.0.91' });
   assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.handoff, false); assert.match(r.data.reply, /Подобрал/);
   assert.ok(Array.isArray(r.data.products) && r.data.products.length > 0);
+});
+
+test('order status: the buyer is told «в работе» / «завершён» in their chat when the owner leaves the tick on', async () => {
+  let r = await request(api, { action: 'lead', kind: 'order', phone: '+7 900 555-00-11', visitorId: 'visitor-0950', items: [{ id: catalog[0].id, size: catalog[0].sizes[0].label, qty: 1 }] });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const lead = (await global.__mirazhTestPool.query('SELECT id,number FROM mirazh_leads WHERE number=$1', [r.data.number])).rows[0];
+  r = await request(api, { action: 'lead-status', id: lead.id, status: 'in_work', note: 'внутренняя заметка', notify: true }, key);
+  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.told, 'в чат на сайте');
+  let poll = await request(api, { action: 'chat-poll', visitorId: 'visitor-0950' });
+  assert.match(poll.data.messages.at(-1).text, new RegExp(lead.number + '.*в работу'));
+  assert.ok(poll.data.messages.every(m => !/внутренняя заметка/.test(m.text)), 'the internal note is never sent');
+  r = await request(api, { action: 'lead-status', id: lead.id, status: 'done', notify: false }, key);
+  assert.equal(r.data.told, ''); poll = await request(api, { action: 'chat-poll', visitorId: 'visitor-0950' });
+  assert.ok(!poll.data.messages.some(m => /завершён/.test(m.text)), 'unticked: nothing is sent');
+});
+
+test('sizes written with a slash and sizes larger than the whole catalogue', async () => {
+  assert.deepEqual(ai.parseQuery(ai.norm('Мне нужен ковер 6/10')).sz, [6, 10]);
+  assert.deepEqual(ai.parseQuery(ai.norm('160/230')).sz, [1.6, 2.3]);
+  const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
+  const big = ai.biggerThanAll(list, ai.norm('ковер 6/10'), {});
+  assert.match(big, /Такого большого размера \(6x10 м\) в каталоге нет/); assert.equal((big.match(/\?product=/g) || []).length, 3);
+  assert.equal(ai.biggerThanAll(list, ai.norm('ковер 2/3'), {}), '', 'normal sizes exist: no such note');
+});
+
+test('without the model: expert answers on size by room, care, kids and pets; a concrete search still lists carpets', async () => {
+  const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
+  const say = q => (ai.offline(ai.norm(q), {}, list, {}, 'bot') || {}).reply || '';
+  assert.match(say('Какой ковер взять в гостиную 18 м2?'), /2x3 или 2,4x3,4/);
+  assert.match(say('Как ухаживать за ковром?'), /пылесосить/);
+  assert.match(say('У нас кот, какой ковёр лучше?'), /короткий ворс/);
+  assert.match(say('Есть ковёр 2х3 серый? у нас кот'), /\?product=/, 'size and colour: catalogue first');
+  const p = list.find(x => x.collection === 'ISFAHAN');
+  assert.match(ai.relevant(list, ai.norm('isfahan 2x3'), {}).length ? 'ok' : '', /ok/);
+  assert.ok(p.specs && p.specs.pile, 'collection specs are attached to products');
+});
+
+test('follow-ups: sizes in words, a named model without the size, the model remembered from earlier messages, plain links', async () => {
+  assert.deepEqual(ai.parseQuery(ai.norm('Посчитай просто два на два сколько выйдет')).sz, [2, 2]);
+  assert.deepEqual(ai.parseQuery(ai.norm('полтора на два')).sz, [1.5, 2]);
+  const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
+  const f = ai.relevant(list, ai.norm('Paris 4140 PIGEON два на два'), {});
+  assert.deepEqual(f.sizeMissing, [2, 2]); assert.equal(f[0].name, 'Paris 4140 PIGEON', 'the model is shown with the sizes it has');
+  assert.equal(ai.plainLinks('из каталога [https://uzor-doma.vercel](https://uzor-doma.vercel).app/#catalog](https://uzor-doma.vercel.app/#catalog) (можно'), 'из каталога https://uzor-doma.vercel.app/#catalog (можно');
+  assert.equal(ai.plainLinks('Смотрите [каталог](https://x.ru/a).'), 'Смотрите каталог https://x.ru/a.');
+  // the next message «посчитай два на два» searches with the model named before
+  process.env.GEMINI_API_KEY = 'k'; process.env.GEMINI_CHAT_MODEL = 'gemini-2.5-flash'; const calls = [];
+  global.fetch = async (url, opts) => { calls.push(JSON.parse(opts.body)); return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ answer: 'Размера 2x2 нет, есть 1,5x2,25 м — 25 313 ₽.', handoff: false }) }] } }] }) }; };
+  try {
+    const pool = { query: async () => ({ rows: [] }) };
+    const ctx = { pool, contacts: {}, effectivePricing: async () => ({ collections: require('../data/pricing.json').collections }), stock: {}, limit: async () => {}, channel: 'business' };
+    await ai.answer('Посчитай просто два на два сколько выйдет', { history: [{ role: 'user', text: 'Ковёр Paris 4140 PIGEON — цена и наличие?' }, { role: 'model', text: '90 000 ₽' }] }, ctx);
+    const prompt = calls[0].contents.at(-1).parts[0].text;
+    assert.match(prompt, /НЕТ размера 2x2 м/); assert.match(prompt, /Paris 4140 PIGEON .*1,5x2,25 м — 25\s313 ₽/);
+  } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
+});
+
+test('range awareness: a size that exists only round is flagged, an absent size gets the closest real sizes', async () => {
+  const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
+  const far = ai.relevant(list, ai.norm('Турецкий ковёр 5 на 7 есть?'), {});
+  assert.equal(far.far, true); assert.ok(far.length >= 3); assert.equal(far[0].country, 'Турция');
+  const round = ai.relevant(list, ai.norm('иранский ковер 2 на 2'), {});
+  assert.match(ai.productFacts(round[0], {}), /2x2 м (круглый|квадратный)/, 'the shape of a size is in the facts');
+  process.env.GEMINI_API_KEY = 'k'; process.env.GEMINI_CHAT_MODEL = 'gemini-2.5-flash'; const calls = [];
+  global.fetch = async (url, opts) => { calls.push(JSON.parse(opts.body)); return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ answer: 'Прямоугольного 2x2 нет, есть круглые.', handoff: false }) }] } }] }) }; };
+  try {
+    const ctx = { pool: { query: async () => ({ rows: [] }) }, contacts: {}, effectivePricing: async () => ({ collections: require('../data/pricing.json').collections }), stock: {}, limit: async () => {}, channel: 'business' };
+    await ai.answer('Нужен иранский ковёр 2 на 2', { history: [] }, ctx);
+    let prompt = calls.at(-1).contents.at(-1).parts[0].text;
+    assert.match(prompt, /Прямоугольного 2x2 м нет/); assert.match(prompt.split("ближайшие прямоугольные:")[1] || "", /1,5x2,25 м|1,6x2,3 м/, "nearest rectangular sizes are listed");
+    await ai.answer('Турецкий ковёр 5 на 7 есть?', { history: [] }, ctx);
+    prompt = calls.at(-1).contents.at(-1).parts[0].text;
+    assert.match(prompt, /в ассортименте НЕТ — прямо скажи, что такого сейчас нет в наличии/);
+    assert.match(calls.at(-1).systemInstruction.parts[0].text, /вопрос «есть ли» никогда не повод для handoff/);
+  } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
 });
