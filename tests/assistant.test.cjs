@@ -233,7 +233,7 @@ test('no AI key: the site chat still answers price, colour, budget, delivery, pa
   const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
   const ask = q => (ai.offline(ai.norm(q), {}, list, {}, 'site') || { reply: null }).reply;
   const pick = ask('Нужен бежевый ковёр 2 на 3 в гостиную, до 20 тысяч');
-  assert.match(pick, /Подобрал варианты/); assert.match(pick, /Купить в 1 клик/);
+  assert.match(pick, /Подобрал варианты/); assert.match(pick, /Оформить заказ.*номер телефона/);
   const prices = [...pick.matchAll(/— ([\d\s ]+) ₽ за (2x(2,9|2,95|3)) м/g)].map(m => Number(m[1].replace(/\D/g, '')));
   assert.ok(prices.length >= 3 && prices.every(n => n <= 20000), pick);
   const found = ai.relevant(list, ai.norm('бежевый 2 на 3 до 20 тысяч'), {}, 5);
@@ -247,7 +247,7 @@ test('no AI key: the site chat still answers price, colour, budget, delivery, pa
   assert.equal(ask('Можно скидку 20% если возьму два?'), null, 'more than 10% goes to the manager');
   assert.equal(ask('Хочу вернуть ковёр'), null);
   assert.equal(ask('Я перевел оплату'), null);
-  assert.match(ask('Хочу заказать'), /Купить в 1 клик/);
+  assert.match(ask('Хочу заказать'), /номер телефона/);
   assert.ok(ai.offline(ai.norm('серый ковёр 2 на 3'), {}, list, {}, 'site').products.length > 0, 'found carpets are shown as cards in the chat');
   assert.doesNotMatch(ask('доставка по москве'), /склад|Мытищ|забрать/, 'no pickup any more');
 });
