@@ -135,6 +135,7 @@ test('Telegram AI manager: order from the chat, payment by transfer goes to the 
   try {
     await hook({ message: { chat: { id: 701, type: 'private' }, from: { id: 701, first_name: 'Ахмед', username: 'ahmed_k' }, text: 'Беру BIANCA F427AC 3 на 4' } });
     const reply = sent.find(x => x.m === 'sendMessage').body.text; assert.match(reply, /Заявка З-\d{6}-\d{4} оформлена/);
+    const typing = sent.findIndex(x => x.m === 'sendChatAction'); assert.ok(typing >= 0 && typing < sent.findIndex(x => x.m === 'sendMessage'), '«печатает…» shown before the answer'); assert.equal(sent[typing].body.action, 'typing');
     let order = (await leadsOf('order')).find(l => l.details.chatKey === 'tg:701'); assert.ok(order, 'order created from the chat'); assert.equal(order.total, 30000); assert.equal(order.details.telegramUser, 'ahmed_k');
     sent.length = 0; model = { answer: 'Спасибо!', handoff: false, intent: 'none' };
     await hook({ message: { chat: { id: 701, type: 'private' }, from: { id: 701, username: 'ahmed_k' }, text: 'Перевёл 30 000 ₽' } });
