@@ -36,7 +36,7 @@ const ok = (n, c, d = '') => console.log((c ? 'OK  ' : 'FAIL') + ' ' + n + (d ? 
   // callback
   await p.evaluate(() => document.querySelector('[data-open-callback]').click()); await p.waitForTimeout(300);
   await p.fill('#cb-phone', '+7 978 222-33-44'); await p.fill('#cb-comment', 'овальный 2х3 в гостиную'); await p.click('#cb-submit'); await p.waitForTimeout(1000);
-  ok(tag + ': перезвоните мне', /Спасибо/.test(await p.textContent('#cb-done')), await p.textContent('#cb-done'));
+  ok(tag + ': связаться с менеджером', /Спасибо/.test(await p.textContent('#cb-done')), await p.textContent('#cb-done'));
   await p.screenshot({ path: `${S}/a8-${tag}-callback.png` });
   await p.keyboard.press('Escape');
   // delivery FAQ

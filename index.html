@@ -235,7 +235,13 @@ select option:disabled { color: #71675e !important; }
 .cx-head{background:linear-gradient(135deg,#127A5B,#0A4A37)!important;border-bottom:1px solid rgba(232,199,122,.6)}
 .cx-contacts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:16px 18px;margin-bottom:18px}
 .cx-contacts .cx-lead{flex:1 1 220px}
-@media (prefers-reduced-motion:reduce){.cx-btn,.cx-chip{transition:none}}
+.mgr-gold,.mgr-glass{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;cursor:pointer;text-decoration:none;transition:filter .2s,transform .2s,background .2s}
+.mgr-gold{color:#1d1412;background:linear-gradient(135deg,#F1DCA4 0%,#D9B466 50%,#B8924A 100%);border:1px solid rgba(255,244,214,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 24px -10px rgba(184,146,74,.8)}
+.mgr-gold:hover{filter:brightness(1.07);transform:translateY(-1px)}
+.mgr-glass{color:#F7E9C6;background:rgba(255,255,255,.06);border:1.5px solid rgba(226,190,114,.85);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.mgr-glass:hover{background:rgba(226,190,114,.16);color:#fff}
+.mgr-gold:focus-visible,.mgr-glass:focus-visible{outline:3px solid #E8C77A;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.cx-btn,.cx-chip,.mgr-gold,.mgr-glass{transition:none}}
 </style>
 <style id="consultant-css">
 .mc-dock{z-index:45}
@@ -445,7 +451,7 @@ body:has(#product-modal:not(.hidden)) .ai-fab{padding:7px;min-height:0}body:has(
 <div class="grid grid-cols-2 gap-2 text-sm">
 <a class="mobile-nav-link px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100" href="/#catalog">Каталог</a>
 <button class="px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100 text-left" data-open-collections type="button">Коллекции</button>
-<button class="cx-chip cx-ico cx-i-phone" style="border-radius:12px;justify-content:flex-start" data-open-callback type="button">Перезвоните мне</button>
+<button class="mgr-gold cx-ico cx-i-chat" style="border-radius:12px;justify-content:flex-start;padding:10px 14px;font-size:14px" data-open-callback type="button">Связаться с менеджером</button>
 <button class="open-page-btn px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100 text-left" data-open-page="delivery" type="button">Доставка и оплата</button>
 <button class="open-page-btn px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100 text-left" data-open-page="terms" type="button">Условия покупки</button>
 <button class="open-page-btn px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100 text-left" data-open-page="cooperation" type="button">Сотрудничество</button>
@@ -476,7 +482,7 @@ body:has(#product-modal:not(.hidden)) .ai-fab{padding:7px;min-height:0}body:has(
             Смотреть каталог
             <svg class="lucide lucide-arrow-right w-4 h-4" data-lucide="arrow-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
 </a>
-<button class="cx-btn cx-ico cx-i-phone" data-open-callback type="button">Перезвоните мне</button>
+<button class="mgr-glass cx-ico cx-i-chat" style="padding:14px 24px;border-radius:14px;font-size:14px" data-open-callback type="button">Связаться с менеджером</button>
 </div>
 </div>
 </div>
@@ -568,7 +574,7 @@ body:has(#product-modal:not(.hidden)) .ai-fab{padding:7px;min-height:0}body:has(
 <!-- Concise Luxury Mosque-Arch Footer -->
 <div class="mosque-arch-divider-top"></div>
 <footer class="carpet-woven-strip text-gold-100/90 pt-8 pb-20">
-<div class="max-w-7xl mx-auto px-4" id="contacts"><div class="cx-panel cx-contacts"><div class="cx-lead"><div class="cx-title text-2xl">Свяжитесь с нами</div><div class="text-xs text-white/80 mt-0.5">Москва и вся Россия · менеджер подберёт ковёр по размеру и бюджету</div></div><a data-manager-tg hidden target="_blank" rel="noopener" class="cx-chip cx-tg cx-ico cx-i-tg">Telegram</a><a data-manager-wa hidden target="_blank" rel="noopener" class="cx-chip cx-wa cx-ico cx-i-wa">WhatsApp</a><a data-manager-phone hidden class="cx-chip cx-ghost cx-ico cx-i-phone"></a><button type="button" data-open-callback class="cx-chip cx-ico cx-i-phone">Перезвоните мне</button></div></div>
+<div class="max-w-7xl mx-auto px-4" id="contacts"><div class="cx-panel cx-contacts"><div class="cx-lead"><div class="cx-title text-2xl">Свяжитесь с нами</div><div class="text-xs text-white/80 mt-0.5">Москва и вся Россия · менеджер подберёт ковёр по размеру и бюджету</div></div><a data-manager-tg hidden target="_blank" rel="noopener" class="cx-chip cx-tg cx-ico cx-i-tg">Telegram</a><a data-manager-wa hidden target="_blank" rel="noopener" class="cx-chip cx-wa cx-ico cx-i-wa">WhatsApp</a><a data-manager-phone hidden class="cx-chip cx-ghost cx-ico cx-i-phone"></a><button type="button" data-open-callback class="mgr-gold cx-ico cx-i-chat" style="padding:10px 16px;border-radius:999px;font-size:13px">Связаться с менеджером</button></div></div>
 <div class="max-w-7xl mx-auto px-4 sm:px-6">
 <div class="flex flex-col md:flex-row items-center justify-between gap-5 pb-6 border-b border-gold-400/20">
 <!-- Brand -->
@@ -801,14 +807,16 @@ body:has(#product-modal:not(.hidden)) .ai-fab{padding:7px;min-height:0}body:has(
 </div></div>
 <div class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto p-3 sm:p-6" id="callback-modal">
 <div class="max-w-md mx-auto bg-ivory-50 rounded-2xl border border-[#E8C77A] shadow-2xl overflow-hidden my-10">
-<div class="cx-head text-white px-5 py-4 flex items-center justify-between"><h3 class="cx-title text-2xl">Перезвоните мне</h3><button type="button" class="p-1.5 rounded-lg hover:bg-white/10 text-gold-200" data-close-overlay aria-label="Закрыть">✕</button></div>
+<div class="bg-obsidian-900 text-white px-5 py-4 flex items-center justify-between"><h3 class="font-display text-2xl oriental-gold-text">Связаться с менеджером</h3><button type="button" class="p-1.5 rounded-lg hover:bg-white/10 text-gold-200" data-close-overlay aria-label="Закрыть">✕</button></div>
 <form class="p-5 space-y-3" id="callback-form">
-<p class="text-sm text-ink-700">Оставьте номер — менеджер перезвонит, поможет подобрать ковёр по размеру и бюджету.</p>
+<p class="text-sm text-ink-700">Напишите менеджеру — поможет подобрать ковёр по размеру и бюджету, пришлёт фото и видео.</p>
+<div class="flex flex-wrap gap-2"><a data-manager-tg hidden target="_blank" rel="noopener" class="cx-chip cx-tg cx-ico cx-i-tg">Telegram</a><a data-manager-wa hidden target="_blank" rel="noopener" class="cx-chip cx-wa cx-ico cx-i-wa">WhatsApp</a><a data-manager-phone hidden class="mgr-gold cx-ico cx-i-phone" style="padding:10px 16px;border-radius:999px;font-size:13px"></a></div>
+<p class="text-xs text-ink-500 pt-1">Или оставьте номер — менеджер свяжется сам, удобным для вас способом.</p>
 <input class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-3" id="cb-phone" type="tel" required autocomplete="tel" placeholder="Телефон *">
 <input class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-3" id="cb-name" type="text" autocomplete="given-name" placeholder="Имя">
-<select class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3 py-3" id="cb-time"><option value="как можно скорее">Как можно скорее</option><option value="утром">Утром</option><option value="днём">Днём</option><option value="вечером">Вечером</option></select>
+<select class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3 py-3" id="cb-time"><option value="как можно скорее">Связаться как можно скорее</option><option value="утром">Утром</option><option value="днём">Днём</option><option value="вечером">Вечером</option></select>
 <textarea class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-2.5" id="cb-comment" rows="2" maxlength="300" placeholder="Что ищете? Например: овальный ковёр 2×3 в гостиную"></textarea>
-<button class="cx-btn cx-ico cx-i-phone w-full" id="cb-submit">Жду звонка</button>
+<button class="mgr-gold w-full" style="padding:14px;border-radius:14px;font-size:15px" id="cb-submit">Жду связи с менеджером</button>
 <p class="text-xs text-ink-500 text-center" id="cb-done"></p>
 </form></div></div>
 <div class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto p-3 sm:p-6" id="page-delivery-modal">
@@ -829,7 +837,7 @@ body:has(#product-modal:not(.hidden)) .ai-fab{padding:7px;min-height:0}body:has(
 <details><summary>Ковёр точно есть в наличии?</summary><p>В карточке указан статус по данным поставщика, он обновляется регулярно. Перед оплатой менеджер ещё раз подтверждает наличие выбранного размера.</p></details>
 <details><summary>Как рассчитывается цена?</summary><p>Цена = площадь ковра × цена за м² коллекции. Цена каждого размера указана в карточке. Ковровые дорожки — за погонный метр, режем на нужную длину.</p></details>
 <details><summary>Можно заказать ковёр нестандартного размера?</summary><p>Ковровые дорожки режем на любую длину. По остальным размерам напишите менеджеру — подскажем ближайшие варианты.</p></details>
-<details><summary>Как связаться?</summary><p>Telegram, WhatsApp или телефон внизу страницы. Можно нажать «Перезвоните мне» — менеджер позвонит сам.</p></details>
+<details><summary>Как связаться?</summary><p>Telegram, WhatsApp или телефон внизу страницы. Можно нажать «Связаться с менеджером» — менеджер свяжется сам.</p></details>
 </div>
 </div>
 </div>
@@ -928,12 +936,12 @@ body:has(#product-modal:not(.hidden)) .ai-fab{padding:7px;min-height:0}body:has(
 <div class="hidden mc-window" id="ai-chat-window" role="dialog" aria-label="Консультант «Мираж»">
 <div class="mc-head"><button type="button" class="mc-back" id="mc-back" aria-label="Назад">‹</button><div class="mc-ava" aria-hidden="true"><img src="/assets/logo-96.webp?v=4" alt="" width="42" height="42"></div><div class="mc-title"><div>Консультант «Мираж»</div><div class="mc-status" id="mc-status">онлайн</div></div>
 <button aria-label="Закрыть чат" class="mc-x" id="ai-chat-close" type="button">×</button></div>
-<div class="mc-channels"><a id="mc-tg" target="_blank" rel="noopener noreferrer">Telegram</a><a id="mc-wa" target="_blank" rel="noopener noreferrer" hidden>WhatsApp</a><a id="mc-call" hidden>Позвонить</a><button type="button" data-open-callback>Перезвоните мне</button></div>
+<div class="mc-channels"><a id="mc-tg" target="_blank" rel="noopener noreferrer">Telegram</a><a id="mc-wa" target="_blank" rel="noopener noreferrer" hidden>WhatsApp</a><a id="mc-call" hidden>Позвонить</a><button type="button" data-open-callback>Связаться с менеджером</button></div>
 <div class="mc-focus" id="mc-focus" hidden></div>
 <div class="mc-body"><div class="mc-msgs" id="ai-chat-messages" aria-live="polite"></div><button type="button" class="mc-down" id="mc-down" aria-label="К последним сообщениям">⌄</button></div>
 <div class="mc-chips" id="mc-chips"></div>
 <form class="mc-input" id="ai-chat-form"><textarea id="ai-chat-input" rows="1" maxlength="600" placeholder="Сообщение…" aria-label="Сообщение консультанту"></textarea><button id="mc-send" type="submit" aria-label="Отправить" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button></form>
-<div class="mc-foot">Ответит ИИ-консультант, сложные вопросы — менеджер. Оставьте телефон — перезвоним.</div>
+<div class="mc-foot">Ответит ИИ-консультант, сложные вопросы — менеджер. Оставьте телефон — менеджер свяжется.</div>
 </div>
 <div class="flex items-center gap-2">
 <button class="px-4 py-2.5 text-xs text-[#F3E5C8] hover:text-white rounded-full shadow-xl border border-[#D5AC5A]/60 bg-obsidian-900/95 transition" id="btn-open-admin-fab" style="display:none" type="button">Кабинет</button>
@@ -2221,7 +2229,7 @@ body:has(#product-modal:not(.hidden)) .ai-fab{padding:7px;min-height:0}body:has(
         const cur = !document.getElementById('product-modal').classList.contains('hidden') && PRODUCTS.find(x => x.id === state.activeProductId);
         const d = await sendLead({ kind: 'callback', phone: v('cb-phone'), name: v('cb-name'), comment: ['Перезвонить ' + v('cb-time'), v('cb-comment')].filter(Boolean).join('. '), items: cur ? [{ id: cur.id, size: (cur.sizes[state.activeSizeIdx] || {}).label, qty: 1 }] : [] });
         const done = document.getElementById('cb-done');
-        if (d.number) { done.textContent = 'Спасибо! Менеджер перезвонит ' + v('cb-time') + '.'; done.className = 'text-sm text-center text-emeraldDeep font-semibold'; e.target.querySelectorAll('input,select,textarea,button').forEach(x => x.disabled = true); }
+        if (d.number) { done.textContent = 'Спасибо! Менеджер свяжется с вами ' + v('cb-time') + '.'; done.className = 'text-sm text-center text-emeraldDeep font-semibold'; e.target.querySelectorAll('input,select,textarea,button').forEach(x => x.disabled = true); }
         else { done.textContent = d.error || 'Не получилось отправить. Напишите нам в Telegram.'; btn.disabled = false; }
       });
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
