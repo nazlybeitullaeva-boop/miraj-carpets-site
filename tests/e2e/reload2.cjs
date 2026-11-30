@@ -31,7 +31,7 @@ const ok = (n, c, d = '') => console.log((c ? 'OK  ' : 'FAIL') + ' ' + n + (d ? 
   await p.click('#btn-toggle-ai-chat'); await p.fill('#ai-chat-input', 'Здравствуйте'); await p.press('#ai-chat-input', 'Enter'); await p.waitForTimeout(1200);
   await p.reload(); await p.waitForSelector('.rug-card'); await p.click('#btn-toggle-ai-chat');
   ok('переписка в чате сохранилась', /Здравствуйте![\s\S]*консультант магазина/.test(await p.textContent('#ai-chat-messages')));
-  await p.click('#ai-chat-close');
+  await p.locator('#mc-back:visible, #ai-chat-close:visible').first().click();
   // scroll
   await p.evaluate(() => window.scrollTo(0, 2600)); await p.waitForTimeout(500); const y1 = await p.evaluate(() => scrollY);
   await p.reload(); await p.waitForSelector('.rug-card'); await p.waitForTimeout(1200);
