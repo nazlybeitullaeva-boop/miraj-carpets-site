@@ -93,7 +93,7 @@
       if (!m || m.classList.contains('hidden') || !st || !st.activeProductId) return null;
       return product(st.activeProductId) ? { id: st.activeProductId, sizeIdx: st.activeSizeIdx || 0 } : null;
     }
-    const greeting = () => { const p = focus && product(focus.id); return p ? `Здравствуйте! Подскажу по ковру «${p.name}»: цена, наличие, доставка, видео. Спрашивайте текстом, голосом 🎤 или пришлите фото 📷` : 'Здравствуйте! Я консультант «Kilim» 🤝 Подскажу цену и наличие любого размера, помогу подобрать ковёр (например: «бежевый 2×3 до 20 тысяч»), расскажу про доставку. Можно написать, отправить голосовое 🎤 или фото 📷 — ковёр, который ищете, или вашу комнату. Или просто оставьте телефон — свяжемся с вами.'; };
+    const greeting = () => { const p = focus && product(focus.id); return p ? `Здравствуйте! Подскажу по ковру «${p.name}»: цена, наличие, доставка, видео. Спрашивайте текстом, голосом 🎤 или пришлите фото 📷` : 'Здравствуйте! Я консультант «Kilim». Подскажу цену и наличие любого размера, помогу подобрать ковёр (например: «бежевый 2×3 до 20 тысяч»), расскажу про доставку. Можно написать, отправить голосовое 🎤 или фото 📷 — ковёр, который ищете, или вашу комнату. Или просто оставьте телефон — свяжемся с вами.'; };
     // Text for Telegram / WhatsApp: the carpet, size and price, or the last question.
     function handoffText() {
       const p = focus && product(focus.id), inq = G('productInquiry');
