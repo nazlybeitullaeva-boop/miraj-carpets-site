@@ -388,3 +388,12 @@ test('range awareness: a size that exists only round is flagged, an absent size 
     assert.match(calls.at(-1).systemInstruction.parts[0].text, /вопрос «есть ли» никогда не повод для handoff/);
   } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
 });
+
+test('assistant answers are short and split into paragraphs', () => {
+  assert.match(ai.SYSTEM, /КРАТКОСТЬ/); assert.match(ai.SYSTEM, /абзацы разделяй пустой строкой/);
+  const long = 'Стоимость 2х3 = 18 600 ₽, есть в наличии. Цена зависит от плотности ворса. От 10 000 ₽ доставка по Москве бесплатная. Прислать видео этого ковра?';
+  assert.equal(ai.paragraphs(long).split('\n\n').length, 2);
+  assert.equal(ai.paragraphs('Варианты: 1. Атлас — 18 600 ₽ 2. Нова — 15 200 ₽'), 'Варианты:\n1. Атлас — 18 600 ₽\n2. Нова — 15 200 ₽');
+  assert.equal(ai.paragraphs('Есть в наличии. Прислать видео?'), 'Есть в наличии. Прислать видео?');
+  assert.equal(ai.paragraphs('Первый абзац.\n\n\n\nВторой.'), 'Первый абзац.\n\nВторой.');
+});
