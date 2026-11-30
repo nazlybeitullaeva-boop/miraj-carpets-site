@@ -301,6 +301,10 @@ test('follow-ups: sizes in words, a named model without the size, the model reme
   assert.deepEqual(f.sizeMissing, [2, 2]); assert.equal(f[0].name, 'Paris 4140 PIGEON', 'the model is shown with the sizes it has');
   assert.equal(ai.plainLinks('из каталога [https://uzor-doma.vercel](https://uzor-doma.vercel).app/#catalog](https://uzor-doma.vercel.app/#catalog) (можно'), 'из каталога https://uzor-doma.vercel.app/#catalog (можно');
   assert.equal(ai.plainLinks('Смотрите [каталог](https://x.ru/a).'), 'Смотрите каталог https://x.ru/a.');
+  // Site chat keeps light formatting; messengers get plain text.
+  assert.equal(ai.plainLinks('## Варианты\n* **Ковёр** 2x3\n- второй'), 'Варианты\n• **Ковёр** 2x3\n• второй');
+  assert.equal(ai.plainText('Цена **18 600 ₽**\n> Доставка бесплатно\n• ковёр'), 'Цена 18 600 ₽\nДоставка бесплатно\n• ковёр');
+  assert.match(ai.SYSTEM, /разбивай ответ на 2–3 коротких абзаца/);
   // the next message «посчитай два на два» searches with the model named before
   process.env.GEMINI_API_KEY = 'k'; process.env.GEMINI_CHAT_MODEL = 'gemini-2.5-flash'; const calls = [];
   global.fetch = async (url, opts) => { calls.push(JSON.parse(opts.body)); return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ answer: 'Размера 2x2 нет, есть 1,5x2,25 м — 25 313 ₽.', handoff: false }) }] } }] }) }; };

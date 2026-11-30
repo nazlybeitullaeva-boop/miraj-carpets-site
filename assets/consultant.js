@@ -41,6 +41,33 @@
   function transcript() {
     return msgs.filter(m => !m.typing && !m.form).slice(-8).map(m => (m.from === 'user' ? 'Клиент: ' : 'Консультант: ') + String(m.text).replace(/\s+/g, ' ').slice(0, 300)).join('\n');
   }
+  // Bot and manager replies get light formatting: paragraphs on blank lines, «• » lists, «> » quotes,
+  // **bold** and links as small labelled buttons instead of long addresses. Buyer's own text stays plain.
+  function linkLabel(u) {
+    const own = u.startsWith(location.origin) || /uzor-doma\.vercel\.app/.test(u);
+    if (own) return [true, /[?&]product=/.test(u) ? 'Смотреть ковёр' : /#catalog/.test(u) ? 'Открыть каталог' : /\/order/.test(u) ? 'Страница заказа' : /\/payment/.test(u) ? 'Оплата' : 'Открыть на сайте'];
+    return [false, /t\.me\//.test(u) ? 'Telegram' : /wa\.me|whatsapp/.test(u) ? 'WhatsApp' : u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]];
+  }
+  function inline(t) {
+    return escapeHtml(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(https?:\/\/[^\s<]+?)([.,!?;:)»]*)(?=\s|<|$)/g, (m, u, tail) => {
+      const [own, label] = linkLabel(u);
+      return `<a href="${u}" ${own ? '' : 'target="_blank" rel="noopener noreferrer"'} class="mc-link">${label} ›</a>${tail}`;
+    });
+  }
+  function rich(t) {
+    return String(t).replace(/\r/g, '').trim().split(/\n\s*\n/).map(block => {
+      let html = '', list = null, quote = null;
+      const flush = () => { if (list) html += `<ul class="mc-ul">${list.join('')}</ul>`; if (quote) html += `<blockquote class="mc-q">${quote.join('<br>')}</blockquote>`; list = quote = null; };
+      block.split('\n').forEach(line => {
+        const li = line.match(/^\s*(?:[•·▪-]|\d+[.)])\s+(.*)/), q = line.match(/^\s*>\s?(.*)/);
+        if (li) { if (quote) flush(); (list = list || []).push(`<li>${inline(li[1])}</li>`); }
+        else if (q) { if (list) flush(); (quote = quote || []).push(inline(q[1])); }
+        else { flush(); html += (html && !/<\/(ul|blockquote)>$/.test(html) ? '<br>' : '') + inline(line); }
+      });
+      flush();
+      return `<p class="mc-p">${html}</p>`;
+    }).join('');
+  }
   function text(t) {
     return escapeHtml(t).replace(/(https?:\/\/[^\s<]+)/g, u => {
       const own = u.startsWith(location.origin) || /uzor-doma\.vercel\.app/.test(u);
@@ -57,7 +84,7 @@
       <div class="mc-card-btns"><button type="button" data-mc-open="${escapeHtml(id)}" data-mc-size="${idx}">Открыть</button><button type="button" class="mc-primary" data-mc-order="${escapeHtml(id)}" data-mc-size="${idx}">Заказать</button></div></div></div>`;
   }
   function contactForm(m, i) {
-    if (m.done) return `<div class="mc-done">${text(m.done)}</div>`;
+    if (m.done) return `<div class="mc-done">${rich(m.done)}</div>`;
     const p = m.productId && product(m.productId);
     return `<form class="mc-form" data-mc-form="${i}">
       <div class="mc-form-title">${p ? 'Заказ: ' + escapeHtml(p.name) + (m.size ? ', ' + escapeHtml(short(m.size)) : '') : 'Менеджер свяжется с вами'}</div>
@@ -99,7 +126,7 @@
     const first = msgs.find(m => m.at);
     let html = `<div class="mc-day">${dayLabel(first ? first.at : Date.now())}</div>`, lastDay = new Date(first ? first.at : Date.now()).toDateString();
     const helloTail = !msgs.length || side(msgs[0]) !== 'b' || msgs[0].form;
-    html += `<div class="mc-row${helloTail ? ' mc-tail' : ''}"><div class="mc-msg mc-bot">${text(hello)}<span class="mc-time">${hhmm(first ? first.at : Date.now())}</span></div></div>`;
+    html += `<div class="mc-row${helloTail ? ' mc-tail' : ''}"><div class="mc-msg mc-bot">${rich(hello)}<span class="mc-time">${hhmm(first ? first.at : Date.now())}</span></div></div>`;
     msgs.forEach((m, i) => {
       const day = new Date(m.at).toDateString();
       if (day !== lastDay) { html += `<div class="mc-day">${dayLabel(m.at)}</div>`; lastDay = day; }
@@ -109,7 +136,7 @@
       if (m.typing) { html += `<div class="mc-row mc-tail${gap}"><div class="mc-msg mc-bot mc-typing"><i></i><i></i><i></i></div></div>`; return; }
       if (m.form) { html += `<div class="mc-row mc-gap">${contactForm(m, i)}</div>`; return; }
       const who = m.from === 'user' ? 'mc-user' : 'mc-bot';
-      html += `<div class="mc-row${m.from === 'user' ? ' mc-right' : ''}${gap}${tail}"><div class="mc-msg ${who}">${m.from === 'owner' ? '<div class="mc-from">Менеджер</div>' : ''}${text(m.text)}${stamp(m, i)}${m.orderUrl ? `<a class="mc-btn" href="${escapeHtml(m.orderUrl)}">Страница заказа</a>` : ''}${m.tg ? `<a class="mc-btn mc-tg" href="${escapeHtml(telegramShare(handoffText()))}" target="_blank" rel="noopener noreferrer">Продолжить в Telegram</a>` : ''}</div></div>${(m.products || []).map(card).join('')}`;
+      html += `<div class="mc-row${m.from === 'user' ? ' mc-right' : ''}${gap}${tail}"><div class="mc-msg ${who}">${m.from === 'owner' ? '<div class="mc-from">Менеджер</div>' : ''}${m.from === 'user' ? text(m.text) : rich(m.text)}${stamp(m, i)}${m.orderUrl ? `<a class="mc-btn" href="${escapeHtml(m.orderUrl)}">Страница заказа</a>` : ''}${m.tg ? `<a class="mc-btn mc-tg" href="${escapeHtml(telegramShare(handoffText()))}" target="_blank" rel="noopener noreferrer">Продолжить в Telegram</a>` : ''}</div></div>${(m.products || []).map(card).join('')}`;
     });
     box.innerHTML = html;
     $('mc-chips').innerHTML = chips().map(([l, v]) => `<button type="button" data-mc-chip="${escapeHtml(v)}">${escapeHtml(l)}</button>`).join('');
