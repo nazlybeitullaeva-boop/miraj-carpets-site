@@ -176,7 +176,7 @@ test('interiors: the real carpet photo goes to the image model; the result is sa
 
 test('one assistant: an unanswered site question waits in the chat; the owner answers from the cabinet and the buyer sees it there; Telegram answers go to the same chat', async () => {
   let r = await request(api, { action: 'chat', text: 'Можете обрезать ковёр под мой размер к субботе?', visitorId: 'visitor-0777', ip: '10.0.0.77' });
-  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /отвечу вам прямо здесь/); assert.doesNotMatch(r.data.reply, /Кемал|менеджер/i);
+  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /отвечу вам здесь же.*номер телефона/); assert.doesNotMatch(r.data.reply, /Кемал|менеджер/i);
   const ask = (await leadsOf('ask')).find(l => l.details.visitorId === 'visitor-0777'); assert.ok(ask, 'question stored with the visitor');
   r = await request(api, { action: 'chat-poll', visitorId: 'visitor-0777' }); assert.deepEqual(r.data.messages, []);
   r = await request(api, { action: 'lead-reply', id: ask.id, text: 'Да, в субботу с 10 до 18, адрес пришлю.' }); assert.equal(r.status, 401);
@@ -269,4 +269,33 @@ test('site chat: photos and voice messages are validated, transcribed and answer
     const chat = await ai.loadChat(global.__mirazhTestPool, 'web:visitor-media2');
     assert.ok(chat.history.some(h => h.text === '🎤 Есть иранский ковёр два на три?') && chat.history.some(h => h.text === '[фото ×2] Такой есть?'));
   } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.TELEGRAM_BOT_TOKEN; delete process.env.TELEGRAM_CHAT_ID; }
+});
+
+test('no AI key: the site chat still answers price, colour, budget, delivery, payment and discount questions from facts', async () => {
+  const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
+  const ask = q => (ai.offline(ai.norm(q), {}, list, {}, 'site') || { reply: null }).reply;
+  const pick = ask('Нужен бежевый ковёр 2 на 3 в гостиную, до 20 тысяч');
+  assert.match(pick, /Подобрал варианты/); assert.match(pick, /Оформить заказ.*номер телефона/);
+  const prices = [...pick.matchAll(/— ([\d\s ]+) ₽ за (2x(2,9|2,95|3)) м/g)].map(m => Number(m[1].replace(/\D/g, '')));
+  assert.ok(prices.length >= 3 && prices.every(n => n <= 20000), pick);
+  const found = ai.relevant(list, ai.norm('бежевый 2 на 3 до 20 тысяч'), {}, 5);
+  assert.ok(found.every(p => p.colors.includes('Бежевый')));
+  assert.ok(new Set(found.map(p => p.collection)).size >= 3, 'different collections, not one alphabetical block');
+  assert.match(ask('Доставка в Казань сколько стоит?'), /СДЭК.*1500–3000/);
+  assert.match(ask('доставка по москве'), /МКАД.*10 000/);
+  assert.equal(ask('Сколько доставка в Ялту?'), null, 'Crimea delivery price is the manager\'s answer');
+  assert.match(ask('как оплатить'), /На сайте платить не нужно/);
+  assert.match(ask('а скидки есть?'), /10%/);
+  assert.equal(ask('Можно скидку 20% если возьму два?'), null, 'more than 10% goes to the manager');
+  assert.equal(ask('Хочу вернуть ковёр'), null);
+  assert.equal(ask('Я перевел оплату'), null);
+  assert.match(ask('Хочу заказать'), /номер телефона/);
+  assert.ok(ai.offline(ai.norm('серый ковёр 2 на 3'), {}, list, {}, 'site').products.length > 0, 'found carpets are shown as cards in the chat');
+  assert.doesNotMatch(ask('доставка по москве'), /склад|Мытищ|забрать/, 'no pickup any more');
+});
+
+test('site chat without an AI key: a carpet search answers with matching carpets as cards, not «уточню»', async () => {
+  const r = await request(api, { action: 'chat', text: 'Нужен серый ковёр 2 на 3 до 25 тысяч', visitorId: 'visitor-0901', ip: '10.0.0.91' });
+  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.handoff, false); assert.match(r.data.reply, /Подобрал/);
+  assert.ok(Array.isArray(r.data.products) && r.data.products.length > 0);
 });

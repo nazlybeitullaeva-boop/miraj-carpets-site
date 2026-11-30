@@ -93,7 +93,7 @@
       if (!m || m.classList.contains('hidden') || !st || !st.activeProductId) return null;
       return product(st.activeProductId) ? { id: st.activeProductId, sizeIdx: st.activeSizeIdx || 0 } : null;
     }
-    const greeting = () => { const p = focus && product(focus.id); return p ? `Здравствуйте! Подскажу по ковру «${p.name}»: цена, наличие, доставка, видео. Спрашивайте текстом, голосом 🎤 или пришлите фото 📷` : 'Здравствуйте! Я консультант «Мираж» 🤝 Подскажу цену и наличие любого размера, помогу подобрать ковёр, расскажу про доставку. Можно написать, отправить голосовое 🎤 или фото 📷 — ковёр, который ищете, или вашу комнату. Или просто оставьте телефон — менеджер перезвонит.'; };
+    const greeting = () => { const p = focus && product(focus.id); return p ? `Здравствуйте! Подскажу по ковру «${p.name}»: цена, наличие, доставка, видео. Спрашивайте текстом, голосом 🎤 или пришлите фото 📷` : 'Здравствуйте! Я консультант «Мираж» 🤝 Подскажу цену и наличие любого размера, помогу подобрать ковёр (например: «бежевый 2×3 до 20 тысяч»), расскажу про доставку. Можно написать, отправить голосовое 🎤 или фото 📷 — ковёр, который ищете, или вашу комнату. Или просто оставьте телефон — менеджер свяжется.'; };
     // Text for Telegram / WhatsApp: the carpet, size and price, or the last question.
     function handoffText() {
       const p = focus && product(focus.id), inq = G('productInquiry');
@@ -105,7 +105,7 @@
     function chipList() {
       const p = focus && product(focus.id);
       if (p) return [['Есть в наличии?', 'Есть в наличии ' + short(focusLabel(focus)) + '?'], ['Хочу заказать', '#order'], ['Пришлите видео ковра', 'Пришлите, пожалуйста, видео этого ковра'], ['Сколько доставка?', 'Сколько стоит доставка?'], ['Другие размеры', 'Какие размеры есть и сколько стоят?']];
-      if (!msgs.some(m => m.from === 'user')) return [['Подобрать ковёр', 'Помогите подобрать ковёр'], ['📷 Фото ковра или комнаты', '#photo'], ['Доставка и оплата', 'Как доставка и оплата?'], ['Перезвоните мне', '#call']];
+      if (!msgs.some(m => m.from === 'user')) return [['Подобрать ковёр', 'Помогите подобрать ковёр'], ['📷 Фото ковра или комнаты', '#photo'], ['Доставка и оплата', 'Как доставка и оплата?'], ['Связаться с менеджером', '#call']];
       return [['Хочу заказать', '#order'], ['Позвать менеджера', '#call'], ['📷 Фото', '#photo'], ['Доставка и оплата', 'Как доставка и оплата?']];
     }
     const win = document.getElementById('ai-chat-window'), fab = document.getElementById('btn-toggle-ai-chat');
@@ -114,7 +114,7 @@
     win.innerHTML = `
       <div class="mc-head"><div class="mc-ava" aria-hidden="true">М</div><div class="mc-title"><b>Консультант «Мираж»</b><small id="mc-status">онлайн</small></div>
         <button type="button" class="mc-hbtn" id="ai-chat-close" aria-label="Закрыть чат">${ICON.close}</button></div>
-      <div class="mc-channels"><a id="mc-tg" target="_blank" rel="noopener noreferrer">Telegram</a><a id="mc-wa" target="_blank" rel="noopener noreferrer" hidden>WhatsApp</a><a id="mc-call" hidden>Позвонить</a><button type="button" data-open-callback>Перезвоните мне</button></div>
+      <div class="mc-channels"><a id="mc-tg" target="_blank" rel="noopener noreferrer">Telegram</a><a id="mc-wa" target="_blank" rel="noopener noreferrer" hidden>WhatsApp</a><a id="mc-call" hidden>Позвонить</a><button type="button" data-open-callback>Связаться с менеджером</button></div>
       <div class="mc-focus" id="mc-focus" hidden></div>
       <div class="mc-body" id="ai-chat-messages" role="log" aria-live="polite"></div>
       <button type="button" class="mc-down" id="mc-down" hidden aria-label="Вниз">${ICON.down}<span></span></button>
