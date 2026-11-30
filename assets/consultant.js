@@ -94,7 +94,7 @@
     const p = focus && product(focus.id);
     $('mc-focus').innerHTML = p ? `<img src="${escapeHtml((p.photos[0] || {}).src || '')}" alt=""><div><div class="mc-focus-k">Вопрос про ковёр</div><div class="mc-focus-n">${escapeHtml(p.name)} · ${escapeHtml(short(focusLabel(focus)))}</div></div><button type="button" id="mc-focus-x" aria-label="Убрать ковёр из вопроса">×</button>` : '';
     $('mc-focus').hidden = !p;
-    const hello = p ? `Здравствуйте! Подскажу по ковру «${p.name}»: цена, наличие, доставка, видео. Спрашивайте или нажмите кнопку ниже 👇` : 'Здравствуйте! Я консультант «Мираж» 🤝 Подскажу цену и наличие любого размера, помогу подобрать ковёр, расскажу про доставку. Можно просто оставить телефон — менеджер свяжется.';
+    const hello = p ? `Здравствуйте! Подскажу по ковру «${p.name}»: цена, наличие, доставка, видео. Спрашивайте или нажмите кнопку ниже 👇` : 'Здравствуйте! Я консультант «Мираж» 🤝 Подскажу цену и наличие любого размера, помогу подобрать ковёр (например: «бежевый 2×3 до 20 тысяч»), расскажу про доставку. Можно просто оставить телефон — менеджер свяжется.';
     const side = m => (m.from === 'user' ? 'u' : 'b');
     const first = msgs.find(m => m.at);
     let html = `<div class="mc-day">${dayLabel(first ? first.at : Date.now())}</div>`, lastDay = new Date(first ? first.at : Date.now()).toDateString();
