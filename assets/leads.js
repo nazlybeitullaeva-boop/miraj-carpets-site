@@ -25,7 +25,7 @@
       }
       box.append(ul);
     }
-    const extra = [l.total ? 'Сумма по прайсу: ' + rub(l.total) : '', d.region ? 'Регион: ' + d.region : '', d.delivery ? 'Доставка: ' + ({ pickup: 'самовывоз в Крыму', crimea: 'доставка по Крыму', courier: 'курьер по Москве и области', cdek: 'СДЭК', pochta: 'Почта России', tk: 'транспортная компания' }[d.delivery] || d.delivery) : '', typeof d.payment === 'string' && d.payment ? 'Оплата: ' + ({ link: 'картой/СБП по ссылке', on_delivery: 'при получении', discuss: 'обсудить' }[d.payment] || d.payment) : '',
+    const extra = [l.total ? 'Сумма по прайсу: ' + rub(l.total) : '', d.region ? 'Регион: ' + d.region : '', d.delivery ? 'Доставка: ' + ({ courier: 'курьер по Москве и области', cdek: 'СДЭК', pochta: 'Почта России', tk: 'транспортная компания' }[d.delivery] || d.delivery) : '', typeof d.payment === 'string' && d.payment ? 'Оплата: ' + ({ link: 'картой/СБП по ссылке', on_delivery: 'при получении', discuss: 'обсудить' }[d.payment] || d.payment) : '',
       d.payment && d.payment.status ? (d.payment.status === 'confirmed' ? '✓ Оплата получена' : '⏳ Клиент сообщил об оплате, проверьте поступление') + (d.payment.amount ? ': ' + rub(d.payment.amount) : '') + (d.payment.receipt ? ' · чек в чате' : '') : '',
       d.channel === 'telegram' ? 'Из Telegram' + (d.telegramUser ? ' · @' + d.telegramUser : '') : '', d.address ? 'Адрес: ' + d.address : '', d.role ? 'Направление: ' + d.role : '', d.comment ? 'Комментарий: ' + d.comment : '', l.note ? 'Заметка: ' + l.note : ''].filter(Boolean);
     for (const t of extra) box.append(node('div', t, 'meta'));

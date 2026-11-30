@@ -15,20 +15,21 @@ const own = (body) => fetch(B + '/api/catalog', { method: 'POST', headers: { 'Co
   await p.screenshot({ path: S + '/new-wait.png' });
   const back = await own({ action: 'stock-set', id: id.replace(/-(oval|round|runner|square)$/, ''), status: 'in' });
   ok('снова в наличии → уведомление Кемалу', back.backInStock && back.backInStock.available >= 1, JSON.stringify(back.backInStock));
-  // checkout with Crimea pickup
+  // checkout: Moscow courier or regions, no pickup and no Crimea
   await p.click('#pm-add-cart'); await p.goto(B + '/'); await p.waitForSelector('.rug-card');
   await p.click('#btn-open-cart'); await p.click('#btn-proceed-checkout'); await p.waitForSelector('#checkout-modal:not(.hidden)');
   const opts = await p.$$eval('#co-delivery-method option', o => o.map(x => x.textContent));
-  ok('Крым: самовывоз и доставка по Крыму', opts.includes('Самовывоз в Крыму') && opts.includes('Доставка по Крыму'), opts.join(', '));
+  const regions = await p.$$eval('#co-region option', o => o.map(x => x.value));
+  ok('нет Крыма и самовывоза', !regions.some(r => /Крым|Севастополь/.test(r)) && !opts.some(o => /Самовывоз|Крым/.test(o)), regions.join(', ') + ' / ' + opts.join(', '));
   await p.selectOption('#co-region', 'Москва и область');
   const mo = await p.$$eval('#co-delivery-method option', o => o.map(x => x.textContent));
-  ok('Москва: курьер, без самовывоза', mo.includes('Курьер по Москве и области') && !mo.includes('Самовывоз в Крыму'), mo.join(', '));
-  await p.selectOption('#co-region', 'Севастополь'); await p.selectOption('#co-delivery-method', 'pickup');
-  await p.fill('#co-name', 'Тест Крым'); await p.fill('#co-phone', '+7 978 000-00-01'); await p.fill('#co-email', 'krym@example.com');
+  ok('Москва: курьер, без самовывоза', mo.includes('Курьер по Москве и области') && !mo.some(o => /Самовывоз/.test(o)), mo.join(', '));
+  await p.selectOption('#co-region', 'Другой регион России'); await p.selectOption('#co-delivery-method', 'cdek'); await p.fill('#co-address', 'Казань, ПВЗ СДЭК на Баумана');
+  await p.fill('#co-name', 'Тест СДЭК'); await p.fill('#co-phone', '+7 978 000-00-01'); await p.fill('#co-email', 'cdek@example.com');
   await p.fill('#co-comment', 'после обеда');
   await p.check('#co-terms-ack'); await p.locator('#checkout-form button[type=submit]').last().click(); await p.waitForTimeout(1200);
   const wa = decodeURIComponent((await p.getAttribute('#co-receipt-box a[href*="wa.me"]', 'href')).split('text=')[1]);
-  ok('сообщение Кемалу: доставка, оплата, комментарий, номер заявки', /Севастополь — Самовывоз в Крыму/.test(wa) && /после обеда/.test(wa) && /заявка З-/.test(wa), wa.replace(/\n+/g, ' | ').slice(0, 400));
+  ok('сообщение Кемалу: доставка, оплата, комментарий, номер заявки', /Другой регион России — СДЭК/.test(wa) && /после обеда/.test(wa) && /заявка З-/.test(wa), wa.replace(/\n+/g, ' | ').slice(0, 400));
   await p.screenshot({ path: S + '/new-checkout.png', fullPage: false });
   // chat
   await p.click('#checkout-close').catch(() => {}); await p.goto(B + '/'); await p.waitForSelector('.rug-card');
@@ -46,7 +47,7 @@ const own = (body) => fetch(B + '/api/catalog', { method: 'POST', headers: { 'Co
   ok('кабинет: раздел «Подключения»', /Telegram-бот/.test(intg) && /ИИ-менеджер в Telegram/.test(intg) && /Фото в интерьере/.test(intg) && /ИИ-менеджер: чат/.test(intg), intg.replace(/\s+/g, ' ').slice(0, 300));
   await o.click('[data-lstatus=all]'); await o.waitForTimeout(800);
   const leads = await o.textContent('#leads-list');
-  ok('кабинет: заявка с самовывозом', /самовывоз в Крыму/.test(leads));
+  ok('кабинет: заявка с СДЭК', /СДЭК/.test(leads));
   ok('кабинет: вопрос ИИ-менеджеру и «ждёт поступления»', /Вопрос ИИ-менеджеру/.test(leads) && /Ждёт поступления/.test(leads));
   await o.evaluate(() => document.getElementById('integrations').scrollIntoView()); await o.screenshot({ path: S + '/new-owner.png' });
   console.log('JS errors:', errs.length ? errs : 'none'); await b.close();
