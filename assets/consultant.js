@@ -1,4 +1,4 @@
-// Консультант «Мираж» on the storefront. Goal: nothing between a question and an order.
+// Менеджер «Мираж» (the one ИИ-менеджер, lib/manager.cjs) on the storefront. Goal: nothing between a question and an order.
 // - knows the carpet (and size) that is open and attaches it to every question;
 // - one-tap answers (chips), carpet cards with «Открыть» / «Заказать» inside the chat;
 // - «Хочу заказать» or a phone number in the message → a request for the manager at once (server side);
@@ -39,7 +39,7 @@
     return 'Здравствуйте! Пишу с сайта «Мираж».' + (last ? ' Мой вопрос: ' + last.text : '');
   }
   function transcript() {
-    return msgs.filter(m => !m.typing && !m.form).slice(-8).map(m => (m.from === 'user' ? 'Клиент: ' : 'Консультант: ') + String(m.text).replace(/\s+/g, ' ').slice(0, 300)).join('\n');
+    return msgs.filter(m => !m.typing && !m.form).slice(-8).map(m => (m.from === 'user' ? 'Клиент: ' : 'Менеджер: ') + String(m.text).replace(/\s+/g, ' ').slice(0, 300)).join('\n');
   }
   function text(t) {
     return escapeHtml(t).replace(/(https?:\/\/[^\s<]+)/g, u => {
@@ -53,7 +53,7 @@
     const s = p.sizes[idx] || p.sizes[0] || {};
     const src = (p.photos && p.photos[0] && p.photos[0].src) || '/assets/photo-unavailable.svg';
     return `<div class="mc-card"><img src="${escapeHtml(src)}" alt="" loading="lazy"><div class="mc-card-body"><div class="mc-card-name">${escapeHtml(p.name)}</div>
-      <div class="mc-card-meta">${escapeHtml(short(s.label))} · ${escapeHtml(fmtPrice(s.retailPrice))}${s.perMeter ? ' за пог. м' : ''}</div>
+      <div class="mc-card-meta">${escapeHtml(short(s.label))} · ${escapeHtml(fmtPrice(s.retailPrice))}${s.perMeter ? ' за 1 м длины' : ''}</div>
       <div class="mc-card-btns"><button type="button" data-mc-open="${escapeHtml(id)}" data-mc-size="${idx}">Открыть</button><button type="button" class="mc-primary" data-mc-order="${escapeHtml(id)}" data-mc-size="${idx}">Заказать</button></div></div></div>`;
   }
   function contactForm(m, i) {
@@ -73,8 +73,8 @@
     const p = focus && product(focus.id);
     if (busy) return [];
     if (p) return [['Есть в наличии?', 'Есть в наличии ' + short(focusLabel(focus)) + '?'], ['Хочу заказать', '#order'], ['Пришлите видео ковра', 'Пришлите, пожалуйста, видео этого ковра'], ['Сколько доставка?', 'Сколько стоит доставка?'], ['Другие размеры', 'Какие размеры есть и сколько стоят?']];
-    if (!userSpoke) return [['Подобрать ковёр', 'Помогите подобрать ковёр'], ['Доставка и оплата', 'Как доставка и оплата?'], ['Посмотреть вживую', 'Где можно посмотреть вживую?'], ['Связаться с менеджером', '#call']];
-    return [['Хочу заказать', '#order'], ['Позвать менеджера', '#call'], ['Доставка и оплата', 'Как доставка и оплата?']];
+    if (!userSpoke) return [['Подобрать ковёр', 'Помогите подобрать ковёр'], ['Доставка и оплата', 'Как доставка и оплата?'], ['Размер под комнату', 'У меня комната 3 на 4 — какой ковёр подойдёт?'], ['Связаться с менеджером', '#call']];
+    return [['Хочу заказать', '#order'], ['Связаться с менеджером', '#call'], ['Доставка и оплата', 'Как доставка и оплата?']];
   }
   // Telegram-like details: time in every bubble, read ticks on the buyer's messages, a date line between days.
   const hhmm = t => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -94,7 +94,7 @@
     const p = focus && product(focus.id);
     $('mc-focus').innerHTML = p ? `<img src="${escapeHtml((p.photos[0] || {}).src || '')}" alt=""><div><div class="mc-focus-k">Вопрос про ковёр</div><div class="mc-focus-n">${escapeHtml(p.name)} · ${escapeHtml(short(focusLabel(focus)))}</div></div><button type="button" id="mc-focus-x" aria-label="Убрать ковёр из вопроса">×</button>` : '';
     $('mc-focus').hidden = !p;
-    const hello = p ? `Здравствуйте! Подскажу по ковру «${p.name}»: цена, наличие, доставка, видео. Спрашивайте или нажмите кнопку ниже 👇` : 'Здравствуйте! Я консультант «Мираж» 🤝 Подскажу цену и наличие любого размера, помогу подобрать ковёр (например: «бежевый 2×3 до 20 тысяч»), расскажу про доставку. Можно просто оставить телефон — менеджер свяжется.';
+    const hello = p ? `Здравствуйте! Подскажу по ковру «${p.name}»: цена, наличие, доставка, видео. Спрашивайте или нажмите кнопку ниже 👇` : 'Здравствуйте! Я менеджер «Мираж» 🤝 Подскажу цену и наличие любого размера, помогу подобрать ковёр (например: «бежевый 2×3 до 20 тысяч»), расскажу про доставку. Можно просто оставить телефон — менеджер свяжется.';
     const side = m => (m.from === 'user' ? 'u' : 'b');
     const first = msgs.find(m => m.at);
     let html = `<div class="mc-day">${dayLabel(first ? first.at : Date.now())}</div>`, lastDay = new Date(first ? first.at : Date.now()).toDateString();

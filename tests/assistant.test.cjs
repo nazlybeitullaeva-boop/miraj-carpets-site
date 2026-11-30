@@ -79,6 +79,34 @@ test('AI consultant: short grounded request, cache for repeated first questions,
   } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
 });
 
+test('AI picks carpets like a salesperson: room size, colour, style, budget; keeps the context of the previous question', async () => {
+  const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
+  const room = ai.relevant(list, ai.norm('Комната 3 на 4, что посоветуете?'), {});
+  assert.ok(room.room && room.length > 0, 'room size is recognised');
+  const dims = l => String(l).split(' · ')[0].replace(' м', '').split('x').map(v => parseFloat(v.replace(',', '.'))).sort((a, b) => a - b);
+  for (const p of room) { const [a, b] = dims(p.sizes[0].label); assert.ok(a < 3 && b < 4, 'carpet is smaller than the room: ' + p.sizes[0].label); }
+  const beige = ai.relevant(list, ai.norm('бежевый классика до 30 тыс'), {});
+  assert.ok(beige.length > 0 && beige.every(p => p.colors.includes('Бежевый') && p.sizes[0].retailPrice <= 30000));
+  assert.equal(ai.relevant(list, ai.norm('доставка до 30 ноября успеете?'), {}).length, 0, 'a date is not a budget');
+  for (const [q, n] of [['до 20000', 20000], ['до 20 000 руб', 20000], ['бюджет 25', 25000], ['до 30 тыс', 30000], ['доставка до 5 дней', null]]) assert.equal(ai.parseQuery(ai.norm(q)).budget || null, n, q);
+  assert.match(ai.SYSTEM, /ВОЗРАЖЕНИЯ/); assert.match(ai.SYSTEM, /ЭКСПЕРТИЗА/);
+});
+
+test('site chat: the buyer agrees on a carpet — the order is created in the CRM from the conversation, once', async () => {
+  process.env.GEMINI_API_KEY = 'unit-key'; process.env.GEMINI_CHAT_MODEL = 'gemini-2.5-flash';
+  const p = catalog.find(x => x.collection === 'VIERE');
+  global.fetch = async () => ({ ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ answer: 'Условия заказа: VIERE 2,4х3,4.', handoff: false, intent: 'order', order: { productId: p.id, size: '2.4х3.4', qty: 1, name: 'Анна', phone: '+7 900 000-00-00', city: 'Москва', delivery: 'courier' } }) }] } }] }) });
+  try {
+    let r = await request(api, { action: 'chat', text: 'Да, этот VIERE 2,4 на 3,4 подходит, меня зовут Анна, телефон я уже писала выше, доставка по Москве', visitorId: 'visitor-order-1', ip: '10.0.1.1' });
+    assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /Заказ З-\d{6}-\d{4} оформлен, сумма/);
+    const orders = (await leadsOf('order')).filter(l => l.details.visitorId === 'visitor-order-1');
+    assert.equal(orders.length, 1); assert.match(orders[0].details.items[0].size, /^2,4x3,4 м/);
+    r = await request(api, { action: 'chat', text: 'Да, всё верно, только уточните ещё раз по доставке и подъёму на этаж, пожалуйста', visitorId: 'visitor-order-1', ip: '10.0.1.1' });
+    assert.doesNotMatch(r.data.reply, /Заказ З-/, 'no duplicate order');
+    assert.equal((await leadsOf('order')).filter(l => l.details.visitorId === 'visitor-order-1').length, 1);
+  } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
+});
+
 test('Telegram: secret-checked webhook, Business replies in Kemal chats, owner reply pauses the bot, back-in-stock subscription', async () => {
   process.env.TELEGRAM_BOT_TOKEN = '123456:' + 'A'.repeat(35); process.env.TELEGRAM_CHAT_ID = '999';
   const tg = require('../lib/telegram.cjs'), secret = tg.webhookSecret(), sent = [];
@@ -145,7 +173,7 @@ test('Telegram AI manager: order from the chat, payment by transfer goes to the 
   const hook = update => request(api, update, { 'x-telegram-bot-api-secret-token': secret }, 'POST', { hook: 'telegram' });
   try {
     await hook({ message: { chat: { id: 701, type: 'private' }, from: { id: 701, first_name: 'Ахмед', username: 'ahmed_k' }, text: 'Беру BIANCA F427AC 3 на 4' } });
-    const reply = sent.find(x => x.m === 'sendMessage').body.text; assert.match(reply, /Заявка З-\d{6}-\d{4} оформлена/);
+    const reply = sent.find(x => x.m === 'sendMessage').body.text; assert.match(reply, /Заказ З-\d{6}-\d{4} оформлен/);
     const typing = sent.findIndex(x => x.m === 'sendChatAction'); assert.ok(typing >= 0 && typing < sent.findIndex(x => x.m === 'sendMessage'), '«печатает…» shown before the answer'); assert.equal(sent[typing].body.action, 'typing');
     let order = (await leadsOf('order')).find(l => l.details.chatKey === 'tg:701'); assert.ok(order, 'order created from the chat'); assert.equal(order.total, 30000); assert.equal(order.details.telegramUser, 'ahmed_k');
     sent.length = 0; model = { answer: 'Спасибо!', handoff: false, intent: 'none' };
@@ -241,6 +269,23 @@ test('bot connects itself on the first storefront visit once TELEGRAM_BOT_TOKEN 
     assert.equal(calls.length, n, 'connected once, not on every visit');
     assert.equal(await telegram.ensure(global.__mirazhTestPool, 'https://x'), null);
   } finally { global.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; }
+});
+
+test('one manager everywhere: chat, product texts and finance share identity, facts and expertise; product texts get collection specs', async () => {
+  const M = require('../lib/manager.cjs');
+  for (const sys of [M.chatSystem(), M.copySystem(), M.financeSystem()]) { assert.ok(sys.includes(M.IDENTITY)); assert.match(sys, /один и тот же менеджер/); }
+  assert.ok(M.copySystem().includes(M.EXPERTISE) && M.copySystem().includes(M.VOICE));
+  assert.equal(ai.SYSTEM, M.chatSystem());
+  process.env.OWNER_API_TOKEN = 'unit-owner'; process.env.GEMINI_API_KEY = 'unit-key'; process.env.GEMINI_MODEL = 'gemini-2.5-flash';
+  const p = catalog.find(x => x.collection === 'VIERE'); let sent;
+  global.fetch = async (url, opts) => { sent = JSON.parse(opts.body); return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ title: 'Ковёр VIERE', description: 'Текст', seoTitle: 'SEO', seoDescription: 'SEO описание' }) }] } }] }) }; };
+  try {
+    let code, out; const res = { setHeader() {}, status(c) { code = c; return this; }, json(v) { out = v; return this; } };
+    await require('../api/assistant.js')({ method: 'POST', headers: { origin, 'x-requested-with': 'Mirazh', authorization: 'Bearer unit-owner' }, body: { productId: p.id } }, res);
+    assert.equal(out.published, false, JSON.stringify(out)); assert.equal(sent.systemInstruction.parts[0].text, M.copySystem());
+    const facts = JSON.parse(sent.contents[0].parts[0].text).facts;
+    assert.equal(facts.density, '1 000 000 узл/м²'); assert.equal(facts.pile, '11 мм');
+  } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_MODEL; }
 });
 
 test('no AI key: the site chat still answers price, colour, budget, delivery, payment and discount questions from facts', async () => {

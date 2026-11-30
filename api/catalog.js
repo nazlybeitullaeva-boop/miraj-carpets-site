@@ -112,7 +112,7 @@ module.exports=async(req,res)=>{
       catch(e){if(e.name==='TimeoutError')throw a.fail(504,'Нейросеть отвечает слишком долго. Повторите попытку.');if(!e.status)console.error('room-preview',e&&e.message);throw e.status?e:a.fail(502,'Не удалось создать примерку. Повторите позже.');}
     }
     if(body.action==='chat'){// public: AI consultant on the site (knows the open carpet; phone → request; order → CRM)
-      if(!configured())throw a.fail(503,'Консультант временно недоступен');
+      if(!configured())throw a.fail(503,'Чат временно недоступен — напишите нам в Telegram или WhatsApp');
       const visitor=/^[a-z0-9-]{8,40}$/.test(String(body.visitorId||''))?body.visitorId:null;
       if(!visitor)throw a.fail(400,'Обновите страницу');
       await a.limit('chat-ip:'+clientIp(req),40,60);await a.limit('chat-v:'+visitor,25,60);
