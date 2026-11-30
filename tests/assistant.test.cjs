@@ -60,7 +60,7 @@ test('AI consultant: short grounded request, cache for repeated first questions,
     let r = await request(api, { action: 'chat', text: 'Есть иранский ковёр 2х3?', visitorId: 'visitor-0003', ip: '10.0.0.3' });
     assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /иранские/); assert.equal(calls.length, 1);
     const sent = calls[0].body;
-    assert.equal(sent.generationConfig.maxOutputTokens, 400); assert.deepEqual(sent.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+    assert.equal(sent.generationConfig.maxOutputTokens, 700); assert.deepEqual(sent.generationConfig.thinkingConfig, { thinkingBudget: 0 });
     assert.match(sent.systemInstruction.parts[0].text, /НЕ выдумывай/);
     const prompt = sent.contents.at(-1).parts[0].text; assert.match(prompt, /Иран/); assert.ok(prompt.length < 6000, 'facts stay short: ' + prompt.length);
     r = await request(api, { action: 'chat', text: 'есть иранский ковер 2х3', visitorId: 'visitor-0004', ip: '10.0.0.4' });
@@ -310,5 +310,25 @@ test('follow-ups: sizes in words, a named model without the size, the model reme
     await ai.answer('Посчитай просто два на два сколько выйдет', { history: [{ role: 'user', text: 'Ковёр Paris 4140 PIGEON — цена и наличие?' }, { role: 'model', text: '90 000 ₽' }] }, ctx);
     const prompt = calls[0].contents.at(-1).parts[0].text;
     assert.match(prompt, /НЕТ размера 2x2 м/); assert.match(prompt, /Paris 4140 PIGEON .*1,5x2,25 м — 25\s313 ₽/);
+  } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
+});
+
+test('range awareness: a size that exists only round is flagged, an absent size gets the closest real sizes', async () => {
+  const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
+  const far = ai.relevant(list, ai.norm('Турецкий ковёр 5 на 7 есть?'), {});
+  assert.equal(far.far, true); assert.ok(far.length >= 3); assert.equal(far[0].country, 'Турция');
+  const round = ai.relevant(list, ai.norm('иранский ковер 2 на 2'), {});
+  assert.match(ai.productFacts(round[0], {}), /2x2 м (круглый|квадратный)/, 'the shape of a size is in the facts');
+  process.env.GEMINI_API_KEY = 'k'; process.env.GEMINI_CHAT_MODEL = 'gemini-2.5-flash'; const calls = [];
+  global.fetch = async (url, opts) => { calls.push(JSON.parse(opts.body)); return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ answer: 'Прямоугольного 2x2 нет, есть круглые.', handoff: false }) }] } }] }) }; };
+  try {
+    const ctx = { pool: { query: async () => ({ rows: [] }) }, contacts: {}, effectivePricing: async () => ({ collections: require('../data/pricing.json').collections }), stock: {}, limit: async () => {}, channel: 'business' };
+    await ai.answer('Нужен иранский ковёр 2 на 2', { history: [] }, ctx);
+    let prompt = calls.at(-1).contents.at(-1).parts[0].text;
+    assert.match(prompt, /Прямоугольного 2x2 м нет/); assert.match(prompt.split("ближайшие прямоугольные:")[1] || "", /1,5x2,25 м|1,6x2,3 м/, "nearest rectangular sizes are listed");
+    await ai.answer('Турецкий ковёр 5 на 7 есть?', { history: [] }, ctx);
+    prompt = calls.at(-1).contents.at(-1).parts[0].text;
+    assert.match(prompt, /в ассортименте НЕТ — прямо скажи, что такого сейчас нет в наличии/);
+    assert.match(calls.at(-1).systemInstruction.parts[0].text, /вопрос «есть ли» никогда не повод для handoff/);
   } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
 });
