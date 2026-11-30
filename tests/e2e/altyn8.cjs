@@ -15,11 +15,10 @@ const ok = (n, c, d = '') => console.log((c ? 'OK  ' : 'FAIL') + ' ' + n + (d ? 
   await p.locator('.room-tile').first().click(); await p.waitForTimeout(600);
   ok(tag + ': клик по комнате ставит фильтр', (await p.inputValue('#filter-room')) === 'Гостиная', await p.textContent('#catalog-count'));
   await p.click('#filter-reset').catch(async () => { await p.click('#filters-toggle'); await p.click('#filter-reset'); }); await p.waitForTimeout(300);
-  // product modal: similar + quick order
+  // product modal: similar carpets (the «1 click» block was removed from the card on purpose, d332632)
   await p.locator('.rug-card').first().click(); await p.waitForSelector('#product-modal:not(.hidden)'); await p.waitForTimeout(500);
   ok(tag + ': похожие ковры', await p.locator('#pm-body .sim-card').count() > 0, await p.locator('#pm-body .sim-card').count());
-  await p.click('#pm-quick'); await p.fill('#pm-quick-phone', '+7 978 111-22-33'); await p.click('#pm-quick-form button'); await p.waitForTimeout(1200);
-  ok(tag + ': заказ в 1 клик', /принят/.test(await p.textContent('#pm-quick-done')), await p.textContent('#pm-quick-done'));
+  ok(tag + ': в карточке нет блока «Купить в 1 клик»', !(await p.locator('#pm-quick').count()));
   await p.locator('#pm-body .sim-card').first().scrollIntoViewIfNeeded(); await p.screenshot({ path: `${S}/a8-${tag}-similar.png` });
   const name1 = await p.textContent('#pm-body h2'); await p.locator('#pm-body .sim-card').first().click(); await p.waitForTimeout(500);
   ok(tag + ': переход на похожий ковёр', (await p.textContent('#pm-body h2')) !== name1);
@@ -43,5 +42,5 @@ const ok = (n, c, d = '') => console.log((c ? 'OK  ' : 'FAIL') + ' ' + n + (d ? 
  }
  const o = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
  await o.goto(B + '/owner.html'); await o.click('.auth-key summary'); await o.fill('#key', 'local-e2e-only'); await o.click('#login-form button'); await o.waitForSelector('#workspace:not([hidden])'); await o.waitForTimeout(1200);
- const leads = await o.textContent('#leads-list'); ok('кабинет: заявка «Перезвонить» и быстрый заказ', /Перезвонить/.test(leads) && /Быстрый заказ в 1 клик/.test(leads));
- console.log('errors', errs.length ? errs : 'none'); await b.close(); })().catch(e => { console.log('CRASH', e.message.split('\n')[0]); process.exit(1); });
+ const leads = await o.textContent('#leads-list'); ok('кабинет: заявка «Перезвонить»', /Перезвонить/.test(leads));
+ console.log('errors', errs.length ? errs : 'none'); await b.close(); })().catch(e => { console.log('CRASH', e.message.slice(0, 1500)); process.exit(1); });
