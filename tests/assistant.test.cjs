@@ -68,6 +68,9 @@ test('AI consultant: short grounded request, cache for repeated first questions,
     answer = { answer: 'не знаю', handoff: true };
     r = await request(api, { action: 'chat', text: 'Когда привезёте новую партию из Тебриза?', visitorId: 'visitor-0005', ip: '10.0.0.5' });
     assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Уточню/); assert.doesNotMatch(r.data.reply, /не знаю/);
+    answer = { answer: 'Ковра 6x10 м нет, самые большие — 4x6 м за 84 000 ₽ и 4x5 м за 40 000 ₽. Изготовление под ваш размер уточню у менеджера.', handoff: true };
+    r = await request(api, { action: 'chat', text: 'Нужен ковёр 6 на 10 под заказ', visitorId: 'visitor-0007', ip: '10.0.0.7' });
+    assert.equal(r.data.handoff, true); assert.match(r.data.reply, /84 000 ₽/, 'prices from the facts survive a handoff'); assert.match(r.data.reply, /номер телефона/);
     global.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
     r = await request(api, { action: 'chat', text: 'Какой ворс у турецких ковров?', visitorId: 'visitor-0006', ip: '10.0.0.6' });
     assert.equal(r.data.handoff, true, 'model errors are handed to Kemal instead of failing');
