@@ -112,28 +112,26 @@ module.exports=async(req,res)=>{
       try{return res.json({image:await room.generate(body,fetch,String(req.headers['x-vercel-oidc-token']||''))});}
       catch(e){if(e.name==='TimeoutError')throw a.fail(504,'Нейросеть отвечает слишком долго. Повторите попытку.');if(!e.status)console.error('room-preview',e&&e.message);throw e.status?e:a.fail(502,'Не удалось создать примерку. Повторите позже.');}
     }
-    if(body.action==='chat'){// public: AI consultant on the site
+    if(body.action==='chat'){// public: AI consultant on the site (knows the open carpet; phone → request; order → CRM)
       if(!configured())throw a.fail(503,'Консультант временно недоступен');
       const visitor=/^[a-z0-9-]{8,40}$/.test(String(body.visitorId||''))?body.visitorId:null;
       if(!visitor)throw a.fail(400,'Обновите страницу');
       const photos=media?cm.parsePhotos(body.photos):[],voice=media?cm.parseVoice(body.voice):null;// validate before spending limit slots
       await a.limit('chat-ip:'+clientIp(req),40,60);await a.limit('chat-v:'+visitor,25,60);
       if(media){await a.limit('chat-media-ip:'+clientIp(req),30,60);await a.limit('chat-media-v:'+visitor,20,60);}
-      const p=await db(),ctx=await context(p),chat=await ai.loadChat(p,'web:'+visitor);
+      const p=await db(),ctx=await context(p),page=String(body.page||'').slice(0,300);
       let text=String(body.text||'').slice(0,600),transcript=null;
-      if(voice){
+      if(voice){// a voice message: transcribed, then handled like typed text
         try{transcript=await cm.transcribe(voice);}catch(e){if(e.status===503)throw e;transcript=null;}
         if(transcript===null&&!photos.length){await cm.forwardToOwner({voice,caption:'🎤 Голосовое из чата сайта (не распозналось), посетитель '+visitor}).catch(()=>{});throw a.fail(502,'Не удалось распознать голосовое. Повторите или напишите текстом.');}
         if(transcript)text=(text?text+'\n':'')+transcript.slice(0,600);
         if(!text&&!photos.length)return res.json({reply:'Не расслышал вас 🙏 Запишите ещё раз или напишите текстом.',handoff:false,transcript:''});
       }
-      const saved=(photos.length?`[фото ×${photos.length}] `:'')+(voice?'🎤 ':'')+text;
-      const out=await ai.answer(text,chat,{...ctx,channel:'site',images:photos});
+      const label=(photos.length?`[фото ×${photos.length}] `:'')+(voice?'🎤 ':'');
+      const out=await require('../lib/sitechat.cjs').handle(ctx,{visitor,text,images:photos,label,productId:String(body.productId||'').slice(0,120),size:String(body.size||'').slice(0,120),page});
       if(photos.length||(voice&&out&&out.handoff))await cm.forwardToOwner({photos,voice:out&&out.handoff?voice:null,caption:`${photos.length?'📷':'🎤'} Из чата сайта, посетитель ${visitor}${text?':\n'+text:''}`}).catch(()=>{});
       if(!out)return res.json({reply:null,transcript});
-      await ai.saveChat(p,chat,[{role:'user',text:saved},{role:'model',text:out.reply}]);
-      if(out.handoff){try{await a.limit('chat-handoff:'+visitor,3,60);await ctx.createLead({kind:'ask',channel:'site',comment:saved,visitorId:visitor,page:String(body.page||'').slice(0,300)});}catch{}}
-      return res.json({reply:out.reply,handoff:out.handoff,transcript});
+      return res.json({...out,transcript});
     }
     if(body.action==='chat-poll'){// public: answers typed by the owner in the cabinet for this site chat
       if(!configured())return res.json({messages:[]});
