@@ -18,8 +18,10 @@ const ok = (n, c, d = '') => console.log((c ? 'OK  ' : 'FAIL') + ' ' + n + (d ? 
   // product modal: similar + quick order
   await p.locator('.rug-card').first().click(); await p.waitForSelector('#product-modal:not(.hidden)'); await p.waitForTimeout(500);
   ok(tag + ': похожие ковры', await p.locator('#pm-body .sim-card').count() > 0, await p.locator('#pm-body .sim-card').count());
-  await p.click('#pm-quick'); await p.fill('#pm-quick-phone', '+7 978 111-22-33'); await p.click('#pm-quick-form button'); await p.waitForTimeout(1200);
-  ok(tag + ': заказ в 1 клик', /принят/.test(await p.textContent('#pm-quick-done')), await p.textContent('#pm-quick-done'));
+  // «Купить в 1 клик» removed from the card; the card's chat button replaces it and opens the chat about this carpet
+  await p.click('#pm-ask-chat'); await p.waitForTimeout(600);
+  ok(tag + ': «Спросить в чате» открывает чат про этот ковёр', await p.isVisible('#ai-chat-window') && await p.isVisible('#mc-focus'), await p.textContent('#mc-focus'));
+  await p.click('#ai-chat-close'); await p.waitForTimeout(300);
   await p.locator('#pm-body .sim-card').first().scrollIntoViewIfNeeded(); await p.screenshot({ path: `${S}/a8-${tag}-similar.png` });
   const name1 = await p.textContent('#pm-body h2'); await p.locator('#pm-body .sim-card').first().click(); await p.waitForTimeout(500);
   ok(tag + ': переход на похожий ковёр', (await p.textContent('#pm-body h2')) !== name1);
@@ -43,5 +45,5 @@ const ok = (n, c, d = '') => console.log((c ? 'OK  ' : 'FAIL') + ' ' + n + (d ? 
  }
  const o = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
  await o.goto(B + '/owner.html'); await o.click('.auth-key summary'); await o.fill('#key', 'local-e2e-only'); await o.click('#login-form button'); await o.waitForSelector('#workspace:not([hidden])'); await o.waitForTimeout(1200);
- const leads = await o.textContent('#leads-list'); ok('кабинет: заявка «Перезвонить» и быстрый заказ', /Перезвонить/.test(leads) && /Быстрый заказ в 1 клик/.test(leads));
+ const leads = await o.textContent('#leads-list'); ok('кабинет: заявка «Перезвонить»', /Перезвонить/.test(leads));
  console.log('errors', errs.length ? errs : 'none'); await b.close(); })().catch(e => { console.log('CRASH', e.message.split('\n')[0]); process.exit(1); });
