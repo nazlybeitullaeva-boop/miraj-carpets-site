@@ -51,6 +51,7 @@ Production собирается автоматически из ветки `main
 
 - [docs/DEVELOPER.md](docs/DEVELOPER.md) — техническое описание для разработчика.
 - [docs/HANDOVER.md](docs/HANDOVER.md) — доступы, передача проекта, смена ключей.
+- [docs/AUTOMATION-AUDIT.md](docs/AUTOMATION-AUDIT.md) — аудит пути покупателя: что мешает продажам, что автоматизировано, что включить владельцу.
 - [docs/LAUNCH.md](docs/LAUNCH.md) — что владелец подключает сам: Telegram-бот, ИИ, домен, фото в интерьере.
 - [docs/STOCK-SYNC.md](docs/STOCK-SYNC.md) — ежедневное обновление каталога и наличия от поставщиков.
 - [docs/PAYMENTS.md](docs/PAYMENTS.md) — модуль ЮKassa. Код готов, но **выключен**: оплата сейчас идёт переводом в переписке.
