@@ -95,3 +95,15 @@ test('the Telegram/site consultant answers through an OpenAI-format reseller', a
     assert.equal(hit, 'https://api.seller.ru/v1/chat/completions'); assert.equal(out.answer, 'Подберём ковёр'); assert.equal(out.handoff, false);
   } finally { for (const k of ['GEMINI_API_KEY', 'GEMINI_BASE_URL', 'GEMINI_CHAT_MODEL']) if (k in keep) process.env[k] = keep[k]; else delete process.env[k]; }
 });
+
+test('interior photos: a text-only reseller key does not take them from the Vercel AI Gateway', async () => {
+  const keep = { ...process.env }, I = require('../lib/interiors.cjs'), hits = [];
+  const fake = async u => { hits.push(u); return { ok: true, json: async () => ({ choices: [{ message: { images: [{ image_url: { url: 'data:image/png;base64,QQ' } }] } }] }) }; };
+  try {
+    Object.assign(process.env, { GEMINI_API_KEY: 'sk-x', GEMINI_BASE_URL: 'https://api.seller.ru/v1', AI_GATEWAY_API_KEY: 'gw' }); delete process.env.GEMINI_IMAGE_MODEL;
+    await I.imageModel({ mime: 'image/jpeg', data: 'AA' }, 'room', fake);
+    process.env.GEMINI_IMAGE_MODEL = 'seller-image';
+    await I.imageModel({ mime: 'image/jpeg', data: 'AA' }, 'room', fake);
+    assert.deepEqual(hits, ['https://ai-gateway.vercel.sh/v1/chat/completions', 'https://api.seller.ru/v1/chat/completions']);
+  } finally { for (const k of ['GEMINI_API_KEY', 'GEMINI_BASE_URL', 'AI_GATEWAY_API_KEY', 'GEMINI_IMAGE_MODEL']) if (k in keep) process.env[k] = keep[k]; else delete process.env[k]; }
+});
