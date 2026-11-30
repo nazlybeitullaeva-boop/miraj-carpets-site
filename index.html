@@ -1069,7 +1069,11 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     // Indexes of the sizes that satisfy the size / shape / price filters (the card shows their prices).
     function matchingSizes(p) {
       const [lo,hi]=state.price==='all'?[0,Infinity]:state.price.split('-').map(Number);
-      return p.sizes.map((v,i)=>[v,i]).filter(([v])=>{const f=variantFacets(v);return sizeMatches(f.size)&&(state.shape==='all'||f.shape===state.shape)&&(state.price==='all'||(v.retailPrice!==null&&v.retailPrice>=lo&&v.retailPrice<hi));}).map(([,i])=>i);
+      const idx=p.sizes.map((v,i)=>[v,i]).filter(([v])=>{const f=variantFacets(v);return sizeMatches(f.size)&&(state.shape==='all'||f.shape===state.shape)&&(state.price==='all'||(v.retailPrice!==null&&v.retailPrice>=lo&&v.retailPrice<hi));}).map(([,i])=>i);
+      // A size or budget typed in the search («2 на 3 до 20 тысяч») picks the size whose price the card shows.
+      const q=typeof state.search==='string'?state.search.trim():'';
+      if(q&&typeof searchSizeFits==='function'){const narrowed=idx.filter(i=>searchSizeFits(p.sizes[i],q));if(narrowed.length)return narrowed;}
+      return idx;
     }
     // Every filter except the size/shape/price of a variant can be skipped: the size chips count with all the OTHER filters (like altyn-kovri.ru).
     function passesFilters(p, skipVariant = false) {
@@ -1838,8 +1842,35 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       const shapes = [...new Set(p.sizes.map(s => SHAPE_WORDS[(String(s.label).split(' · ')[1] || '').trim()] || ''))].join(' ');
       return (p._hay = norm([p.name, p.sku, p.collection, p.country, { 'Иран': 'иранский', 'Турция': 'турецкий', 'Китай': 'китайский' }[p.country], p.material, (p.colors || []).join(' '), (p.designs || []).join(' '), (p.rooms || []).join(' '), p.pile, shapes, sizes, p.sale ? 'распродажа скидка' : ''].join(' ')));
     }
+    // Search understands how buyers type: «нужен бежевый ковёр 2 на 3 до 20 тысяч» →
+    // colour «бежевый», size 2x3, price up to 20 000 ₽; filler words do not block the result.
+    const SEARCH_STOP = new Set(['нужен','нужна','нужно','нужны','ищу','ищем','хочу','хотим','купить','куплю','подберите','подобрать','покажите','есть','ли','какой','какие','какая','мне','нам','пожалуйста','ковер','ковры','ковра','ковров','ковре','коврик','коврики','в','во','на','для','и','с','со','по','под','у','от','до','цена','цены','стоимость','недорого','размер','размером','см','м','руб','рублей','р']);
+    const ROOM_WORDS = /^(гостин|спальн|детск|кухн|прихож|столов|зал|кабинет|коридор)/;
+    let searchCache = { q: null, v: null };
+    function parseSearch(q) {
+      if (searchCache.q === q) return searchCache.v;
+      let t = norm(q), max = null;
+      const b = t.match(/(?:до|не дороже|не больше|в пределах|бюджет(?:ом)?)\s*(\d{1,3}(?:[ .\u00a0]?\d{3})*|\d+)\s*(тыс\S*|т\.?\s?р\S*|к(?=\s|$)|₽|руб\S*|р(?=\s|$))?/);
+      if (b) { let n = Number(b[1].replace(/[ .\u00a0]/g, '')); if (/^(тыс|т|к)/.test(b[2] || '') || n < 1000) n *= 1000; if (n >= 1000) { max = n; t = t.replace(b[0], ' '); } }
+      t = t.replace(/(\d+(?:\.\d+)?)\s*(?:x|на)\s*(\d+(?:\.\d+)?)/g, '$1x$2'); // «2 на 3», «2 x 3» → 2x3
+      const tokens = [], rooms = [];
+      for (const w of t.split(/[\s,]+/).filter(Boolean)) { if (SEARCH_STOP.has(w)) continue; (ROOM_WORDS.test(w) ? rooms : tokens).push(w); }
+      return (searchCache = { q, v: { tokens, rooms, max } }).v;
+    }
+    // Does this size of a carpet fit the size and budget typed in the search (both optional)?
+    function searchSizeFits(s, q) {
+      const { tokens, max } = parseSearch(q);
+      const want = tokens.map(t => { const m = t.match(/^(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/); if (!m) return null; let a = +m[1], b = +m[2]; if (a > 20) { a /= 100; b /= 100; } return [a, b]; }).find(Boolean);
+      if (max && !(s.retailPrice && !s.perMeter && s.retailPrice <= max)) return false;
+      if (!want) return true;
+      const m = norm(s.label).match(/([\d.]+)x([\d.]+)/);
+      return !!m && ((Math.abs(m[1] - want[0]) < 0.11 && Math.abs(m[2] - want[1]) < 0.11) || (Math.abs(m[1] - want[1]) < 0.11 && Math.abs(m[2] - want[0]) < 0.11));
+    }
     function matchesQuery(p, q) {
-      const tokens = norm(q).split(/[\s,]+/).filter(Boolean);
+      const { tokens, rooms, max } = parseSearch(q);
+      // «2x3 до 20 тысяч»: the asked size itself must fit the budget, not just the smallest size of the model
+      if (max && !p.sizes.some(s => searchSizeFits(s, q))) return false;
+      if (rooms.length && (p.rooms || []).length && !rooms.some(r => haystack(p).includes(r.slice(0, 5)))) return false; // room is known for this carpet: must fit
       if (!tokens.length) return true;
       const words = haystack(p).split(/[\s·,/()]+/);
       return tokens.every(t => {
