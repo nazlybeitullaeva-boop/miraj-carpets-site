@@ -122,10 +122,9 @@ module.exports=async(req,res)=>{
       const p=await db(),ctx=await context(p),page=String(body.page||'').slice(0,300);
       let text=String(body.text||'').slice(0,600),transcript=null;
       if(voice){// a voice message: transcribed, then handled like typed text
-        try{transcript=await cm.transcribe(voice);}catch(e){if(e.status===503)throw e;transcript=null;}
-        if(transcript===null&&!photos.length){await cm.forwardToOwner({voice,caption:'🎤 Голосовое из чата сайта (не распозналось), посетитель '+visitor}).catch(()=>{});throw a.fail(502,'Не удалось распознать голосовое. Повторите или напишите текстом.');}
+        transcript=await cm.transcribe(voice);
         if(transcript)text=(text?text+'\n':'')+transcript.slice(0,600);
-        if(!text&&!photos.length)return res.json({reply:'Не расслышал вас 🙏 Запишите ещё раз или напишите текстом.',handoff:false,transcript:''});
+        if(!text&&!photos.length){await cm.forwardToOwner({voice,caption:'🎤 Голосовое из чата сайта (не распозналось), посетитель '+visitor}).catch(()=>{});return res.json({reply:'Не расслышал вас 🙏 Запишите ещё раз или напишите текстом.',handoff:false,transcript:''});}
       }
       const label=(photos.length?`[фото ×${photos.length}] `:'')+(voice?'🎤 ':'');
       const out=await require('../lib/sitechat.cjs').handle(ctx,{visitor,text,images:photos,label,productId:String(body.productId||'').slice(0,120),size:String(body.size||'').slice(0,120),page});

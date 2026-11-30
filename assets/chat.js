@@ -112,7 +112,7 @@
     if (!win) return;
     win.className = 'hidden mc';
     win.innerHTML = `
-      <div class="mc-head"><div class="mc-ava" aria-hidden="true"><img src="/assets/logo-96.webp?v=4" alt="" width="42" height="42"></div><div class="mc-title"><b>Менеджер «Kilim»</b><small id="mc-status">онлайн</small></div>
+      <div class="mc-head"><div class="mc-ava" aria-hidden="true"><img src="/assets/logo-96.webp?v=4" alt="" width="38" height="38"></div><div class="mc-title"><b>Менеджер «Kilim»</b><small id="mc-status">онлайн</small></div>
         <button type="button" class="mc-hbtn" id="ai-chat-close" aria-label="Закрыть чат">${ICON.close}</button></div>
       <div class="mc-channels"><a id="mc-tg" target="_blank" rel="noopener noreferrer">Telegram</a><a id="mc-wa" target="_blank" rel="noopener noreferrer" hidden>WhatsApp</a><a id="mc-call" hidden>Позвонить</a><button type="button" data-open-callback>Связаться с менеджером</button></div>
       <div class="mc-focus" id="mc-focus" hidden></div>

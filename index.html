@@ -261,63 +261,6 @@ html:has(#cart-drawer:not(.hidden)) #btn-toggle-ai-chat,html:has(#checkout-modal
 @media (max-width:639px){html:has(#product-modal:not(.hidden)) #btn-toggle-ai-chat{display:none}}
 @media (prefers-reduced-motion:reduce){.mc-typing i{animation:none}}
 </style>
-<style id="tg-chat-css">
-/* Telegram-like skin of the consultant chat: header with avatar and live status, patterned wallpaper,
-   bubbles with tails, time and read ticks, date separators, pill input with a round send button. */
-#ai-chat-window.mc-window{background:#efe6d3;border-radius:16px;font-size:14px}
-.mc-head{background:linear-gradient(180deg,#1f1613,#150F0D);padding:9px 8px 9px 12px;gap:11px;border-bottom:1px solid rgba(212,182,120,.35)}
-.mc-back{display:none;width:34px;height:34px;border-radius:50%;color:#E8D9BC;font-size:24px;line-height:1;min-height:0!important}
-.mc-ava{position:relative;width:42px;height:42px;flex:0 0 42px;background:none;border-radius:50%}
-.mc-ava img{width:42px;height:42px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px rgba(226,190,114,.7)}
-.mc-ava::after{content:"";position:absolute;right:0;bottom:1px;width:11px;height:11px;border-radius:50%;background:#3ccf7a;border:2px solid #150F0D}
-.mc-title>div:first-child{font-size:15px;font-weight:600;color:#F7F1E5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mc-status{font-size:12.5px;color:#9fd8b4;gap:0}.mc-status i{display:none}
-.mc-status.typing{color:#E2BE72}
-.mc-status.typing b{display:inline-flex;gap:2px;margin-left:3px}.mc-status.typing b i{display:inline-block;width:4px;height:4px;border-radius:50%;background:#E2BE72;box-shadow:none;animation:mcb 1s infinite}
-.mc-status.typing b i:nth-child(2){animation-delay:.15s}.mc-status.typing b i:nth-child(3){animation-delay:.3s}
-.mc-x{width:36px;height:36px;border-radius:50%}
-.mc-channels{background:rgba(255,253,248,.96);padding:7px 10px;border-bottom:1px solid #e6dac2}
-.mc-channels>*{padding:5px 11px;font-size:12px}
-.mc-msgs{background:#efe6d3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23c9a96a' stroke-opacity='.16' stroke-width='1.2'%3E%3Cpath d='M60 18l12 12-12 12-12-12zM18 60l12 12-12 12L6 72zM102 60l12 12-12 12-12-12zM60 78l12 12-12 12-12-12z'/%3E%3Ccircle cx='60' cy='30' r='3'/%3E%3Ccircle cx='18' cy='72' r='3'/%3E%3Ccircle cx='102' cy='72' r='3'/%3E%3Ccircle cx='60' cy='90' r='3'/%3E%3Cpath d='M0 0h20M100 0h20M0 120h20M100 120h20'/%3E%3C/g%3E%3C/svg%3E") repeat;background-size:120px 120px;padding:10px 10px 6px;gap:2px}
-.mc-day{align-self:center;margin:8px 0 6px;padding:3px 10px;border-radius:999px;background:rgba(60,44,24,.42);color:#fff;font-size:12px;font-weight:600;backdrop-filter:blur(4px)}
-.mc-row{margin-top:2px}.mc-row.mc-gap{margin-top:8px}
-.mc-msg{position:relative;max-width:82%;padding:6px 10px 7px 11px;border-radius:16px;line-height:1.4;box-shadow:0 1px 1px rgba(60,44,24,.18);border:0}
-.mc-bot{background:#fff;border:0;border-bottom-left-radius:16px}
-.mc-user{background:linear-gradient(160deg,#F8EBC6,#EED7A0);color:#22190f;border-bottom-right-radius:16px}
-.mc-row.mc-tail .mc-bot{border-bottom-left-radius:4px}
-.mc-row.mc-tail .mc-user{border-bottom-right-radius:4px}
-.mc-row.mc-tail .mc-bot::before{content:"";position:absolute;left:-7px;bottom:0;width:12px;height:14px;background:radial-gradient(circle at 0 0,transparent 11px,#fff 11.5px);}
-.mc-row.mc-tail .mc-user::after{content:"";position:absolute;right:-7px;bottom:0;width:12px;height:14px;background:radial-gradient(circle at 100% 0,transparent 11px,#EED7A0 11.5px)}
-.mc-time{float:right;margin:6px -2px -3px 10px;font-size:11px;line-height:1;color:#a1927a;display:inline-flex;align-items:center;gap:3px;user-select:none}
-.mc-user .mc-time{color:#9a7a3a}
-.mc-ticks{width:16px;height:11px}.mc-ticks.read{color:#2f9e63}
-.mc-from{color:#b0832a;font-size:12.5px}
-.mc-link{color:#8a6420}
-.mc-btn{border-radius:12px;background:#150F0D;margin-top:7px}
-.mc-tg{background:#2b8ad1}
-.mc-typing{padding:11px 14px}
-.mc-card{border:0;box-shadow:0 1px 1px rgba(60,44,24,.18);border-radius:14px;margin:4px 0 2px}
-.mc-form,.mc-done{box-shadow:0 1px 2px rgba(60,44,24,.2)}
-.mc-chips{background:transparent;padding:6px 10px 6px;margin-top:-1px;background:#efe6d3}
-.mc-chips button{background:rgba(255,255,255,.92);border-color:#d9c59a;box-shadow:0 1px 1px rgba(60,44,24,.12)}
-.mc-input{background:#fffdf8;border-top:1px solid #e6dac2;padding:7px 8px;gap:6px;align-items:flex-end}
-.mc-input textarea{border-radius:22px;background:#f6f0e4;border:1px solid transparent;padding:10px 14px}
-.mc-input textarea:focus{border-color:#d9c59a;background:#fff}
-.mc-input button{width:44px;height:44px;flex:0 0 44px;background:linear-gradient(135deg,#F6E3AE,#E2BE72 45%,#BF953F);color:#150F0D;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(160,122,44,.45);transition:transform .15s,opacity .15s}
-.mc-input button:disabled{opacity:.45;box-shadow:none;transform:scale(.92)}
-.mc-input button svg{width:20px;height:20px;margin-left:2px}
-.mc-foot{background:#fffdf8;padding:0 10px 7px}
-.mc-down{position:absolute;right:12px;bottom:12px;width:38px;height:38px;min-height:0!important;border-radius:50%;background:#fff;color:#7a6a4e;box-shadow:0 2px 8px rgba(60,44,24,.3);font-size:18px;display:none}
-.mc-down.show{display:flex;align-items:center;justify-content:center}
-.mc-body{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
-.mc-head,.mc-channels,.mc-focus,.mc-chips,.mc-input,.mc-foot{flex-shrink:0}
-/* The floating button must not cover the cart, the checkout or the photo viewer (their main buttons sit at the bottom). */
-body:has(#cart-drawer:not(.hidden)) .mc-dock,body:has(#checkout-modal:not(.hidden)) .mc-dock,body:has(#lightbox-modal:not(.hidden)) .mc-dock{display:none}
-/* Over an open carpet card the button becomes a round icon so it does not cover the card's own buttons. */
-body:has(#product-modal:not(.hidden)) .ai-fab{padding:7px;min-height:0}body:has(#product-modal:not(.hidden)) .ai-fab-text{display:none}
-.mc-body .mc-msgs{min-height:160px}
-@media (max-width:639px){#ai-chat-window.mc-window{border-radius:0}.mc-back{display:block}.mc-x{display:none}.mc-head{padding:8px 10px 8px 4px;padding-top:max(8px,env(safe-area-inset-top))}.mc-foot{padding-bottom:max(7px,env(safe-area-inset-bottom))}}
-</style>
 <style id="ai-fab-css">
 .ai-fab{position:relative;display:flex;align-items:center;gap:10px;padding:9px 18px 9px 10px;border-radius:999px;background:linear-gradient(135deg,#F6E3AE 0%,#E2BE72 38%,#BF953F 72%,#A07A2C 100%);color:#1c1410;border:2px solid #FFF6DE;box-shadow:0 10px 26px -6px rgba(160,122,44,.7),0 2px 6px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.6);cursor:pointer;transition:transform .2s,box-shadow .2s;min-height:52px}
 .ai-fab:hover{transform:translateY(-2px);box-shadow:0 14px 30px -6px rgba(160,122,44,.8),0 2px 6px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.6)}

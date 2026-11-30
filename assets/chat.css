@@ -5,7 +5,7 @@
 .mc button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;min-height:0}
 .mc-head{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#150F0D;color:#fff;flex-shrink:0}
 .mc-ava{width:38px;height:38px;border-radius:50%;color:#150F0D;font-family:Georgia,serif;background:linear-gradient(135deg,#E8D9BC,#BFA05E);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;position:relative;flex-shrink:0}
-.mc-ava img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.mc-ava img{width:38px;height:38px;border-radius:50%;object-fit:cover;display:block}
 .mc-ava::after{content:"";position:absolute;right:0;bottom:0;width:10px;height:10px;border-radius:50%;background:#8ef0b8;border:2px solid #150F0D}
 .mc-title{flex:1;min-width:0;line-height:1.2}
 .mc-title b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
