@@ -76,3 +76,39 @@ test('buyer voice message is transcribed and answered; an interior photo becomes
     assert.match(sent.find(x => x.m === 'sendMessage').body.text, /^Светлая гостиная/);
   } finally { global.fetch = realFetch; for (const k of ['TELEGRAM_BOT_TOKEN', 'GEMINI_API_KEY', 'GEMINI_CHAT_MODEL']) delete process.env[k]; }
 });
+
+test('a promise is kept: the question is remembered, the owner answers by replying to the notification, reports are never forwarded', async () => {
+  Object.assign(process.env, { TELEGRAM_BOT_TOKEN: '123456:' + 'A'.repeat(35), TELEGRAM_CHAT_ID: '999', GEMINI_API_KEY: 'k', GEMINI_CHAT_MODEL: 'gemini-2.5-flash' });
+  const tg = require('../lib/telegram.cjs'), secret = tg.webhookSecret(), sent = [], prompts = [];
+  let next = { answer: 'Возврат уточню у менеджера и вернусь с ответом здесь.', handoff: true };
+  global.fetch = async (url, opts = {}) => {
+    const u = String(url);
+    if (u.includes('generativelanguage')) { prompts.push(JSON.parse(opts.body)); return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(next) }] } }] }) }; }
+    const m = u.split('/').pop(); sent.push({ m, body: JSON.parse(opts.body || '{}') }); return { ok: true, json: async () => ({ ok: true, result: {} }) };
+  };
+  const hook = update => request(api, update, { 'x-telegram-bot-api-secret-token': secret }, 'POST', { hook: 'telegram' });
+  try {
+    await hook({ message: { chat: { id: 71, type: 'private' }, from: { id: 71, first_name: 'Лиля' }, text: 'Можно вернуть ковёр через месяц, если не подойдёт по цвету?' } });
+    const note = sent.find(x => x.m === 'sendMessage' && String(x.body.chat_id) === '999');
+    assert.ok(note, 'the owner is notified'); assert.match(note.body.text, /↩️ Ответьте на это сообщение/); const number = note.body.text.match(/З-\d{6}-\d{4}/)[0];
+    next = { answer: 'Менеджер уже уточняет, ответит здесь.', handoff: false };
+    await hook({ message: { chat: { id: 71, type: 'private' }, from: { id: 71 }, text: 'Ну что там с возвратом?' } });
+    assert.match(prompts.at(-1).contents.at(-1).parts[0].text, /ТЫ ОБЕЩАЛ ВЕРНУТЬСЯ С ОТВЕТОМ: вопрос клиента «Можно вернуть ковёр/);
+    assert.match(prompts.at(-1).contents.at(-1).parts[0].text, /АССОРТИМЕНТ ЦЕЛИКОМ/);
+    sent.length = 0;
+    await hook({ message: { chat: { id: 999, type: 'private' }, from: { id: 999 }, text: 'Да, в течение 14 дней, если ковёр без следов использования.', reply_to_message: { text: note.body.text } } });
+    const toBuyer = sent.find(x => x.m === 'sendMessage' && String(x.body.chat_id) === '71');
+    assert.equal(toBuyer.body.text, 'Да, в течение 14 дней, если ковёр без следов использования.');
+    assert.match(sent.find(x => String(x.body.chat_id) === '999').body.text, /Отправил покупателю в Telegram/);
+    const lead = (await global.__mirazhTestPool.query('SELECT status,details FROM mirazh_leads WHERE number=$1', [number])).rows[0];
+    assert.equal(lead.status, 'in_work'); assert.equal(lead.details.replies.length, 1);
+    // after the manager answered, the promise is no longer in the facts
+    prompts.length = 0;
+    await hook({ message: { chat: { id: 71, type: 'private' }, from: { id: 71 }, text: 'Понятно. А какой ковёр лучше выбрать для детской комнаты?' } });
+    assert.ok(prompts.length, 'the model was asked'); assert.doesNotMatch(prompts.at(-1).contents.at(-1).parts[0].text, /ТЫ ОБЕЩАЛ ВЕРНУТЬСЯ/);
+    // a reply to an ordinary report that mentions the number is NOT forwarded to the buyer
+    sent.length = 0; next = { answer: 'ок' };
+    await hook({ message: { chat: { id: 999, type: 'private' }, from: { id: 999 }, text: 'переведи её в работу', reply_to_message: { text: `Новые заявки:\n• ${number} · Вопрос` } } });
+    assert.equal(sent.filter(x => String(x.body.chat_id) === '71').length, 0);
+  } finally { global.fetch = realFetch; for (const k of ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'GEMINI_API_KEY', 'GEMINI_CHAT_MODEL']) delete process.env[k]; }
+});
