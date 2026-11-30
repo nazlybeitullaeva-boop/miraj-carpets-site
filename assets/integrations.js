@@ -35,7 +35,7 @@
   };
   el('intg-ai-check').onclick = async () => {
     const b = el('intg-ai-check'), out = el('intg-ai-status'); b.disabled = true; out.textContent = 'Проверяю…';
-    try { const r = await api('/api/catalog', { action: 'ai-check' }); out.textContent = r.ok ? `✓ ИИ работает (модель ${r.model}). Консультант на сайте и в Telegram отвечает с помощью ИИ.` : r.error; }
+    try { const r = await api('/api/catalog', { action: 'ai-check' }); out.textContent = r.ok ? `✓ ИИ работает (модель ${r.model}${r.via ? ", " + r.via.replace(/^\(|\)$/g, "") : ""}). Консультант на сайте и в Telegram отвечает с помощью ИИ.` : r.error; }
     catch (e) { out.textContent = e.message; }
     b.disabled = false;
   };

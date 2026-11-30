@@ -149,18 +149,11 @@ module.exports=async(req,res)=>{
     if(body.action==='lead-delete'){a.permit(user,['owner']);const p=await db();const r=await p.query("DELETE FROM mirazh_leads WHERE id=$1 AND status='canceled' RETURNING number",[String(body.id||'').slice(0,64)]);if(!r.rows.length)throw a.fail(409,'Удалить можно только отменённую заявку');await p.query('DELETE FROM mirazh_customer_leads WHERE lead_id=$1',[body.id]);await p.query('DELETE FROM mirazh_lead_tokens WHERE lead_id=$1',[body.id]);await p.query('INSERT INTO mirazh_audit(id,actor,action,product_id) VALUES($1,$2,$3,$4)',[randomUUID(),user.id,'lead-delete',r.rows[0].number]);return res.json({ok:true});}
     if(body.action==='lead-paid'){a.permit(user,['owner','editor']);let out;await tx(async c=>{out=await require('../lib/chatpay.cjs').confirm(c,user,body);});return res.json({ok:true,lead:out});}
     if(body.action==='lead-reply'){a.permit(user,['owner','editor']);const p=await db();
-      const text=String(body.text||'').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g,' ').trim().slice(0,1000);if(text.length<2)throw a.fail(400,'Напишите ответ');
       const lead=(await p.query('SELECT * FROM mirazh_leads WHERE id=$1',[String(body.id||'').slice(0,64)])).rows[0];if(!lead)throw a.fail(404,'Заявка не найдена');
-      const d=lead.details||{};let where='';
-      if(d.telegramChat&&telegram.configured()){const r=await telegram.send(d.telegramChat,text,d.bizConn?{business_connection_id:d.bizConn}:{});if(!r.ok)throw a.fail(502,'Telegram не доставил ответ');where='в Telegram';if(d.chatKey)await ai.ownerReply(p,d.chatKey,text);}
-      else if(d.visitorId){await ai.ownerReply(p,'web:'+d.visitorId,text);where='в чат на сайте';}
-      else throw a.fail(409,'У этой заявки нет чата — ответьте по телефону или в мессенджере');
-      const replies=[...(d.replies||[]),{text,at:new Date().toISOString(),by:user.username}].slice(-20);
-      await p.query("UPDATE mirazh_leads SET details=$2,status=CASE WHEN status='new' THEN 'in_work' ELSE status END,handled_by=$3,updated_at=now() WHERE id=$1",[lead.id,JSON.stringify({...d,replies}),user.username]);
-      return res.json({ok:true,where});}
+      try{return res.json({ok:true,where:await telegram.replyToLead(p,lead,body.text,user.username)});}catch(e){throw a.fail(e.status||502,e.message);}}
     if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});
       // Tell the buyer in their chat (Telegram or the site chat) that the order is in work / done — only when the owner left the tick on.
-      let told='';if(body.notify===true){try{told=await leads.tellBuyer(await db(),row,{telegram,ai});}catch{}}
+      let told='';if(body.notify===true){try{told=await leads.tellBuyer(await db(),row,telegram,user.username);}catch{}}
       return res.json({ok:true,lead:row,told});}
     a.permit(user,['owner']);
     const {name,value}=validate(body);
