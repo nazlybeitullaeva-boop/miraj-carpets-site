@@ -21,7 +21,7 @@ const ok = (n, c, d = '') => console.log((c ? 'OK  ' : 'FAIL') + ' ' + n + (d ? 
   // «Купить в 1 клик» removed from the card; the card's chat button replaces it and opens the chat about this carpet
   await p.click('#pm-ask-chat'); await p.waitForTimeout(600);
   ok(tag + ': «Спросить в чате» открывает чат про этот ковёр', await p.isVisible('#ai-chat-window') && await p.isVisible('#mc-focus'), await p.textContent('#mc-focus'));
-  await p.click('#ai-chat-close'); await p.waitForTimeout(300);
+  await p.locator('#mc-back:visible, #ai-chat-close:visible').first().click(); await p.waitForTimeout(300);
   await p.locator('#pm-body .sim-card').first().scrollIntoViewIfNeeded(); await p.screenshot({ path: `${S}/a8-${tag}-similar.png` });
   const name1 = await p.textContent('#pm-body h2'); await p.locator('#pm-body .sim-card').first().click(); await p.waitForTimeout(500);
   ok(tag + ': переход на похожий ковёр', (await p.textContent('#pm-body h2')) !== name1);
