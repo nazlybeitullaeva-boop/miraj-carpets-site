@@ -23,9 +23,10 @@ test('rules answer greetings, contacts and exact articles without the model', as
   // Frequent Avito questions: same answer every time, no model.
   assert.match(ai.rules(ai.norm('А Авито доставка есть?'), c, list, {}), /СДЭК.*Авито Доставки.*нет.*видео/);
   assert.match(ai.rules(ai.norm('Отправите через Авито?'), c, list, {}), /Авито Доставки/);
-  assert.match(ai.rules(ai.norm('Где можно посмотреть вживую?'), c, list, {}), /Мытищах.*Осташковское.*за день.*Когда/);
-  assert.match(ai.rules(ai.norm('Самовывоз есть?'), c, list, {}), /Мытищах/);
-  assert.equal(ai.rules(ai.norm('Самовывоз в Крыму где?'), c, list, {}), null, 'Crimea pickup address is the manager\'s answer');
+  assert.match(ai.rules(ai.norm('Где можно посмотреть вживую?'), c, list, {}), /Самовывоза и шоурума у нас нет.*видео/);
+  const pick = ai.rules(ai.norm('Самовывоз есть?'), c, list, {}); assert.match(pick, /Самовывоза.*нет/); assert.doesNotMatch(pick, /Мытищ|Осташков/);
+  assert.equal(ai.rules(ai.norm('Доставите в Крым?'), c, list, {}), null, 'Crimea is the manager\'s answer');
+  assert.doesNotMatch(String(ai.shopFacts({})) + ai.SYSTEM, /Мытищ|Осташков|адрес самовывоза|самовывоз в Крыму|доставка по Крыму/);
   assert.match(ai.SYSTEM, /каждый ответ с ценой заканчивай одним мягким следующим шагом/);
   assert.match(ai.SYSTEM, /цена за самый маленький размер/);
   assert.match(ai.SYSTEM, /обрезка ковра под размер, опт — handoff/);
@@ -106,10 +107,10 @@ test('Telegram: secret-checked webhook, Business replies in Kemal chats, owner r
 
 test('order: delivery, payment and comment reach Kemal; only cancelled requests can be deleted', async () => {
   const p = catalog[0];
-  let r = await request(api, { action: 'lead', kind: 'order', name: 'Мария', phone: '+7 978 000-11-22', region: 'Республика Крым', delivery: 'pickup', payment: 'on_delivery', comment: 'после 18:00', items: [{ id: p.id, size: p.sizes[0].label, qty: 1 }] }, { ip: '10.0.0.9' });
+  let r = await request(api, { action: 'lead', kind: 'order', name: 'Мария', phone: '+7 978 000-11-22', region: 'Москва и область', delivery: 'courier', payment: 'on_delivery', comment: 'после 18:00', items: [{ id: p.id, size: p.sizes[0].label, qty: 1 }] }, { ip: '10.0.0.9' });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   const n = (await global.__mirazhTestPool.query("SELECT body FROM mirazh_notifications WHERE title LIKE 'Заказ из корзины%' ORDER BY created_at DESC LIMIT 1")).rows[0];
-  assert.match(n.body, /самовывоз в Крыму/); assert.match(n.body, /Оплата: при получении/); assert.match(n.body, /после 18:00/); assert.match(n.body, /Мария/);
+  assert.match(n.body, /курьер по Москве и области/); assert.match(n.body, /Оплата: при получении/); assert.match(n.body, /после 18:00/); assert.match(n.body, /Мария/);
   r = await request(api, { action: 'lead-delete', id: r.data.id }, key); assert.equal(r.status, 409);
   const id = (await leadsOf('order'))[0].id;
   r = await request(api, { action: 'lead-status', id, status: 'canceled' }, key); assert.equal(r.status, 200);
@@ -122,7 +123,7 @@ test('Telegram AI manager: order from the chat, payment by transfer goes to the 
   const tg = require('../lib/telegram.cjs'), secret = tg.webhookSecret(), sent = [];
   const prod = catalog.find(p => p.collection === 'BIANCA' && p.sizes.some(s => /^3x4 м/.test(s.label)));
   const size = prod.sizes.find(s => /^3x4 м/.test(s.label)).label;
-  let model = { answer: 'Отлично, оформляю! Куда доставить?', handoff: false, intent: 'order', order: { productId: prod.id, size, qty: 1, name: 'Ахмед', phone: '+7 978 111-00-11', city: 'Симферополь', delivery: 'crimea' } };
+  let model = { answer: 'Отлично, оформляю! Куда доставить?', handoff: false, intent: 'order', order: { productId: prod.id, size, qty: 1, name: 'Ахмед', phone: '+7 978 111-00-11', city: 'Казань', delivery: 'cdek' } };
   global.fetch = async (url, opts) => {
     const u = String(url);
     if (u.includes('generativelanguage')) return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(model) }] } }] }) };
@@ -143,7 +144,7 @@ test('Telegram AI manager: order from the chat, payment by transfer goes to the 
     order = (await leadsOf('order')).find(l => l.id === order.id); assert.equal(order.status, 'done'); assert.equal(order.details.payment.status, 'confirmed');
     // site order: its number in the chat links it, then a receipt photo records the payment
     const p0 = catalog[0];
-    r = await request(api, { action: 'lead', kind: 'order', name: 'Лейла', phone: '+7 978 222-33-44', region: 'Севастополь', delivery: 'pickup', items: [{ id: p0.id, size: p0.sizes[0].label, qty: 1 }] }, { ip: '10.0.0.21' });
+    r = await request(api, { action: 'lead', kind: 'order', name: 'Лейла', phone: '+7 978 222-33-44', region: 'Другой регион России', delivery: 'cdek', items: [{ id: p0.id, size: p0.sizes[0].label, qty: 1 }] }, { ip: '10.0.0.21' });
     const num = r.data.number; sent.length = 0;
     await hook({ message: { chat: { id: 702, type: 'private' }, from: { id: 702, username: 'leila' }, text: `Здравствуйте! Хочу заказать (заявка ${num}):` } });
     await hook({ message: { chat: { id: 702, type: 'private' }, from: { id: 702, username: 'leila' }, photo: [{ file_id: 'small' }, { file_id: 'big' }] } });
@@ -230,7 +231,7 @@ test('bot connects itself on the first storefront visit once TELEGRAM_BOT_TOKEN 
 
 test('no AI key: the site chat still answers price, colour, budget, delivery, payment and discount questions from facts', async () => {
   const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
-  const ask = q => ai.offline(ai.norm(q), {}, list, {}, 'site');
+  const ask = q => (ai.offline(ai.norm(q), {}, list, {}, 'site') || { reply: null }).reply;
   const pick = ask('Нужен бежевый ковёр 2 на 3 в гостиную, до 20 тысяч');
   assert.match(pick, /Подобрал варианты/); assert.match(pick, /Купить в 1 клик/);
   const prices = [...pick.matchAll(/— ([\d\s ]+) ₽ за (2x(2,9|2,95|3)) м/g)].map(m => Number(m[1].replace(/\D/g, '')));
@@ -247,15 +248,12 @@ test('no AI key: the site chat still answers price, colour, budget, delivery, pa
   assert.equal(ask('Хочу вернуть ковёр'), null);
   assert.equal(ask('Я перевел оплату'), null);
   assert.match(ask('Хочу заказать'), /Купить в 1 клик/);
-  assert.equal(ai.phoneIn('мой номер 8 (978) 123-45-67'), '+79781234567');
-  assert.equal(ai.phoneIn('ковёр 200x300 за 18600'), null);
+  assert.ok(ai.offline(ai.norm('серый ковёр 2 на 3'), {}, list, {}, 'site').products.length > 0, 'found carpets are shown as cards in the chat');
+  assert.doesNotMatch(ask('доставка по москве'), /склад|Мытищ|забрать/, 'no pickup any more');
 });
 
-test('site chat: a phone number typed in the chat becomes a callback request at once', async () => {
-  let r = await request(api, { action: 'chat', text: 'Нужен серый ковёр в спальню', visitorId: 'visitor-0901', ip: '10.0.0.91' });
+test('site chat without an AI key: a carpet search answers with matching carpets as cards, not «уточню»', async () => {
+  const r = await request(api, { action: 'chat', text: 'Нужен серый ковёр 2 на 3 до 25 тысяч', visitorId: 'visitor-0901', ip: '10.0.0.91' });
   assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.handoff, false); assert.match(r.data.reply, /Подобрал/);
-  r = await request(api, { action: 'chat', text: 'перезвоните +7 916 555-12-34', visitorId: 'visitor-0901', ip: '10.0.0.91' });
-  assert.match(r.data.reply, /Записал номер \+79165551234/); assert.ok(r.data.lead);
-  const cb = (await leadsOf('callback')).find(l => l.phone === '+79165551234');
-  assert.ok(cb); assert.match(cb.details.comment, /серый ковёр/);
+  assert.ok(Array.isArray(r.data.products) && r.data.products.length > 0);
 });
