@@ -16,7 +16,7 @@
   const fab = $('btn-toggle-ai-chat');
   let msgs = [], focus = null, busy = false, unread = 0, pollTimer = 0;
 
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.at > Date.now() - 3 * 86400000 && Array.isArray(s.m)) msgs = s.m.filter(m => m && typeof m.text === 'string' && (m.from === 'user' || m.from === 'bot' || m.from === 'owner')).slice(-40); } catch {}
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.at > Date.now() - 3 * 86400000 && Array.isArray(s.m)) msgs = s.m.filter(m => m && typeof m.text === 'string' && (m.from === 'user' || m.from === 'bot' || m.from === 'owner')).slice(-40).map(m => ({ ...m, at: Number(m.at) || s.at })); } catch {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), m: msgs.filter(m => !m.typing).slice(-40) })); } catch {} };
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
   const mobile = () => window.matchMedia('(max-width: 639px)').matches;
@@ -76,17 +76,42 @@
     if (!userSpoke) return [['Подобрать ковёр', 'Помогите подобрать ковёр'], ['Доставка и оплата', 'Как доставка и оплата?'], ['Размер под комнату', 'У меня комната 3 на 4 — какой ковёр подойдёт?'], ['Связаться с менеджером', '#call']];
     return [['Хочу заказать', '#order'], ['Связаться с менеджером', '#call'], ['Доставка и оплата', 'Как доставка и оплата?']];
   }
+  // Telegram-like details: time in every bubble, read ticks on the buyer's messages, a date line between days.
+  const hhmm = t => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  function dayLabel(t) {
+    const d = new Date(t), n = new Date(), y = new Date(Date.now() - 86400000), same = (a, b) => a.toDateString() === b.toDateString();
+    return same(d, n) ? 'Сегодня' : same(d, y) ? 'Вчера' : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  }
+  const TICK1 = '<svg class="mc-ticks" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 6l3 3 6.5-7.5"/></svg>';
+  const TICK2 = '<svg class="mc-ticks read" viewBox="0 0 16 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6l3 3 6.5-7.5M7 8.2l.8.8 6.5-7.5"/></svg>';
+  const stamp = (m, i) => `<span class="mc-time">${m.at ? hhmm(m.at) : ''}${m.from === 'user' ? (msgs.slice(i + 1).some(x => x.from !== 'user' && !x.typing) ? TICK2 : TICK1) : ''}</span>`;
+  const nearBottom = () => box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  let stick = true;
   function render() {
+    for (const m of msgs) if (!m.at) m.at = Date.now();
+    stick = stick || nearBottom();
+    const st = $('mc-status'); if (st) { st.classList.toggle('typing', busy); st.innerHTML = busy ? 'печатает<b><i></i><i></i><i></i></b>' : 'онлайн'; }
     const p = focus && product(focus.id);
     $('mc-focus').innerHTML = p ? `<img src="${escapeHtml((p.photos[0] || {}).src || '')}" alt=""><div><div class="mc-focus-k">Вопрос про ковёр</div><div class="mc-focus-n">${escapeHtml(p.name)} · ${escapeHtml(short(focusLabel(focus)))}</div></div><button type="button" id="mc-focus-x" aria-label="Убрать ковёр из вопроса">×</button>` : '';
     $('mc-focus').hidden = !p;
     const hello = p ? `Здравствуйте! Подскажу по ковру «${p.name}»: цена, наличие, доставка, видео. Спрашивайте или нажмите кнопку ниже 👇` : 'Здравствуйте! Я менеджер «Мираж» 🤝 Подскажу цену и наличие любого размера, помогу подобрать ковёр (например: «бежевый 2×3 до 20 тысяч»), расскажу про доставку. Можно просто оставить телефон — менеджер свяжется.';
-    box.innerHTML = `<div class="mc-row"><div class="mc-msg mc-bot">${text(hello)}</div></div>` + msgs.map((m, i) => {
-      if (m.typing) return '<div class="mc-row"><div class="mc-msg mc-bot mc-typing"><i></i><i></i><i></i></div></div>';
-      if (m.form) return `<div class="mc-row">${contactForm(m, i)}</div>`;
+    const side = m => (m.from === 'user' ? 'u' : 'b');
+    const first = msgs.find(m => m.at);
+    let html = `<div class="mc-day">${dayLabel(first ? first.at : Date.now())}</div>`, lastDay = new Date(first ? first.at : Date.now()).toDateString();
+    const helloTail = !msgs.length || side(msgs[0]) !== 'b' || msgs[0].form;
+    html += `<div class="mc-row${helloTail ? ' mc-tail' : ''}"><div class="mc-msg mc-bot">${text(hello)}<span class="mc-time">${hhmm(first ? first.at : Date.now())}</span></div></div>`;
+    msgs.forEach((m, i) => {
+      const day = new Date(m.at).toDateString();
+      if (day !== lastDay) { html += `<div class="mc-day">${dayLabel(m.at)}</div>`; lastDay = day; }
+      const prev = i ? msgs[i - 1] : { from: 'bot' }, next = msgs[i + 1];
+      const gap = side(prev) !== side(m) ? ' mc-gap' : '';
+      const tail = !next || side(next) !== side(m) || next.form || (m.products || []).length ? ' mc-tail' : '';
+      if (m.typing) { html += `<div class="mc-row mc-tail${gap}"><div class="mc-msg mc-bot mc-typing"><i></i><i></i><i></i></div></div>`; return; }
+      if (m.form) { html += `<div class="mc-row mc-gap">${contactForm(m, i)}</div>`; return; }
       const who = m.from === 'user' ? 'mc-user' : 'mc-bot';
-      return `<div class="mc-row ${m.from === 'user' ? 'mc-right' : ''}"><div class="mc-msg ${who}">${m.from === 'owner' ? '<div class="mc-from">Менеджер</div>' : ''}${text(m.text)}${m.orderUrl ? `<a class="mc-btn" href="${escapeHtml(m.orderUrl)}">Страница заказа</a>` : ''}${m.tg ? `<a class="mc-btn mc-tg" href="${escapeHtml(telegramShare(handoffText()))}" target="_blank" rel="noopener noreferrer">Продолжить в Telegram</a>` : ''}</div></div>${(m.products || []).map(card).join('')}`;
-    }).join('');
+      html += `<div class="mc-row${m.from === 'user' ? ' mc-right' : ''}${gap}${tail}"><div class="mc-msg ${who}">${m.from === 'owner' ? '<div class="mc-from">Менеджер</div>' : ''}${text(m.text)}${stamp(m, i)}${m.orderUrl ? `<a class="mc-btn" href="${escapeHtml(m.orderUrl)}">Страница заказа</a>` : ''}${m.tg ? `<a class="mc-btn mc-tg" href="${escapeHtml(telegramShare(handoffText()))}" target="_blank" rel="noopener noreferrer">Продолжить в Telegram</a>` : ''}</div></div>${(m.products || []).map(card).join('')}`;
+    });
+    box.innerHTML = html;
     $('mc-chips').innerHTML = chips().map(([l, v]) => `<button type="button" data-mc-chip="${escapeHtml(v)}">${escapeHtml(l)}</button>`).join('');
     // Channels in the header always carry the carpet / the question.
     const tg = $('mc-tg'), wa = $('mc-wa'), call = $('mc-call');
@@ -94,7 +119,8 @@
     wa.hidden = !CONTACTS.phone; if (CONTACTS.phone) wa.href = whatsappLink(handoffText());
     call.hidden = !CONTACTS.phone; if (CONTACTS.phone) call.href = 'tel:' + String(CONTACTS.phone).replace(/[^\d+]/g, '');
     $('mc-send').disabled = busy || !input.value.trim();
-    box.scrollTop = box.scrollHeight;
+    if (stick) box.scrollTop = box.scrollHeight;
+    stick = false; $('mc-down').classList.toggle('show', !nearBottom());
     save();
   }
   function badge() { const b = $('mc-badge'); if (!b) return; b.textContent = unread; b.hidden = !unread; }
@@ -106,7 +132,7 @@
     if (mobile()) document.documentElement.classList.add('mc-lock');
     unread = 0; badge(); ls('mirazh-chat-opened', '1');
     if (opts.order) addForm();
-    render(); poll();
+    stick = true; render(); poll();
     if (!mobile()) setTimeout(() => input.focus(), 50);
   }
   function close() { fab.classList.remove('open'); win.classList.add('hidden'); win.classList.remove('mc-open'); document.documentElement.classList.remove('mc-lock'); }
@@ -136,7 +162,7 @@
     if (!q || busy) return;
     if (q === '#order') { msgs.push({ from: 'user', text: 'Хочу заказать' }); addForm(); render(); return; }
     if (q === '#call') { msgs.push({ from: 'user', text: 'Свяжитесь со мной' }); addForm(); render(); return; }
-    msgs.push({ from: 'user', text: q }); msgs.push({ from: 'bot', typing: true, text: '' });
+    stick = true; msgs.push({ from: 'user', text: q }); msgs.push({ from: 'bot', typing: true, text: '' });
     busy = true; input.value = ''; grow(); render();
     const f = focus && product(focus.id);
     let ok = false, d = {};
@@ -191,6 +217,9 @@
   form.addEventListener('submit', e => { e.preventDefault(); send(input.value); });
   fab.addEventListener('click', () => (win.classList.contains('hidden') ? open() : close()));
   $('ai-chat-close').addEventListener('click', close);
+  $('mc-back').addEventListener('click', close);
+  box.addEventListener('scroll', () => $('mc-down').classList.toggle('show', !nearBottom()), { passive: true });
+  $('mc-down').addEventListener('click', () => box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' }));
   win.addEventListener('click', e => {
     if (e.target.closest('[data-open-callback]')) { close(); return; } // the page's own callback form opens
     const t = e.target.closest('[data-mc-chip],[data-mc-open],[data-mc-order],#mc-focus-x'); if (!t) return;

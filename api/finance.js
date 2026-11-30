@@ -37,8 +37,7 @@ async function aiSummary(user, q) {
   const G = require('../lib/gemini.cjs'), model = G.textModel();
   if (model) {
     try {
-      const r = await fetch(G.url(model), { method: 'POST', signal: AbortSignal.timeout(25000), headers: G.headers(),
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: require('../lib/manager.cjs').financeSystem() }] }, contents: [{ role: 'user', parts: [{ text: JSON.stringify(facts) }] }], generationConfig: G.config(model, { maxOutputTokens: 900 }) }) });
+      const r = await G.post(model, { systemInstruction: { parts: [{ text: require('../lib/manager.cjs').financeSystem() }] }, contents: [{ role: 'user', parts: [{ text: JSON.stringify(facts) }] }], generationConfig: G.config(model, { maxOutputTokens: 900 }) }, fetch, 25000);
       const d = await r.json(); const c = d.candidates?.[0];
       if (r.ok && c?.finishReason === 'STOP') { text = c.content.parts.map(p => p.text || '').join('').slice(0, 6000); source = 'gemini'; }
     } catch {}

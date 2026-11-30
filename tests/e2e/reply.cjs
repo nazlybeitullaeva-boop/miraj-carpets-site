@@ -10,6 +10,6 @@ const B = 'http://localhost:4180';
  const card = o.locator('#leads-list .lead', { hasText: 'в субботу' }).first();
  await card.locator('textarea[placeholder*="Ответ клиенту"]').fill('Да, в субботу с 10 до 18. Адрес пришлю сюда же.'); await card.locator('button', { hasText: 'Ответить клиенту' }).click(); await o.waitForTimeout(1200);
  console.log('owner status:', await o.textContent('#status'));
- await p.click('#ai-chat-close'); await p.reload(); await p.waitForSelector('.rug-card'); await p.waitForTimeout(3500);
+ await p.locator('#mc-back:visible, #ai-chat-close:visible').first().click(); await p.reload(); await p.waitForSelector('.rug-card'); await p.waitForTimeout(3500);
  console.log('buyer sees answer:', /в субботу с 10 до 18/.test(await p.textContent('#ai-chat-messages')), '| chat opened:', await p.isVisible('#ai-chat-window'));
  console.log('errors', errs.length ? errs : 'none'); await b.close(); })();
