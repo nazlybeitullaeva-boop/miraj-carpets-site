@@ -9,11 +9,11 @@
 <meta property="og:type" content="website"/><meta property="og:locale" content="ru_RU"/><meta property="og:site_name" content="Мираж"/>
 <meta property="og:title" content="Ковры из Ирана, Турции и Китая — галерея «Мираж»"/>
 <meta property="og:description" content="Более 1600 ковров и ковровых дорожек. Доставка по Москве и всей России."/>
-<meta property="og:url" content="https://uzor-doma.vercel.app/"/><meta property="og:image" content="https://uzor-doma.vercel.app/assets/hero-living-room.png"/>
+<meta property="og:url" content="https://uzor-doma.vercel.app/"/><meta property="og:image" content="https://uzor-doma.vercel.app/assets/og-cover.jpg"/>
 <meta name="geo.region" content="RU"/><meta name="theme-color" content="#150F0D"/>
 <link rel="icon" href="/favicon.ico?v=2" sizes="any"/><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=2"/><link rel="manifest" href="/site.webmanifest"/>
 <meta name="apple-mobile-web-app-title" content="Мираж"/><meta name="application-name" content="Мираж"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="mobile-web-app-capable" content="yes"/>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Store", "name": "Мираж — галерея ковров", "url": "https://uzor-doma.vercel.app/", "description": "Иранские, турецкие и китайские ковры с доставкой по Москве и всей России. Цена ковра = площадь × цена за м².", "telephone": "+7 978 798-13-05", "priceRange": "₽₽", "currenciesAccepted": "RUB", "image": "https://uzor-doma.vercel.app/assets/hero-living-room.png", "address": {"@type": "PostalAddress", "addressLocality": "Москва", "addressCountry": "RU"}, "areaServed": [{"@type": "Country", "name": "Россия"}, {"@type": "City", "name": "Москва"}], "sameAs": ["https://t.me/Kemal_Mark_X"], "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Ковры", "itemListElement": [{"@type": "OfferCatalog", "name": "Иранские ковры", "url": "https://uzor-doma.vercel.app/kovry/iranskie-kovry/"}, {"@type": "OfferCatalog", "name": "Турецкие ковры", "url": "https://uzor-doma.vercel.app/kovry/tureckie-kovry/"}, {"@type": "OfferCatalog", "name": "Китайские ковры", "url": "https://uzor-doma.vercel.app/kovry/kitajskie-kovry/"}, {"@type": "OfferCatalog", "name": "Ковровые дорожки", "url": "https://uzor-doma.vercel.app/kovry/kovrovye-dorozhki/"}]}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Store", "name": "Мираж — галерея ковров", "url": "https://uzor-doma.vercel.app/", "description": "Иранские, турецкие и китайские ковры с доставкой по Москве и всей России. Цена ковра = площадь × цена за м².", "telephone": "+7 978 798-13-05", "priceRange": "₽₽", "currenciesAccepted": "RUB", "image": "https://uzor-doma.vercel.app/assets/og-cover.jpg", "address": {"@type": "PostalAddress", "addressLocality": "Москва", "addressCountry": "RU"}, "areaServed": [{"@type": "Country", "name": "Россия"}, {"@type": "City", "name": "Москва"}], "sameAs": ["https://t.me/Kemal_Mark_X"], "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Ковры", "itemListElement": [{"@type": "OfferCatalog", "name": "Иранские ковры", "url": "https://uzor-doma.vercel.app/kovry/iranskie-kovry/"}, {"@type": "OfferCatalog", "name": "Турецкие ковры", "url": "https://uzor-doma.vercel.app/kovry/tureckie-kovry/"}, {"@type": "OfferCatalog", "name": "Китайские ковры", "url": "https://uzor-doma.vercel.app/kovry/kitajskie-kovry/"}, {"@type": "OfferCatalog", "name": "Ковровые дорожки", "url": "https://uzor-doma.vercel.app/kovry/kovrovye-dorozhki/"}]}}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Мираж", "url": "https://uzor-doma.vercel.app/", "inLanguage": "ru-RU"}</script>
 <link href="https://fonts.googleapis.com/" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com/" rel="preconnect"/>
@@ -246,6 +246,8 @@ select option:disabled { color: #71675e !important; }
 <style id="consultant-css">
 .mc-dock{z-index:45}
 .mc-dock:has(#ai-chat-window:not(.hidden)){z-index:65}
+/* The consultant button must never cover «Перейти к оформлению» / «Оформить заказ»: hidden while the cart or checkout is open. */
+body:has(#cart-drawer:not(.hidden)) .mc-dock>div:last-child,body:has(#checkout-modal:not(.hidden)) .mc-dock>div:last-child{display:none}
 #ai-chat-window.mc-window{width:min(390px,calc(100vw - 24px));max-height:min(640px,calc(100dvh - 90px));background:#fbf8f2;border:1px solid rgba(212,182,120,.55);border-radius:18px;box-shadow:0 24px 60px -18px rgba(21,15,13,.45);overflow:hidden;flex-direction:column;font-size:13.5px;color:#241c17}
 #ai-chat-window.mc-window:not(.hidden){display:flex}
 .mc-head{display:flex;align-items:center;gap:10px;background:#150F0D;color:#fff;padding:11px 12px 11px 14px}
@@ -711,9 +713,9 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <div class="bg-white rounded-2xl border border-ivory-200 p-4 sm:p-5 space-y-3">
 <h4 class="text-sm font-semibold text-ink-900">1. Получатель</h4>
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-<input class="w-full text-sm bg-ivory-50 border border-ivory-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-gold-600" id="co-name" placeholder="ФИО *" required="" type="text"/>
-<input class="w-full text-sm bg-ivory-50 border border-ivory-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-gold-600" id="co-phone" placeholder="Телефон *" required="" type="tel"/>
-<input class="sm:col-span-2 w-full text-sm bg-ivory-50 border border-ivory-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-gold-600" id="co-email" placeholder="Email для чека *" required="" type="email"/>
+<input class="w-full text-sm bg-ivory-50 border border-ivory-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-gold-600" id="co-name" placeholder="Имя *" required="" type="text" autocomplete="name" enterkeyhint="next"/>
+<input class="w-full text-sm bg-ivory-50 border border-ivory-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-gold-600" id="co-phone" placeholder="Телефон *" required="" type="tel" autocomplete="tel" inputmode="tel" enterkeyhint="next"/>
+<input class="sm:col-span-2 w-full text-sm bg-ivory-50 border border-ivory-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-gold-600" id="co-email" placeholder="Email (необязательно)" type="email" autocomplete="email" inputmode="email"/>
 </div>
 </div>
 <!-- 2. Delivery (Moscow and the rest of Russia; no pickup) -->
@@ -730,7 +732,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 </div>
 </div>
 <div class="text-xs text-emeraldDeep bg-emeraldDeep/10 rounded-xl px-3 py-2" id="co-delivery-note"></div>
-<input class="w-full text-sm bg-ivory-50 border border-ivory-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-gold-600" id="co-address" placeholder="Город, улица, дом" type="text"/>
+<input class="w-full text-sm bg-ivory-50 border border-ivory-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-gold-600" id="co-address" placeholder="Город, улица, дом" type="text" autocomplete="street-address"/>
 <div class="text-xs text-ink-700 bg-ivory-100 rounded-xl px-3 py-2">Оплата на сайте не нужна: менеджер подтвердит заказ и пришлёт реквизиты в переписке. Можно оплатить и при получении — по договорённости.</div>
 <textarea class="w-full text-sm bg-ivory-50 border border-ivory-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-gold-600" id="co-comment" maxlength="500" rows="2" placeholder="Комментарий: удобное время, этаж, вопросы (необязательно)"></textarea>
 </div>
@@ -760,7 +762,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <span class="font-medium text-ink-900" id="co-sum-delivery">Стоимость уточняется</span>
 </div>
 </div>
-<button class="w-full py-3.5 rounded-xl bg-obsidian-900 hover:bg-oxblood-700 text-gold-200 font-semibold text-sm transition" type="submit">Подготовить список для согласования</button>
+<button class="w-full py-3.5 rounded-xl bg-obsidian-900 hover:bg-oxblood-700 text-gold-200 font-semibold text-sm transition" type="submit">Оформить заказ — без оплаты</button>
 </div>
 </div>
 </form>
@@ -966,10 +968,11 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 
     // Supplier photos go through the site's photo proxy: fetched server-side (no hotlink block)
     // and cached by the CDN. On failure the original URL is tried, then a placeholder.
-    const OPTIMIZE_IMAGES = typeof location !== 'undefined' && /\.vercel\.app$|^miraj|^mirazh/.test(location.hostname);
+    // Supplier photos go through our proxy on any https domain (a custom domain included): it logs in to the supplier and shrinks the photo.
+    const OPTIMIZE_IMAGES = typeof location !== 'undefined' && (location.protocol === 'https:' || /\.vercel\.app$|^miraj|^mirazh/.test(location.hostname));
     function imgSrc(src, w) {
       if (!OPTIMIZE_IMAGES || !/^https:\/\/(carpet\.msk\.ru|kovry-opt\.ru)\//.test(src)) return src;
-      return '/api/product?img=' + encodeURIComponent(src);
+      return '/api/product?img=' + encodeURIComponent(src) + (w ? '&w=' + w : '');
     }
     document.addEventListener('error', e => {
       const el = e.target;
@@ -1713,7 +1716,8 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       const addr=document.getElementById('co-address');addr.required=true;
       addr.placeholder=keep==='cdek'?'Город и адрес пункта СДЭК или ваш адрес *':keep==='pochta'?'Индекс, город, улица, дом, квартира *':'Город, улица, дом, квартира *';
       document.getElementById('co-sum-region').textContent=region;
-      document.getElementById('co-sum-delivery').textContent='Рассчитает менеджер';
+      const goods=(typeof calcCartSum==='function'&&state.cart.length)?calcCartSum().sum:0;
+      document.getElementById('co-sum-delivery').textContent=keep==='courier'?(goods>=10000?'Бесплатно в пределах МКАД, за МКАД 1300–2000 ₽':'В пределах МКАД бесплатно от 10 000 ₽, иначе 1300–2000 ₽'):keep==='cdek'?'≈ 1500–3000 ₽, точно — при подтверждении':'Рассчитает менеджер';
     }
 
     let coViewProdId = null;
@@ -2114,7 +2118,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         e.preventDefault();
         if(!e.target.reportValidity()||!state.cart.length)return;
         const total=state.cart.reduce((sum,item)=>{const p=PRODUCTS.find(p=>p.id===item.productId);const v=p?.sizes[item.sizeIdx]?.retailPrice;return v?sum+v*item.qty:sum;},0);
-        document.getElementById('co-receipt-text').textContent=`Список готов. Сумма по прайсу: ${fmtPrice(total||null)}. Нажмите WhatsApp или Telegram — готовое сообщение со списком откроется в чате с менеджером. Менеджер подтвердит наличие и доставку и пришлёт реквизиты для оплаты.`;
+        document.getElementById('co-receipt-text').textContent=`Сумма по прайсу: ${fmtPrice(total||null)}. Больше ничего делать не нужно: менеджер сам свяжется с вами по телефону ${document.getElementById('co-phone').value}, подтвердит наличие и доставку и пришлёт реквизиты. Хотите быстрее — напишите в Telegram или WhatsApp, сообщение с заказом уже готово.`;
         const lines=state.cart.map(item=>{const p=PRODUCTS.find(p=>p.id===item.productId);return p?productInquiry(p,item.sizeIdx,item.qty):null;}).filter(Boolean);
         // One complete message for the manager: every carpet, size, price, total and the buyer's contacts.
         const fv=id=>document.getElementById(id)?.value||'';
@@ -2133,7 +2137,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         sendLead({kind:'order',name:v('co-name'),phone:v('co-phone'),email:v('co-email'),region:v('co-region'),delivery:v('co-delivery-method'),address:v('co-address'),comment:v('co-comment'),
           items:state.cart.map(item=>{const p=PRODUCTS.find(p=>p.id===item.productId);return p?{id:p.id,size:p.sizes[item.sizeIdx]?.label,qty:item.qty}:null;}).filter(Boolean)}).then(d=>{
           const t=document.getElementById('co-receipt-text');
-          if(d.number){const orderUrl=d.token?location.origin+'/order.html#'+d.token:'';t.textContent=`Заявка ${d.number} передана владельцу. `+t.textContent;if(orderUrl){const a=document.createElement('a');a.href=orderUrl;a.target='_blank';a.className='block mt-2 underline font-semibold';a.textContent='Ваш заказ '+d.number+': сумма и статус — сохраните эту ссылку';t.after(a);try{localStorage.setItem('mirazh-last-order',orderUrl);}catch{}}share.href=telegramShare(msg(d.number,orderUrl));wa.href=whatsappLink(msg(d.number,orderUrl));copy.onclick=()=>copyInquiry(msg(d.number,orderUrl));}
+          if(d.number){const orderUrl=d.token?location.origin+'/order.html#'+d.token:'';t.textContent=`Заказ ${d.number} принят. `+t.textContent;if(orderUrl){const a=document.createElement('a');a.href=orderUrl;a.target='_blank';a.className='block mt-2 underline font-semibold';a.textContent='Ваш заказ '+d.number+': сумма и статус — сохраните эту ссылку';t.after(a);try{localStorage.setItem('mirazh-last-order',orderUrl);}catch{}}share.href=telegramShare(msg(d.number,orderUrl));wa.href=whatsappLink(msg(d.number,orderUrl));copy.onclick=()=>copyInquiry(msg(d.number,orderUrl));}
           else t.textContent='Заявка не сохранилась на сайте ('+d.error+'). Отправьте список менеджеру через Telegram — он увидит всё выбранное. '+t.textContent;
         });
       });
