@@ -30,6 +30,8 @@ test('rules answer greetings, contacts and exact articles without the model', as
   assert.match(ai.SYSTEM, /каждый ответ с ценой заканчивай одним мягким следующим шагом/);
   assert.match(ai.SYSTEM, /цена за самый маленький размер/);
   assert.match(ai.SYSTEM, /обрезка ковра под размер, опт — handoff/);
+  assert.match(ai.SYSTEM, /ЗНАНИЯ/); assert.match(ai.SYSTEM, /Под обеденным столом/); assert.match(ai.SYSTEM, /Вискоза — шелковистый блеск, но боится воды/);
+  assert.match(ai.SYSTEM, /материал называй только из ФАКТОВ/, 'general know-how never becomes a claim about a specific carpet');
   const found = ai.relevant(list, ai.norm('Иранский ковёр 2х3 есть?'), {});
   assert.ok(found.length > 0 && found.every(x => x.country === 'Иран'));
 });
