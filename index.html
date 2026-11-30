@@ -324,6 +324,42 @@ select option:disabled { color: #71675e !important; }
 @media(max-width:639px){.ai-fab{padding:7px 14px 7px 8px;min-height:48px}.ai-fab-text b{font-size:14px}.ai-fab-text small{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.ai-fab::before{animation:none}.ai-fab{transition:none}}
 </style>
+<style id="mobile-ux-css">
+.pm-sticky{display:none}
+@media(max-width:639px){
+/* Product card: the header (close button) stays on top while scrolling; price + buttons stay at the bottom */
+#product-modal>div{overflow:visible!important}
+#product-modal .sticky.top-0{padding-top:max(14px,env(safe-area-inset-top))}
+.pm-sticky{display:flex;align-items:center;gap:8px;position:sticky;bottom:0;z-index:5;margin:16px -16px -16px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);border-top:1px solid #E7DEC9;box-shadow:0 -10px 24px -12px rgba(21,15,13,.25);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pm-sticky-price{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.2}
+.pm-sticky-price b{font-size:17px;color:#1C1614;white-space:nowrap}
+.pm-sticky-price small{font-size:12px;color:#6b605a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pm-sticky button{flex-shrink:0;min-height:46px;padding:0 14px;border-radius:12px;font-size:14px;font-weight:600}
+.pm-sticky-cart{border:1px solid #150F0D;background:#fff;color:#150F0D}
+.pm-sticky-buy{color:#150F0D}
+/* Cart drawer: checkout button above the iPhone home bar */
+#cart-drawer>div>div:last-child{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#checkout-modal>div{padding-bottom:env(safe-area-inset-bottom)}
+/* Consultant button: compact while scrolling the catalog, hidden behind any open window */
+.mc-dock{bottom:calc(12px + env(safe-area-inset-bottom))!important}
+html.ux-compact-fab .ai-fab:not(.open){padding:7px;min-height:52px;gap:0}
+html.ux-compact-fab .ai-fab:not(.open) .ai-fab-text{display:none}
+html.ux-compact-fab .ai-fab:not(.open) .ai-fab-icon{width:36px;height:36px}
+/* Bigger tap targets */
+.rug-card .fav-btn{width:38px!important;height:38px!important;top:6px!important;right:6px!important}
+nav[aria-label="Разделы каталога"] a{display:inline-block;padding:7px 2px}
+#cart-items-list .c-dec,#cart-items-list .c-inc{min-width:40px;min-height:40px;font-size:18px}
+#cart-items-list .c-del{min-height:40px;padding:0 6px}
+#cart-close,#pm-close,#checkout-close,#room-close,#admin-close,#info-modal-close{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+/* Filters: "show results" button stays visible while the long filter panel is open */
+.ux-filters-done{display:none}
+.lux-filters.open .ux-filters-done{display:flex;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;width:100%;margin-top:14px;align-items:center;justify-content:center;min-height:50px;border-radius:14px;font-weight:600;font-size:15px;color:#150F0D;box-shadow:0 10px 24px -8px rgba(0,0,0,.55)}
+/* No grey flash on tap, no double-tap zoom delay */
+a,button,[role=button],label,select{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+body:has(.lux-filters.open) .ai-fab:not(.open){display:none}
+}
+html.ux-overlay .ai-fab:not(.open){display:none}
+</style>
 </head>
 <body class="selection:bg-obsidian-900 selection:text-gold-200">
 <!-- Shared Pearlescent SVG Gradient -->
@@ -502,6 +538,7 @@ select option:disabled { color: #71675e !important; }
 <div class="lux-count" id="catalog-count">Позиций: 0</div>
 </div>
 <div id="active-filters" class="flex flex-wrap gap-2 mt-3 empty:hidden"></div>
+<button type="button" id="filters-done" class="ux-filters-done gold-cta">Показать ковры</button>
 </div>
 <!-- Pricing & Markup Notice Banner -->
 <div class="mb-4 px-3 py-2 rounded-xl bg-ivory-100 border border-gold-400/40 text-[11px] sm:text-xs text-ink-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -893,7 +930,7 @@ select option:disabled { color: #71675e !important; }
 <div class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[80] bg-obsidian-900 text-gold-100 border border-gold-400/40 px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm" id="toast">
 <span id="toast-msg"></span>
 </div>
-<script src="/assets/pricing.js"></script><script src="/assets/consultant.js" defer></script>
+<script src="/assets/pricing.js"></script><script src="/assets/consultant.js" defer></script><script src="/assets/mobile-ux.js" defer></script>
 <script>
     // ==================== VERIFIED SUPPLIER CATALOG DATA ====================
     // No fabricated retail prices, no fabricated discounts, no fabricated stock counts, no fabricated reviews.
@@ -1476,7 +1513,13 @@ select option:disabled { color: #71675e !important; }
         ${similarHtml(p)}
         <h3 class="font-display text-2xl text-ink-900 mb-3">Характеристики</h3>
         ${tabHtml}
+        <div class="pm-sticky" aria-hidden="true">
+          <div class="pm-sticky-price"><b>${fmtPrice(sz.retailPrice)}</b><small>${escapeHtml(sz.label || '')}</small></div>
+          <button type="button" tabindex="-1" data-proxy="pm-add-cart" class="pm-sticky-cart">В корзину</button>
+          <button type="button" tabindex="-1" data-proxy="pm-buy-now" class="pm-sticky-buy gold-cta">Оформить</button>
+        </div>
       `;
+      document.querySelectorAll('#pm-body .pm-sticky [data-proxy]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.proxy)?.click()));
 
       // Swipe support on gallery
       let sx = 0;
