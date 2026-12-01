@@ -17,3 +17,16 @@ test('«недорого» picks only budget collections; «дешевле» is 
   const found = ai.relevant(list, 'недорогой ковер 2 на 3', {}, 5);
   assert.ok(found.length > 0 && found.every(p => p.budget), found.map(p => p.collection).join());
 });
+
+test('premium segment is the owner list of 27 collections; «премиум» picks only them', () => {
+  assert.equal(P.PREMIUM.length, 27);
+  assert.ok(P.isPremium('Paris') && P.isPremium('Qum') && P.isPremium('PERSIA LUX 1500') && P.isPremium('SEVILLA') && !P.isPremium('HISTORIA') && !P.isPremium('MONALIZA'));
+  assert.ok(!P.BUDGET.some(P.isPremium));
+  assert.equal(ai.parseQuery('покажите премиум ковры в гостиную').premium, true);
+  assert.equal(ai.parseQuery('почему так дорого?').premium, false);
+  assert.equal(ai.parseQuery('недорогой, не люкс').premium, false);
+  const list = P.prepare(catalog, pricing, specs);
+  assert.ok(list.some(p => p.premium) && list.every(p => p.premium === P.isPremium(p.collection)));
+  const found = ai.relevant(list, 'элитный ковер 2 на 3', {}, 5);
+  assert.ok(found.length > 0 && found.every(p => p.premium), found.map(p => p.collection).join());
+});

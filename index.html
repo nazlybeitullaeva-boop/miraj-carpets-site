@@ -1138,12 +1138,12 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       if (pick === 'hits') return HITS.has(p.baseId || p.id);
       if (pick === 'new') return newIds().has(p.baseId || p.id);
       if (pick === 'budget') return !!p.budget;
-      if (pick === 'premium') return (p.pricePerM2 || 0) >= 10000;
+      if (pick === 'premium') return !!p.premium;
       if (pick === 'sale') return !!p.sale;
       return true;
     }
     function pickBadges(p) {
-      const b = []; if (HITS.has(p.baseId || p.id)) b.push(['Хит', 'badge-hit']); if (newIds().has(p.baseId || p.id)) b.push(['Новинка', 'badge-new']); if ((p.pricePerM2 || 0) >= 10000) b.push(['Премиум', 'badge-prem']);
+      const b = []; if (HITS.has(p.baseId || p.id)) b.push(['Хит', 'badge-hit']); if (newIds().has(p.baseId || p.id)) b.push(['Новинка', 'badge-new']); if (p.premium) b.push(['Премиум', 'badge-prem']);
       return b.length ? `<span class="pick-badges">${b.map(([t, c]) => `<span class="${c}">${t}</span>`).join('')}</span>` : '';
     }
     function renderPicks() {
