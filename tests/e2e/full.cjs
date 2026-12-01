@@ -42,7 +42,7 @@ async function shop(b, dev, tag) {
   const body = (await p.textContent('#pm-body')).replace(/\s+/g, ' ');
   ok(`${tag}: карточка — характеристики`, /Страна/.test(body) && /Материал|Состав/.test(body), body.slice(0, 80));
   ok(`${tag}: карточка — нет отзывов/копирования`, !/Отзывы \(/.test(body) && (await p.locator('#pm-copy-sku').count()) === 0);
-  ok(`${tag}: кнопка «Уточнить у консультанта»`, /Уточнить у консультанта/.test(body));
+  ok(`${tag}: кнопка «Спросить менеджера»`, /Спросить менеджера/.test(body));
   const tg = await p.getAttribute('#pm-share-telegram', 'href').catch(() => null);
   ok(`${tag}: Telegram с готовым текстом`, !!tg && /text=/.test(tg), (tg || '').slice(0, 60));
   // scroll inside modal

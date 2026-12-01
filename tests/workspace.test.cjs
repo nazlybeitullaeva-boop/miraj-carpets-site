@@ -28,11 +28,11 @@ test('database access, roles and publication lifecycle',async()=>{
 test('cross-origin mutation is refused',async()=>{const r=await request(auth,{action:'login',username:'owner',password:'Strong test password 123'},{origin:'https://attacker.example'});assert.equal(r.status,403);});
 test('draft schemas never accept commercial fields',()=>{assert.throws(()=>drafts.validate({title:'a',description:'b',seoTitle:'c',seoDescription:'d',retailPrice:1}));});
 test('published SEO is rendered safely and unknown products return 404',async()=>{
- const content={title:'Ковёр <script>alert(1)</script>',description:'Описание & состав',seoTitle:'Заголовок "Мираж"',seoDescription:'Описание <без HTML>'};
+ const content={title:'Ковёр <script>alert(1)</script>',description:'Описание & состав',seoTitle:'Заголовок "Kilim"',seoDescription:'Описание <без HTML>'};
  let r=await request(drafts,{action:'save',productId,revision:1,content},key);assert.equal(r.status,200);
  r=await request(drafts,{action:'publish',productId,revision:2,draftRevision:2,confirm:true},key);assert.equal(r.status,200);
  const product=require('../api/product');let html='';const res={statusCode:200,setHeader(){},end(x){html=x;}};
- await product({method:'GET',query:{id:productId}},res);assert.equal(res.statusCode,200);assert.match(html,/Заголовок &quot;Мираж&quot;/);assert.ok(!html.includes('<script>alert(1)</script>'));assert.match(html,/\\u003cscript/);
+ await product({method:'GET',query:{id:productId}},res);assert.equal(res.statusCode,200);assert.match(html,/Заголовок &quot;Kilim&quot;/);assert.ok(!html.includes('<script>alert(1)</script>'));assert.match(html,/\\u003cscript/);
  await product({method:'GET',query:{id:'missing'}},res);assert.equal(res.statusCode,404);
 });
 test('password change verifies old password and revokes existing sessions',async()=>{
