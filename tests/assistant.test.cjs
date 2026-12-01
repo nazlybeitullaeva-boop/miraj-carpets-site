@@ -315,7 +315,10 @@ test('site chat: photos and voice messages are validated, transcribed and answer
   let r = await request(api, { action: 'chat', text: '', photos: [photo], visitorId: 'visitor-media1' }, { ip: '10.0.7.1' });
   assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.handoff, true);
   r = await request(api, { action: 'chat', voice: { data: webm, duration: 3 }, visitorId: 'visitor-media1' }, { ip: '10.0.7.1' });
-  assert.equal(r.status, 503); assert.match(r.data.error, /текстом/);
+  assert.equal(r.status, 200); assert.match(r.data.reply, /текстом/); assert.equal(r.data.transcript, '');
+  // The words the browser recognised while recording are enough, even with no AI key.
+  r = await request(api, { action: 'chat', voice: { data: webm, duration: 3, text: 'Как оплатить?' }, visitorId: 'visitor-media3' }, { ip: '10.0.7.3' });
+  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.transcript, 'Как оплатить?'); assert.ok(r.data.reply);
   r = await request(api, { action: 'chat', photos: ['data:image/png;base64,AAAA'], visitorId: 'visitor-media1' }, { ip: '10.0.7.1' });
   assert.equal(r.status, 400);
 
@@ -437,6 +440,22 @@ test('range awareness: a size that exists only round is flagged, an absent size 
     assert.match(prompt, /в ассортименте НЕТ — прямо скажи, что такого сейчас нет в наличии/);
     assert.match(calls.at(-1).systemInstruction.parts[0].text, /вопрос «есть ли» никогда не повод для handoff/);
   } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
+});
+
+test('voice through a reseller key: audio is not sent to a model that cannot hear it, refusals are not taken as words', async () => {
+  const v = require('../lib/vision.cjs');
+  assert.equal(v.cleanHeard('**Есть иранский ковёр 2 на 3?**'), 'Есть иранский ковёр 2 на 3?');
+  assert.equal(v.cleanHeard('Голосовое сообщение не прикреплено к вашему запросу. Пожалуйста, прикрепите аудиофайл'), null);
+  assert.equal(v.cleanHeard('Пустая строка — голосового сообщения в запросе нет'), null);
+  assert.equal(v.cleanHeard('У меня нет доступа к аудио'), null);
+  const env = { GEMINI_API_KEY: 'sk-test', GEMINI_BASE_URL: 'https://api.example-reseller.com/v1' };
+  assert.equal(v.audioSupported(env), false);
+  assert.equal(v.audioSupported({ ...env, GEMINI_AUDIO: '1' }), true);
+  assert.equal(v.audioSupported({ GEMINI_API_KEY: 'AIza-test' }), true);
+  const saved = { ...process.env }; Object.assign(process.env, env); let called = 0;
+  try { assert.equal(await v.transcribe(Buffer.from('OggS________'), 'audio/ogg', async () => { called++; return new Response('{}'); }), null); }
+  finally { for (const k of Object.keys(env)) delete process.env[k]; Object.assign(process.env, saved); }
+  assert.equal(called, 0, 'no request is spent on audio the reseller drops');
 });
 
 test('assistant answers are short and split into paragraphs', () => {

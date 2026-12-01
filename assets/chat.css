@@ -96,6 +96,8 @@
 .mc-rec .live i{width:3px;flex-shrink:0;border-radius:2px;background:#e0452f}
 .mc-rec .del{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#e0452f!important}
 .mc-rec .del svg{width:22px;height:22px}
+.mc-heard{position:absolute;left:0;right:0;bottom:100%;padding:7px 14px;background:rgba(255,255,255,.96);border-top:1px solid #E7DEC9;font-size:14px;line-height:1.35;color:#493F3A;max-height:4.2em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;z-index:3}
+.mc-heard[hidden]{display:none}
 .mc-lock{position:absolute;right:12px;bottom:72px;width:42px;padding:10px 0;border-radius:21px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2);display:flex;flex-direction:column;align-items:center;gap:4px;color:#7A6E66;z-index:4}
 .mc-lock[hidden]{display:none}
 .mc-lock svg{width:20px;height:20px}
