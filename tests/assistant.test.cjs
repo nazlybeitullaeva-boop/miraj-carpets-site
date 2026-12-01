@@ -89,7 +89,7 @@ test('AI picks carpets like a salesperson: room size, colour, style, budget; kee
   assert.ok(beige.length > 0 && beige.every(p => p.colors.includes('Бежевый') && p.sizes[0].retailPrice <= 30000));
   assert.equal(ai.relevant(list, ai.norm('доставка до 30 ноября успеете?'), {}).length, 0, 'a date is not a budget');
   for (const [q, n] of [['до 20000', 20000], ['до 20 000 руб', 20000], ['бюджет 25', 25000], ['до 30 тыс', 30000], ['доставка до 5 дней', null]]) assert.equal(ai.parseQuery(ai.norm(q)).budget || null, n, q);
-  assert.match(ai.SYSTEM, /ВОЗРАЖЕНИЯ/); assert.match(ai.SYSTEM, /ЭКСПЕРТИЗА/);
+  assert.match(ai.SYSTEM, /ВОЗРАЖЕНИЯ/); assert.match(ai.SYSTEM, /ЗНАНИЯ/); assert.match(ai.SYSTEM, /один и тот же менеджер/);
 });
 
 test('site chat: the buyer agrees on a carpet — the order is created in the CRM from the conversation, once', async () => {
