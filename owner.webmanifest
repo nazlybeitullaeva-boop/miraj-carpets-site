@@ -1,6 +1,6 @@
 {
-  "name": "Мираж — кабинет владельца",
-  "short_name": "Мираж",
+  "name": "Kilim — кабинет владельца",
+  "short_name": "Kilim",
   "start_url": "/owner.html",
   "scope": "/",
   "display": "standalone",

@@ -1,4 +1,4 @@
-// Site chat «Консультант Мираж» in the manner of Telegram: text with replies and copy, photos (gallery, camera,
+// Site chat «Менеджер Kilim» (the one ИИ-менеджер, lib/manager.cjs) in the manner of Telegram: text with replies and copy, photos (gallery, camera,
 // paste, drag & drop), voice messages (hold the mic to record, slide left to cancel, up to lock; a tap records
 // hands-free), transcripts, typing indicator, read ticks, date separators, a photo viewer and history that survives reloads.
 // It also knows the carpet that is open (and attaches it to every question), shows carpet cards with «Открыть» /
@@ -93,26 +93,26 @@
       if (!m || m.classList.contains('hidden') || !st || !st.activeProductId) return null;
       return product(st.activeProductId) ? { id: st.activeProductId, sizeIdx: st.activeSizeIdx || 0 } : null;
     }
-    const greeting = () => { const p = focus && product(focus.id); return p ? `Здравствуйте! Подскажу по ковру «${p.name}»: цена, наличие, доставка, видео. Спрашивайте текстом, голосом 🎤 или пришлите фото 📷` : 'Здравствуйте! Я консультант «Мираж» 🤝 Подскажу цену и наличие любого размера, помогу подобрать ковёр (например: «бежевый 2×3 до 20 тысяч»), расскажу про доставку. Можно написать, отправить голосовое 🎤 или фото 📷 — ковёр, который ищете, или вашу комнату. Или просто оставьте телефон — менеджер свяжется.'; };
+    const greeting = () => { const p = focus && product(focus.id); return p ? `Здравствуйте! Подскажу по ковру «${p.name}»: цена, наличие, доставка, видео. Спрашивайте текстом, голосом 🎤 или пришлите фото 📷` : 'Здравствуйте! Я консультант «Kilim» 🤝 Подскажу цену и наличие любого размера, помогу подобрать ковёр (например: «бежевый 2×3 до 20 тысяч»), расскажу про доставку. Можно написать, отправить голосовое 🎤 или фото 📷 — ковёр, который ищете, или вашу комнату. Или просто оставьте телефон — менеджер свяжется.'; };
     // Text for Telegram / WhatsApp: the carpet, size and price, or the last question.
     function handoffText() {
       const p = focus && product(focus.id), inq = G('productInquiry');
       if (p && inq) return inq(p, focus.sizeIdx);
       const last = [...msgs].reverse().find(m => m.from === 'user' && (m.text || m.transcript));
-      return 'Здравствуйте! Пишу с сайта «Мираж».' + (last ? ' Мой вопрос: ' + (last.text || last.transcript) : '');
+      return 'Здравствуйте! Пишу с сайта «Kilim».' + (last ? ' Мой вопрос: ' + (last.text || last.transcript) : '');
     }
-    const transcriptText = () => msgs.filter(m => !m.form).slice(-8).map(m => (m.from === 'user' ? 'Клиент: ' : 'Консультант: ') + (m.photos ? '[фото] ' : '') + (m.voice ? '🎤 ' : '') + String(m.text || m.transcript || '').replace(/\s+/g, ' ').slice(0, 300)).join('\n');
+    const transcriptText = () => msgs.filter(m => !m.form).slice(-8).map(m => (m.from === 'user' ? 'Клиент: ' : 'Менеджер: ') + (m.photos ? '[фото] ' : '') + (m.voice ? '🎤 ' : '') + String(m.text || m.transcript || '').replace(/\s+/g, ' ').slice(0, 300)).join('\n');
     function chipList() {
       const p = focus && product(focus.id);
       if (p) return [['Есть в наличии?', 'Есть в наличии ' + short(focusLabel(focus)) + '?'], ['Хочу заказать', '#order'], ['Пришлите видео ковра', 'Пришлите, пожалуйста, видео этого ковра'], ['Сколько доставка?', 'Сколько стоит доставка?'], ['Другие размеры', 'Какие размеры есть и сколько стоят?']];
-      if (!msgs.some(m => m.from === 'user')) return [['Подобрать ковёр', 'Помогите подобрать ковёр'], ['📷 Фото ковра или комнаты', '#photo'], ['Доставка и оплата', 'Как доставка и оплата?'], ['Связаться с менеджером', '#call']];
-      return [['Хочу заказать', '#order'], ['Позвать менеджера', '#call'], ['📷 Фото', '#photo'], ['Доставка и оплата', 'Как доставка и оплата?']];
+      if (!msgs.some(m => m.from === 'user')) return [['Подобрать ковёр', 'Помогите подобрать ковёр'], ['📷 Фото ковра или комнаты', '#photo'], ['Размер под комнату', 'У меня комната 3 на 4 — какой ковёр подойдёт?'], ['Связаться с менеджером', '#call']];
+      return [['Хочу заказать', '#order'], ['Связаться с менеджером', '#call'], ['📷 Фото', '#photo'], ['Доставка и оплата', 'Как доставка и оплата?']];
     }
     const win = document.getElementById('ai-chat-window'), fab = document.getElementById('btn-toggle-ai-chat');
     if (!win) return;
     win.className = 'hidden mc';
     win.innerHTML = `
-      <div class="mc-head"><div class="mc-ava" aria-hidden="true"><img src="/assets/logo-96.webp?v=4" alt="" width="38" height="38"></div><div class="mc-title"><b>Консультант «Мираж»</b><small id="mc-status">онлайн</small></div>
+      <div class="mc-head"><div class="mc-ava" aria-hidden="true"><img src="/assets/logo-96.webp?v=4" alt="" width="38" height="38"></div><div class="mc-title"><b>Менеджер «Kilim»</b><small id="mc-status">онлайн</small></div>
         <button type="button" class="mc-hbtn" id="ai-chat-close" aria-label="Закрыть чат">${ICON.close}</button></div>
       <div class="mc-channels"><a id="mc-tg" target="_blank" rel="noopener noreferrer">Telegram</a><a id="mc-wa" target="_blank" rel="noopener noreferrer" hidden>WhatsApp</a><a id="mc-call" hidden>Позвонить</a><button type="button" data-open-callback>Связаться с менеджером</button></div>
       <div class="mc-focus" id="mc-focus" hidden></div>
@@ -172,7 +172,7 @@
     const meta = (m, over) => `<span class="mc-meta${over ? ' over' : ''}">${hhmm(m.at)}${m.from === 'user' ? ticks(m) : ''}</span>`;
     const waveBars = (wave, prog) => { const w = (wave && wave.length ? wave : Array(36).fill(0.25)); return w.map((v, i) => `<i class="${i / w.length < prog ? 'on' : ''}" style="height:${Math.round(4 + Math.min(1, v) * 22)}px"></i>`).join(''); };
     function bubble(m) {
-      const photos = m.photos && m.photos.length, quote = m.reply ? `<div class="mc-quote"><b>${m.reply.from === 'user' ? 'Вы' : 'Консультант'}</b>${escapeHtml(m.reply.text)}</div>` : '';
+      const photos = m.photos && m.photos.length, quote = m.reply ? `<div class="mc-quote"><b>${m.reply.from === 'user' ? 'Вы' : 'Менеджер'}</b>${escapeHtml(m.reply.text)}</div>` : '';
       const body = m.html != null ? m.html : m.text ? linkify(m.text) : '';
       const act = (m.tg ? `<a class="mc-act" href="${escapeHtml(telegramShare(handoffText()))}" target="_blank" rel="noopener noreferrer">Продолжить в Telegram</a>` : '') +
         (m.action ? `<a class="mc-act" href="${escapeHtml(m.action.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.action.label)}</a>` : '') +
@@ -200,7 +200,7 @@
       const idx = focus && focus.id === id ? focus.sizeIdx : Math.max(0, p.sizes.findIndex(s => s.retailPrice));
       const s = p.sizes[idx] || p.sizes[0] || {}, src = (p.photos && p.photos[0] && p.photos[0].src) || '/assets/photo-unavailable.svg';
       return `<div class="mc-row bot"><div class="mc-card"><img src="${escapeHtml(src)}" alt="" loading="lazy"><div class="mc-card-body"><div class="mc-card-name">${escapeHtml(p.name)}</div>
-        <div class="mc-card-meta">${escapeHtml(short(s.label))} · ${escapeHtml(fmt(s.retailPrice))}${s.perMeter ? ' за пог. м' : ''}</div>
+        <div class="mc-card-meta">${escapeHtml(short(s.label))} · ${escapeHtml(fmt(s.retailPrice))}${s.perMeter ? ' за 1 м длины' : ''}</div>
         <div class="mc-card-btns"><button type="button" data-mc-open="${escapeHtml(id)}" data-mc-size="${idx}">Открыть</button><button type="button" class="mc-primary" data-mc-order="${escapeHtml(id)}" data-mc-size="${idx}">Заказать</button></div></div></div></div>`;
     }
     function contactForm(m) {
@@ -328,7 +328,7 @@
       const text = m.text || m.transcript || (m.voice ? '🎤 Голосовое сообщение' : m.photos ? '📷 Фото' : (m.html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim());
       replyTo = { from: m.from, text: text.slice(0, 140) };
       const r = $('mc-reply'); r.hidden = !replyTo;
-      if (replyTo) { r.querySelector('b').textContent = replyTo.from === 'user' ? 'Ответ себе' : 'Ответ консультанту'; r.querySelector('span').textContent = replyTo.text; input.focus(); }
+      if (replyTo) { r.querySelector('b').textContent = replyTo.from === 'user' ? 'Ответ себе' : 'Ответ менеджеру'; r.querySelector('span').textContent = replyTo.text; input.focus(); }
     }
     $('mc-reply-x').onclick = () => setReply(null);
 

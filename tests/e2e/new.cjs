@@ -44,11 +44,11 @@ const own = (body) => fetch(B + '/api/catalog', { method: 'POST', headers: { 'Co
   await o.goto(B + '/owner.html'); await o.click('.auth-key summary'); await o.fill('#key', 'local-e2e-only'); await o.click('#login-form button'); await o.waitForSelector('#workspace:not([hidden])');
   await o.waitForSelector('#integrations:not([hidden]) .intg-row', { timeout: 10000 }).catch(() => {});
   const intg = await o.textContent('#integrations').catch(() => '');
-  ok('кабинет: раздел «Подключения»', /Telegram-бот/.test(intg) && /ИИ-менеджер в Telegram/.test(intg) && /Фото в интерьере/.test(intg) && /ИИ-консультант/.test(intg), intg.replace(/\s+/g, ' ').slice(0, 300));
+  ok('кабинет: раздел «Подключения»', /Telegram-бот/.test(intg) && /ИИ-менеджер в Telegram/.test(intg) && /Фото в интерьере/.test(intg) && /ИИ-менеджер: чат/.test(intg), intg.replace(/\s+/g, ' ').slice(0, 300));
   await o.click('[data-lstatus=all]'); await o.waitForTimeout(800);
   const leads = await o.textContent('#leads-list');
   ok('кабинет: заявка с СДЭК', /СДЭК/.test(leads));
-  ok('кабинет: вопрос ИИ-консультанту и «ждёт поступления»', /Вопрос ИИ-консультанту/.test(leads) && /Ждёт поступления/.test(leads));
+  ok('кабинет: вопрос ИИ-менеджеру и «ждёт поступления»', /Вопрос ИИ-менеджеру/.test(leads) && /Ждёт поступления/.test(leads));
   await o.evaluate(() => document.getElementById('integrations').scrollIntoView()); await o.screenshot({ path: S + '/new-owner.png' });
   console.log('JS errors:', errs.length ? errs : 'none'); await b.close();
 })().catch(e => { console.log('CRASH', e.message.split('\n')[0]); process.exit(1); });
