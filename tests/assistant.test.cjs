@@ -65,9 +65,14 @@ test('AI consultant: short grounded request, cache for repeated first questions,
     const prompt = sent.contents.at(-1).parts[0].text; assert.match(prompt, /Иран/); assert.ok(prompt.length < 6000, 'facts stay short: ' + prompt.length);
     r = await request(api, { action: 'chat', text: 'есть иранский ковер 2х3', visitorId: 'visitor-0004', ip: '10.0.0.4' });
     assert.equal(calls.length, 1, 'same first question from another buyer comes from the cache'); assert.match(r.data.reply, /иранские/);
-    answer = { answer: 'не знаю', handoff: true };
+    answer = { answer: 'не знаю', handoff: true, handoffReason: 'product_data' };
     r = await request(api, { action: 'chat', text: 'Когда привезёте новую партию из Тебриза?', visitorId: 'visitor-0005', ip: '10.0.0.5' });
     assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Уточню/); assert.doesNotMatch(r.data.reply, /не знаю/);
+    // A handoff without a reason from the closed list is refused by the server: the manager answers himself.
+    answer = { answer: 'Хороший вопрос, уточню у менеджера и вернусь с ответом.', handoff: true };
+    r = await request(api, { action: 'chat', text: 'Чем отличаются турецкие ковры от иранских?', visitorId: 'visitor-0009' }, { ip: '10.0.9.29' });
+    assert.equal(r.data.handoff, false); assert.doesNotMatch(r.data.reply, /уточню|менеджер/i);
+    assert.equal((await leadsOf('ask')).filter(l => l.details.visitorId === 'visitor-0009').length, 0, 'no request for the owner');
     answer = { answer: 'Ковра 6x10 м нет, самые большие — 4x6 м за 84 000 ₽ и 4x5 м за 40 000 ₽. Изготовление под ваш размер уточню у менеджера.', handoff: true };
     r = await request(api, { action: 'chat', text: 'Нужен ковёр 6 на 10 под заказ', visitorId: 'visitor-0007', ip: '10.0.0.7' });
     assert.equal(r.data.handoff, true); assert.match(r.data.reply, /84 000 ₽/, 'prices from the facts survive a handoff'); assert.match(r.data.reply, /номер телефона/);

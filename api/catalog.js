@@ -164,7 +164,16 @@ module.exports=async(req,res)=>{
     if(body.action==='lead-paid'){a.permit(user,['owner','editor']);let out;await tx(async c=>{out=await require('../lib/chatpay.cjs').confirm(c,user,body);});return res.json({ok:true,lead:out});}
     if(body.action==='lead-reply'){a.permit(user,['owner','editor']);const p=await db();
       const lead=(await p.query('SELECT * FROM mirazh_leads WHERE id=$1',[String(body.id||'').slice(0,64)])).rows[0];if(!lead)throw a.fail(404,'Заявка не найдена');
-      try{return res.json({ok:true,where:await telegram.replyToLead(p,lead,body.text,user.username)});}catch(e){throw a.fail(e.status||502,e.message);}}
+      try{return res.json({ok:true,where:await telegram.replyToLead(p,lead,body.text,user.username,{learn:body.learn!==false})});}catch(e){throw a.fail(e.status||502,e.message);}}
+    // ИИ-менеджер: база знаний (подтверждённые ответы владельца, правила продаж) и аналитика самостоятельности.
+    const kb=require('../lib/knowledge.cjs');
+    if(body.action==='ai-kb'){a.permit(user,['owner','editor']);return res.json(await kb.list(await db(),{section:String(body.section||''),q:String(body.q||'').slice(0,100)}));}
+    if(body.action==='ai-kb-save'){a.permit(user,['owner','editor']);const p=await db();const out=await kb.save(p,user,body);
+      await p.query('INSERT INTO mirazh_audit(id,actor,action,product_id,after_content) VALUES($1,$2,$3,$4,$5)',[randomUUID(),user.id,'ai-kb-save',out.id,JSON.stringify({question:String(body.question||'').slice(0,300),section:out.section,active:body.active!==false})]);
+      return res.json({ok:true,...out});}
+    if(body.action==='ai-kb-delete'){a.permit(user,['owner']);const p=await db();await kb.remove(p,body.id);
+      await p.query('INSERT INTO mirazh_audit(id,actor,action,product_id) VALUES($1,$2,$3,$4)',[randomUUID(),user.id,'ai-kb-delete',String(body.id||'').slice(0,64)]);return res.json({ok:true});}
+    if(body.action==='ai-stats'){a.permit(user,['owner','editor']);return res.json(await require('../lib/ai-log.cjs').stats(await db(),{from:body.from,to:body.to}));}
     if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});
       // Tell the buyer in their chat (Telegram or the site chat) that the order is in work / done — only when the owner left the tick on.
       let told='';if(body.notify===true){try{told=await leads.tellBuyer(await db(),row,telegram,user.username);}catch{}}
