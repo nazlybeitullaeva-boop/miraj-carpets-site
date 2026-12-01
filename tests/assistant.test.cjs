@@ -267,6 +267,9 @@ test('bot connects itself on the first storefront visit once TELEGRAM_BOT_TOKEN 
     assert.match(hook.body.url, /\/api\/telegram-webhook$/); assert.ok(hook.body.allowed_updates.includes('business_message'));
     const n = calls.length; await request(api, undefined, {}, 'GET', {});
     assert.equal(calls.length, n, 'connected once, not on every visit');
+    const named = calls.find(c => c.m === 'setMyName'); assert.equal(named && named.body.name, 'Kilim — ковры', 'bot renamed to the shop brand');
+    assert.ok(calls.find(c => c.m === 'setMyDescription').body.description.includes('Kilim'));
+    assert.equal(calls.filter(c => c.m === 'setMyName').length, 1, 'renamed once');
     assert.equal(await telegram.ensure(global.__mirazhTestPool, 'https://x'), null);
   } finally { global.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; }
 });
