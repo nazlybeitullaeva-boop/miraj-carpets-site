@@ -93,7 +93,7 @@
       if (!m || m.classList.contains('hidden') || !st || !st.activeProductId) return null;
       return product(st.activeProductId) ? { id: st.activeProductId, sizeIdx: st.activeSizeIdx || 0 } : null;
     }
-    const greeting = () => { const p = focus && product(focus.id); return p ? `Здравствуйте! Подскажу по ковру «${p.name}»: цена, наличие, доставка, видео. Спрашивайте текстом, голосом 🎤 или пришлите фото 📷` : 'Здравствуйте! Я консультант «Kilim» 🤝 Подскажу цену и наличие любого размера, помогу подобрать ковёр (например: «бежевый 2×3 до 20 тысяч»), расскажу про доставку. Можно написать, отправить голосовое 🎤 или фото 📷 — ковёр, который ищете, или вашу комнату. Или просто оставьте телефон — менеджер свяжется.'; };
+    const greeting = () => { const p = focus && product(focus.id); return p ? `Здравствуйте! Подскажу по ковру «${p.name}»: цена, наличие, доставка, видео. Спрашивайте текстом, голосом 🎤 или пришлите фото 📷` : 'Здравствуйте! Я консультант «Kilim». Подскажу цену и наличие любого размера, помогу подобрать ковёр (например: «бежевый 2×3 до 20 тысяч»), расскажу про доставку. Можно написать, отправить голосовое 🎤 или фото 📷 — ковёр, который ищете, или вашу комнату. Или просто оставьте телефон — свяжемся с вами.'; };
     // Text for Telegram / WhatsApp: the carpet, size and price, or the last question.
     function handoffText() {
       const p = focus && product(focus.id), inq = G('productInquiry');
@@ -166,17 +166,39 @@
     }, 4000);
 
     // ---------- rendering ----------
+    // Manager replies get light formatting: paragraphs on blank lines, «•»/«1.» lists, «> » quotes, **bold**,
+    // and links as small labelled buttons instead of long addresses. The buyer's own text stays plain (linkify).
+    const linkLabel = u => {
+      if (u.startsWith(location.origin) || /uzor-doma\.vercel\.app/.test(u)) return [true, /[?&]product=/.test(u) ? 'Смотреть ковёр' : /#catalog/.test(u) ? 'Открыть каталог' : /\/order/.test(u) ? 'Страница заказа' : /\/payment/.test(u) ? 'Оплата' : 'Открыть на сайте'];
+      return [false, /t\.me\//.test(u) ? 'Telegram' : /wa\.me|whatsapp/.test(u) ? 'WhatsApp' : u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]];
+    };
+    const inline = t => escapeHtml(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(https?:\/\/[^\s<]+?)([.,!?;:)»]*)(?=\s|<|$)/g, (m, u, tail) => {
+      const [own, label] = linkLabel(u);
+      return `<a href="${u}" ${own ? '' : 'target="_blank" rel="noopener noreferrer"'} class="mc-lnk">${label} ›</a>${tail}`;
+    });
+    const rich = t => String(t).replace(/\r/g, '').trim().split(/\n\s*\n/).map(block => {
+      let html = '', list = null, quote = null, ol = false;
+      const flush = () => { if (list) html += ol ? `<ol class="mc-ul mc-ol">${list.join('')}</ol>` : `<ul class="mc-ul">${list.join('')}</ul>`; if (quote) html += `<blockquote class="mc-q">${quote.join('<br>')}</blockquote>`; list = quote = null; };
+      block.split('\n').forEach(line => {
+        const li = line.match(/^\s*([•·▪-]|\d+[.)])\s+(.*)/), q = line.match(/^\s*>\s?(.*)/);
+        if (li) { if (quote) flush(); if (!list) ol = /\d/.test(li[1]); (list = list || []).push(`<li>${inline(li[2])}</li>`); }
+        else if (q) { if (list) flush(); (quote = quote || []).push(inline(q[1])); }
+        else { flush(); html += (html && !/<\/(ul|ol|blockquote)>$/.test(html) ? '<br>' : '') + inline(line); }
+      });
+      flush();
+      return `<p class="mc-p">${html}</p>`;
+    }).join('');
     const linkify = t => escapeHtml(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)»"'])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\n/g, '<br>');
     const ticks = m => m.status === 'sending' ? ICON.clock : m.status === 'error' ? '<span class="err" title="Не отправлено — нажмите, чтобы повторить">!</span>' : m.status === 'read' ? ICON.tick2 : ICON.tick1;
     const meta = (m, over) => `<span class="mc-meta${over ? ' over' : ''}">${hhmm(m.at)}${m.from === 'user' ? ticks(m) : ''}</span>`;
     const waveBars = (wave, prog) => { const w = (wave && wave.length ? wave : Array(36).fill(0.25)); return w.map((v, i) => `<i class="${i / w.length < prog ? 'on' : ''}" style="height:${Math.round(4 + Math.min(1, v) * 22)}px"></i>`).join(''); };
     function bubble(m) {
       const photos = m.photos && m.photos.length, quote = m.reply ? `<div class="mc-quote"><b>${m.reply.from === 'user' ? 'Вы' : 'Менеджер'}</b>${escapeHtml(m.reply.text)}</div>` : '';
-      const body = m.html != null ? m.html : m.text ? linkify(m.text) : '';
+      const body = m.html != null ? m.html : m.text ? (m.from === 'user' ? linkify(m.text) : rich(m.text)) : '';
       const act = (m.tg ? `<a class="mc-act" href="${escapeHtml(telegramShare(handoffText()))}" target="_blank" rel="noopener noreferrer">Продолжить в Telegram</a>` : '') +
         (m.action ? `<a class="mc-act" href="${escapeHtml(m.action.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.action.label)}</a>` : '') +
         (m.orderUrl ? `<a class="mc-act dark" href="${escapeHtml(m.orderUrl)}">Страница заказа</a>` : '');
-      const from = m.owner ? '<div class="mc-from">Менеджер</div>' : '';
+      const from = m.owner ? '<div class="mc-from">Владелец</div>' : '';
       let inner = '';
       if (photos) {
         inner += `<div class="mc-grid n${Math.min(4, m.photos.length)}">${m.photos.map((p, i) => { const u = urls.get(p.key); return u ? `<img src="${u}" data-view="${m.id}:${i}" alt="Фото" loading="lazy">` : u === null ? '<div class="gone">фото недоступно</div>' : `<img data-key="${p.key}" data-view="${m.id}:${i}" alt="Фото">`; }).join('')}</div>`;
@@ -211,15 +233,15 @@
         <div class="mc-card-btns"><button type="button" data-mc-open="${escapeHtml(id)}" data-mc-size="${idx}">Открыть</button><button type="button" class="mc-primary" data-mc-order="${escapeHtml(id)}" data-mc-size="${idx}">Заказать</button></div></div></div></div>`;
     }
     function contactForm(m) {
-      if (m.done) return `<div class="mc-done">${linkify(m.done)}</div>`;
+      if (m.done) return `<div class="mc-done">${rich(m.done)}</div>`;
       const p = m.productId && product(m.productId);
       return `<form class="mc-form" data-mc-form="${m.id}">
-        <div class="mc-form-title">${p ? 'Заказ: ' + escapeHtml(p.name) + (m.size ? ', ' + escapeHtml(short(m.size)) : '') : 'Менеджер свяжется с вами'}</div>
+        <div class="mc-form-title">${p ? 'Заказ: ' + escapeHtml(p.name) + (m.size ? ', ' + escapeHtml(short(m.size)) : '') : 'Владелец магазина свяжется с вами'}</div>
         <input name="name" autocomplete="name" placeholder="Имя" maxlength="80">
         <input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Телефон *" required maxlength="30">
         <div class="mc-pref" role="radiogroup" aria-label="Как удобнее связаться">${['Позвонить', 'WhatsApp', 'Telegram'].map((v, k) => `<label><input type="radio" name="pref" value="${v}" ${k ? '' : 'checked'}><span>${v}</span></label>`).join('')}</div>
         <button class="mc-primary mc-wide" type="submit">Отправить менеджеру</button>
-        <div class="mc-note">Без предоплаты на сайте: менеджер подтвердит наличие, цену и доставку.</div>
+        <div class="mc-note">Без предоплаты на сайте: владелец подтвердит наличие, итоговую цену и доставку.</div>
         <div class="mc-err" hidden></div></form>`;
     }
     function renderTop() {
@@ -357,8 +379,8 @@
       if (!d.number) { btn.disabled = false; btn.textContent = 'Отправить менеджеру'; err.textContent = d.error || 'Не получилось отправить. Напишите нам в Telegram или WhatsApp.'; err.hidden = false; return; }
       const url = d.token ? location.origin + '/order.html#' + d.token : '';
       if (url) try { localStorage.setItem('mirazh-last-order', url); } catch {}
-      m.done = `Готово! Заявка ${d.number} у менеджера. ${v('pref') === 'Позвонить' ? 'Он позвонит' : 'Он напишет в ' + v('pref')} в ближайшее рабочее время и подтвердит наличие и доставку.`;
-      push({ from: 'bot', text: 'Пока ждёте — можно задать здесь любой вопрос, отправить фото или голосовое. Ответ менеджера тоже придёт сюда.', orderUrl: url }, true);
+      m.done = `Готово! Заявка ${d.number} передана владельцу магазина. ${v('pref') === 'Позвонить' ? 'Он позвонит' : 'Он напишет в ' + v('pref')} в ближайшее рабочее время и подтвердит наличие и доставку.`;
+      push({ from: 'bot', text: 'Пока ждёте — можно задать здесь любой вопрос, отправить фото или голосовое. Ответ владельца тоже придёт сюда.', orderUrl: url }, true);
       startPoll();
     }
     win.addEventListener('submit', e => { const f = e.target.closest('[data-mc-form]'); if (f) { e.preventDefault(); e.stopPropagation(); submitForm(f); } }, true);
@@ -497,7 +519,7 @@
         if (!m.photos && !m.voice && phone.replace(/\D/g, '').length >= 10 && sl) {
           const lead = await sl({ kind: 'callback', phone, items: m.focus ? [{ id: m.focus.id, size: m.focus.size, qty: 1 }] : [], comment: 'Из чата на сайте:\n' + transcriptText() });
           if (lead.number) m.status = 'read';
-          push({ from: 'bot', text: lead.number ? `Спасибо! Номер записан, заявка ${lead.number} у менеджера — он свяжется с вами.` : 'Не получилось записать номер — напишите, пожалуйста, в Telegram или WhatsApp (кнопки вверху).', tg: !lead.number });
+          push({ from: 'bot', text: lead.number ? `Спасибо! Номер записан, заявка ${lead.number} передана владельцу магазина — он свяжется с вами.` : 'Не получилось записать номер — напишите, пожалуйста, в Telegram или WhatsApp (кнопки вверху).', tg: !lead.number });
         } else {
           const offline = m.text && !m.photos && !m.voice && !d.error ? catalogAnswer(m.text) : null;
           push({ from: 'bot', text: d.error || offline || 'Не удалось отправить — проверьте интернет и нажмите «!» у сообщения, чтобы повторить.', tg: !d.error });
@@ -640,7 +662,7 @@
         const d = await r.json(); if (!r.ok || !Array.isArray(d.messages) || !d.messages.length) return;
         for (const x of d.messages) push({ from: 'bot', owner: true, text: String(x.text), at: Date.parse(x.at) || Date.now() });
         try { localStorage.setItem('mirazh-chat-seen', d.messages[d.messages.length - 1].at); } catch {}
-        if (win.classList.contains('hidden')) { unread += d.messages.length; badge(); showToast('Менеджер ответил в чате'); }
+        if (win.classList.contains('hidden')) { unread += d.messages.length; badge(); showToast('Владелец ответил в чате'); }
       } catch {}
     }
     function startPoll(resume) { if (!resume) try { localStorage.setItem('mirazh-chat-wait', String(Date.now())); } catch {} clearInterval(pollTimer); pollTimer = setInterval(() => { if (!document.hidden) pollOwner(); }, 25000); }

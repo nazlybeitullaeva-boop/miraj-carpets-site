@@ -139,9 +139,16 @@ test('with the model: compact stage-aware facts, no discounts in early prompts, 
     r = await say('Хочу оформить заказ, доставка по Москве');
     assert.match(model.prompts.at(-1), /ПРАВИЛА СКИДОК/); assert.match(model.prompts.at(-1), /Клиент ВЫБРАЛ этот ковёр/);
     assert.match(r.text, /Заказ З-\d{6}-\d{4} оформлен/); assert.equal((await stateOf(r.id)).stage, 'checkout');
+    // An ordinary question the model wanted to hand over: answered by the manager himself (lib/escalation.cjs).
     model.next = { answer: 'не знаю', handoff: true };
     r = await say('А ковёр выдержит робот-пылесос с мойкой каждый день?');
-    assert.match(r.text, /Уточню/); assert.doesNotMatch(r.text, /не знаю/);
+    assert.doesNotMatch(r.text, /не знаю|Уточню/); assert.ok(r.text.length > 40);
+    // A real exception goes to the owner, with the carpet and the brief.
+    model.next = { answer: 'Передам ваш вопрос владельцу магазина.', handoff: true, handoffReason: 'owner' };
+    r = await say('Позовите, пожалуйста, владельца');
+    assert.match(r.text, /Уточню|владел/);
+    const ask = (await pool().query("SELECT * FROM mirazh_leads WHERE details->>'telegramChat'=$1", [String(r.id)])).rows.at(-1);
+    assert.match(ask.details.comment, /Этап: /); assert.equal(ask.details.items.length, 1);
   } finally { delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; model.next = null; }
 });
 
