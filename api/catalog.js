@@ -8,6 +8,7 @@ const leads=require('../lib/leads.cjs');
 const stock=require('../lib/stock.cjs');
 const crm=require('../lib/crm.cjs');
 const ai=require('../lib/ai.cjs');
+const sales=require('../lib/sales.cjs');
 const telegram=require('../lib/telegram.cjs');
 const waitlist=require('../lib/waitlist.cjs');
 const {notify,deliver}=require('../lib/notify.cjs');
@@ -41,7 +42,8 @@ async function botName(p){try{return (await p.query("SELECT value FROM mirazh_se
 async function context(p){
   const pricing=await effectivePricing(p),pub=await stock.publicData(p);
   const note=async n=>{await notify(p,n);try{await deliver(p);}catch{}};
-  return {pool:p,contacts:contacts(),effectivePricing:()=>Promise.resolve(pricing),stock:pub.stock,limit:a.limit,siteUrl:SITE,
+  // Live data for the ИИ-менеджер: owner photos and videos per product, and the owner's sales rules (discounts, options, notes).
+  return {pool:p,contacts:contacts(),effectivePricing:()=>Promise.resolve(pricing),stock:pub.stock,photos:pub.photos,videos:pub.videos,rules:await sales.loadRules(p),limit:a.limit,siteUrl:SITE,
     createLead:body=>leads.create(p,body,pricing),notify:note,send:(chat,text)=>telegram.send(chat,text)};
 }
 async function backInStock(p){try{const c=await context(p);return await waitlist.check(p,{notify:c.notify,send:telegram.configured()?c.send:null});}catch{return null;}}
@@ -149,7 +151,10 @@ module.exports=async(req,res)=>{
     if(body.action==='customer'){a.permit(user,['owner','editor']);return res.json(await crm.history(await db(),body.id));}
     if(body.action==='customer-note'){a.permit(user,['owner','editor']);await tx(async c=>{await crm.addNote(c,user,body);});return res.json({ok:true});}
     if(body.action==='leads'){a.permit(user,['owner','editor']);return res.json(await leads.list(await db(),body));}
-    const ownerActions={'stock-set':stock.setStock,'own-save':stock.saveManual,'own-delete':stock.deleteManual,'photo-add':stock.addPhoto,'photo-delete':stock.deletePhoto};
+    if(body.action==='sales-rules'){a.permit(user,['owner','editor']);const p=await db();// the ИИ-менеджер's sales rules: read (anyone in the cabinet), change (owner only)
+      if(body.rules===undefined)return res.json({rules:await sales.loadRules(p),defaults:sales.DEFAULT_RULES});
+      a.permit(user,['owner']);let out;await tx(async c=>{out=await sales.saveRules(c,user,body);});return res.json({ok:true,rules:out});}
+    const ownerActions={'stock-set':stock.setStock,'video-set':stock.setVideo,'own-save':stock.saveManual,'own-delete':stock.deleteManual,'photo-add':stock.addPhoto,'photo-delete':stock.deletePhoto};
     if(ownerActions[body.action]){a.permit(user,['owner','editor']);let out;await tx(async c=>{out=await ownerActions[body.action](c,user,body);});const back=body.action==='stock-set'?await backInStock(await db()):null;return res.json({ok:true,result:out||null,backInStock:back});}
     if(body.action==='interior-generate'){a.permit(user,['owner','editor']);const out=await require('../lib/interiors.cjs').generate(await db(),user,body,fetch,String(req.headers['x-vercel-oidc-token']||''));return res.json({ok:true,...out});}
     if(body.action==='integrations'){a.permit(user,['owner']);const p=await db(),pay=paymentConfig();

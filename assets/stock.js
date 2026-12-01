@@ -4,13 +4,13 @@
   const el = id => document.getElementById(id);
   const node = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
   const OPTIONS = [['', 'Как у поставщика'], ['in', 'В наличии'], ['order', 'Под заказ'], ['out', 'Нет в наличии']];
-  let api, catalog = [], data = { stock: {}, manual: [], photos: {}, pricing: { collections: {} } }, current = null;
+  let api, catalog = [], data = { stock: {}, manual: [], photos: {}, videos: {}, pricing: { collections: {} } }, current = null;
   const say = t => { el('status').textContent = t; };
   const all = () => [...data.manual.map(p => ({ ...p, own: true })), ...catalog];
 
   async function reload() {
     const d = await api('/api/catalog');
-    data = { stock: d.stock || {}, manual: d.manual || [], photos: d.photos || {}, pricing: d.pricing || { collections: {} } };
+    data = { stock: d.stock || {}, manual: d.manual || [], photos: d.photos || {}, videos: d.videos || {}, pricing: d.pricing || { collections: {} } };
     renderOwn(); if (current) open(current.id);
   }
   function select(value, withHidden) {
@@ -66,6 +66,15 @@
         say('Фото добавлены. Они показываются в карточке первыми.'); await reload();
       } catch (e) { say(e.message); } finally { upload.disabled = false; }
     };
+    // Videos: the ИИ-менеджер sends them when a buyer asks for a video of this carpet.
+    const videos = (data.videos[id] || []).map(url => {
+      const del = node('button', { type: 'button', textContent: 'Удалить' });
+      del.onclick = async () => { try { await api('/api/catalog', { action: 'video-set', id, url, remove: true }); say('Видео удалено.'); await reload(); open(id); } catch (e) { say(e.message); } };
+      return node('div', { className: 'actions' }, node('a', { href: url, target: '_blank', rel: 'noopener', textContent: url }), del);
+    });
+    const videoUrl = node('input', { placeholder: 'https://… (ссылка на .mp4, YouTube или RuTube)', maxLength: 500 });
+    const videoAdd = node('button', { type: 'button', textContent: 'Добавить видео' });
+    videoAdd.onclick = async () => { try { await api('/api/catalog', { action: 'video-set', id, url: videoUrl.value.trim() }); say('Видео добавлено — ИИ-менеджер пришлёт его покупателю по запросу.'); await reload(); open(id); } catch (e) { say(e.message); } };
     const head = node('div', { className: 'actions' }, node('strong', { textContent: p.name }), node('span', { className: 'note', textContent: ' весь товар: ' }), productSel);
     const extra = [];
     if (p.own) {
@@ -89,6 +98,9 @@
       node('p', { className: 'note', textContent: 'Например, фото в интерьере из другой нейросети. Рисунок и цвет ковра на фото должны совпадать с настоящими. До 12 фото, каждое до 2,5 МБ (большие уменьшаются автоматически).' }),
       node('div', { className: 'photo-grid' }, ...photos),
       node('div', { className: 'actions' }, file, label, upload),
+      node('h3', { textContent: 'Видео товара' }),
+      node('p', { className: 'note', textContent: 'ИИ-менеджер отправляет видео, когда покупатель просит. Если видео нет, вопрос придёт вам. Подпишите свои фото «Фактура» или «Ворс» — их он пришлёт как фото фактуры.' }),
+      ...videos, node('div', { className: 'actions' }, videoUrl, videoAdd),
       node('h3', { textContent: 'Фото в интерьере (ИИ)' }),
       node('p', { className: 'note', textContent: 'Как у Алтына: нейросеть берёт настоящее фото этого ковра и ставит его в комнату. На сайте такое фото идёт вторым и подписано «визуализация». Удалите фото, если рисунок ковра искажён.' }),
       node('div', { className: 'actions' }, roomSel, gen));
