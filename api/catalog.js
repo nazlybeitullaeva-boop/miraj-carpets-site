@@ -9,6 +9,7 @@ const stock=require('../lib/stock.cjs');
 const crm=require('../lib/crm.cjs');
 const ai=require('../lib/ai.cjs');
 const telegram=require('../lib/telegram.cjs');
+const esc=require('../lib/escalation.cjs');
 const waitlist=require('../lib/waitlist.cjs');
 const {notify,deliver}=require('../lib/notify.cjs');
 const {paymentConfig}=require('../lib/payments/config.cjs');
@@ -42,7 +43,7 @@ async function context(p){
   const pricing=await effectivePricing(p),pub=await stock.publicData(p);
   const note=async n=>{await notify(p,n);try{await deliver(p);}catch{}};
   return {pool:p,contacts:contacts(),effectivePricing:()=>Promise.resolve(pricing),stock:pub.stock,limit:a.limit,siteUrl:SITE,
-    createLead:body=>leads.create(p,body,pricing),notify:note,send:(chat,text)=>telegram.send(chat,text)};
+    createLead:(body,trusted)=>leads.create(p,body,pricing,trusted),notify:note,send:(chat,text)=>telegram.send(chat,text)};
 }
 async function backInStock(p){try{const c=await context(p);return await waitlist.check(p,{notify:c.notify,send:telegram.configured()?c.send:null});}catch{return null;}}
 // Defaults from the owner's price list, overridden by prices the owner saved in the cabinet.
@@ -102,6 +103,7 @@ module.exports=async(req,res)=>{
       const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
       // Bots fill the hidden "website" field: answer as if accepted, store nothing.
       if(body.website)return res.json({ok:true,number:'З-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+String(1000+Math.floor(Math.random()*9000))});
+      if(body.kind==='handoff')throw a.fail(400,'Неизвестный тип заявки');// escalations are created by the assistant only
       await a.limit('lead-ip:'+ip,20);const phone=String(body.phone||'').replace(/\D/g,'');if(phone.length>=10)await a.limit('lead-phone:'+phone.slice(-10),10);const p=await db();
       return res.json({ok:true,...await leads.create(p,body,await effectivePricing(p))});
     }
@@ -139,6 +141,11 @@ module.exports=async(req,res)=>{
       const since=Date.parse(body.since||'')||0,chat=await ai.loadChat(await db(),'web:'+visitor);
       return res.json({messages:chat.history.filter(h=>h.owner&&Date.parse(h.at)>since).map(h=>({text:h.text,at:h.at}))});
     }
+    if(body.action==='chat-rate'){// public: the buyer rates the chat (1–5) — customer satisfaction metric
+      if(!configured())return res.json({ok:true});
+      const visitor=/^[a-z0-9-]{8,40}$/.test(String(body.visitorId||''))?body.visitorId:null;if(!visitor)throw a.fail(400,'Обновите страницу');
+      await a.limit('chat-rate:'+visitor,5,60);await esc.rate(await db(),'web:'+visitor,body.score);return res.json({ok:true});
+    }
     if(body.action==='track'){// anonymous browsing history for the customer card (no personal data)
       if(!configured())return res.json({ok:true});
       const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
@@ -149,6 +156,15 @@ module.exports=async(req,res)=>{
     if(body.action==='customer'){a.permit(user,['owner','editor']);return res.json(await crm.history(await db(),body.id));}
     if(body.action==='customer-note'){a.permit(user,['owner','editor']);await tx(async c=>{await crm.addNote(c,user,body);});return res.json({ok:true});}
     if(body.action==='leads'){a.permit(user,['owner','editor']);return res.json(await leads.list(await db(),body));}
+    // Conversation intelligence in the CRM: quality metrics, open handoffs, conversation state, escalation feedback, thresholds.
+    if(body.action==='conv-metrics'){a.permit(user,['owner','editor']);return res.json(await esc.metrics(await db(),{days:body.days}));}
+    if(body.action==='conv-state'){a.permit(user,['owner','editor']);const p=await db();
+      const r=await esc.setState(p,{leadId:body.leadId?String(body.leadId).slice(0,64):null,leadNumber:body.leadNumber?String(body.leadNumber).slice(0,20):null,chatKey:body.chatKey?String(body.chatKey).slice(0,80):null},String(body.state||''),user.username);
+      if(r.state==='AI_ACTIVE')await ai.pause(p,r.chatKey,-1);return res.json({ok:true,...r});}
+    if(body.action==='escalation-feedback'){a.permit(user,['owner','editor']);const n=await esc.feedback(await db(),String(body.leadId||'').slice(0,64),body.justified===true);return res.json({ok:true,updated:n});}
+    if(body.action==='escalation-config'){a.permit(user,['owner']);const p=await db();
+      if(body.value)return res.json({ok:true,config:await esc.saveConfig(p,body.value,user.id)});
+      return res.json({config:await esc.config(p),defaults:esc.DEFAULTS});}
     const ownerActions={'stock-set':stock.setStock,'own-save':stock.saveManual,'own-delete':stock.deleteManual,'photo-add':stock.addPhoto,'photo-delete':stock.deletePhoto};
     if(ownerActions[body.action]){a.permit(user,['owner','editor']);let out;await tx(async c=>{out=await ownerActions[body.action](c,user,body);});const back=body.action==='stock-set'?await backInStock(await db()):null;return res.json({ok:true,result:out||null,backInStock:back});}
     if(body.action==='interior-generate'){a.permit(user,['owner','editor']);const out=await require('../lib/interiors.cjs').generate(await db(),user,body,fetch,String(req.headers['x-vercel-oidc-token']||''));return res.json({ok:true,...out});}
@@ -164,6 +180,7 @@ module.exports=async(req,res)=>{
       try{return res.json({ok:true,where:await telegram.replyToLead(p,lead,body.text,user.username)});}catch(e){throw a.fail(e.status||502,e.message);}}
     if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});
       // Tell the buyer in their chat (Telegram or the site chat) that the order is in work / done — only when the owner left the tick on.
+      try{await esc.leadStatus(await db(),row.id,row.status);}catch{}// the conversation follows the request: в работе (L3) → человек, завершена → решено
       let told='';if(body.notify===true){try{told=await leads.tellBuyer(await db(),row,telegram,user.username);}catch{}}
       return res.json({ok:true,lead:row,told});}
     a.permit(user,['owner']);

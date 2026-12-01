@@ -127,7 +127,7 @@ test('Telegram: secret-checked webhook, Business replies in Kemal chats, owner r
     assert.equal(sent.filter(x => x.m === 'sendMessage').length, 0, 'Kemal answers himself — the bot stays silent');
     sent.length = 0; // a handed-over question does not silence the assistant for the buyer's next questions
     await hook({ business_message: { business_connection_id: 'bc1', chat: { id: 43, type: 'private' }, from: { id: 43 }, text: 'Можно вернуть ковёр, если не подойдёт?' } });
-    assert.match(sent.find(x => x.m === 'sendMessage').body.text, /Уточню/);
+    assert.match(sent.find(x => x.m === 'sendMessage' && x.body.chat_id === 43).body.text, /Уточню/);
     sent.length = 0;
     await hook({ business_message: { business_connection_id: 'bc1', chat: { id: 43, type: 'private' }, from: { id: 43 }, text: 'А доставка в Казань сколько стоит?' } });
     assert.match((sent.find(x => x.m === 'sendMessage') || { body: { text: '' } }).body.text, /СДЭК/, 'next question answered right away');
