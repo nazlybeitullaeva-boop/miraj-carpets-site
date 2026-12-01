@@ -70,7 +70,7 @@ module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   if(req.query&&req.query.hook==='telegram'){// Telegram webhook: verified by the secret header, always answered 200 so Telegram does not resend
     if(req.method!=='POST'||!telegram.verify(req))return res.status(401).json({ok:false});
-    try{if(configured()){const p=await db();await telegram.handle(req.body||{},await context(p));}}catch(e){console.error('telegram',e&&e.message);}
+    try{if(configured()){const p=await db();await telegram.handle(req.body||{},{...await context(p),oidc:String(req.headers['x-vercel-oidc-token']||'')});}}catch(e){console.error('telegram',e&&e.message);}
     return res.json({ok:true});
   }
   try{
@@ -119,7 +119,7 @@ module.exports=async(req,res)=>{
       const photos=media?cm.parsePhotos(body.photos):[],voice=media?cm.parseVoice(body.voice):null;// validate before spending limit slots
       await a.limit('chat-ip:'+clientIp(req),40,60);await a.limit('chat-v:'+visitor,25,60);
       if(media){await a.limit('chat-media-ip:'+clientIp(req),30,60);await a.limit('chat-media-v:'+visitor,20,60);}
-      const p=await db(),ctx=await context(p),page=String(body.page||'').slice(0,300);
+      const p=await db(),ctx={...await context(p),oidc:String(req.headers['x-vercel-oidc-token']||'')},page=String(body.page||'').slice(0,300);
       let text=String(body.text||'').slice(0,600),transcript=null;
       if(voice){// a voice message: transcribed, then handled like typed text
         transcript=await cm.transcribe(voice);

@@ -61,7 +61,7 @@ test('buyer voice message is transcribed and answered; an interior photo becomes
     if (u.includes('/file/bot')) return { ok: true, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer };
     if (u.endsWith('/getFile')) return { ok: true, json: async () => ({ ok: true, result: { file_path: JSON.parse(opts.body).file_id === 'ph' ? 'photos/a.jpg' : 'voice/a.oga', file_size: 3 } }) };
     if (u.includes('generativelanguage')) { const b = JSON.parse(opts.body); prompts.push(b); const parts = b.contents.at(-1).parts, media = parts.find(x => x.inline_data);
-      const text = media && /audio/.test(media.inline_data.mime_type) ? 'Есть ковёр два на три серый?' : media ? JSON.stringify({ kind: 'interior', room: 'гостиная', style: 'современный', colors: ['серый'], note: 'Светлая гостиная в серых тонах — подойдёт серый или бежевый ковёр.' }) : JSON.stringify({ answer: 'Есть серые ковры 2х3, например в каталоге.', handoff: false });
+      const text = media && /audio/.test(media.inline_data.mime_type) ? 'Есть ковёр два на три серый?' : media && parts.some(x => /ФАКТЫ:/.test(x.text || '')) ? JSON.stringify({ answer: 'Светлая гостиная в серых тонах — под неё подойдут серые и бежевые ковры с геометрией.', handoff: false, mediaNotes: ['светлая гостиная, серые стены, современный стиль'] }) : media ? JSON.stringify({ kind: 'interior', room: 'гостиная', style: 'современный', colors: ['серый'], note: 'Светлая гостиная в серых тонах — подойдёт серый или бежевый ковёр.' }) : JSON.stringify({ answer: 'Есть серые ковры 2х3, например в каталоге.', handoff: false });
       return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text }] } }] }) }; }
     const m = u.split('/').pop(); sent.push({ m, body: JSON.parse(opts.body || '{}') }); return { ok: true, json: async () => ({ ok: true, result: {} }) };
   };
@@ -72,7 +72,10 @@ test('buyer voice message is transcribed and answered; an interior photo becomes
     assert.match(sent.find(x => x.m === 'sendMessage').body.text, /серые ковры/);
     sent.length = 0; prompts.length = 0;
     await hook({ message: { chat: { id: 62, type: 'private' }, from: { id: 62 }, photo: [{ file_id: 'ph', file_size: 3 }] } });
-    assert.match(JSON.stringify(prompts.at(-1).contents), /Подберите ковёр в гостиную, стиль современный, цвета: серый/);
+    // the model looks at the photo itself (one step, no separate «describe» call), labelled with its memory id
+    assert.equal(prompts.length, 1); assert.match(JSON.stringify(prompts[0].contents), /Изображение M1 \(новое фото клиента\)/); assert.match(JSON.stringify(prompts[0].contents), /"data":"AQID"/);
+    const mem = await require('../lib/memory.cjs').get(global.__mirazhTestPool, 'tg:62');
+    assert.equal(mem.media[0].fileId, 'ph'); assert.match(mem.media[0].desc, /серые стены/, 'what is on the photo is remembered');
     assert.match(sent.find(x => x.m === 'sendMessage').body.text, /^Светлая гостиная/);
   } finally { global.fetch = realFetch; for (const k of ['TELEGRAM_BOT_TOKEN', 'GEMINI_API_KEY', 'GEMINI_CHAT_MODEL']) delete process.env[k]; }
 });
@@ -93,8 +96,14 @@ test('a promise is kept: the question is remembered, the owner answers by replyi
     assert.ok(note, 'the owner is notified'); assert.match(note.body.text, /↩️ Ответьте на это сообщение/); const number = note.body.text.match(/З-\d{6}-\d{4}/)[0];
     next = { answer: 'Менеджер уже уточняет, ответит здесь.', handoff: false };
     await hook({ message: { chat: { id: 71, type: 'private' }, from: { id: 71 }, text: 'Ну что там с возвратом?' } });
-    assert.match(prompts.at(-1).contents.at(-1).parts[0].text, /ТЫ ОБЕЩАЛ ВЕРНУТЬСЯ С ОТВЕТОМ: вопрос клиента «Можно вернуть ковёр/);
-    assert.match(prompts.at(-1).contents.at(-1).parts[0].text, /АССОРТИМЕНТ ЦЕЛИКОМ/);
+    const factsOf = b => (b.contents.find(c => c.role === 'user' && c.parts.some(x => /ФАКТЫ:/.test(x.text || ''))) || { parts: [] }).parts.map(x => x.text || '').join('');
+    const turnPrompt = prompts.filter(b => /Ну что там с возвратом/.test(JSON.stringify(b.contents.at(-1))) || /Ну что там/.test(factsOf(b))).map(factsOf).find(Boolean);
+    assert.match(turnPrompt, new RegExp('ОТКРЫТЫЕ ОБРАЩЕНИЯ К МЕНЕДЖЕРУ \\(реально созданы\\): заявка ' + number + ' — «Можно вернуть ковёр'));
+    assert.match(turnPrompt, /АССОРТИМЕНТ ЦЕЛИКОМ/);
+    // the model repeated the empty «менеджер уточняет»: the server changed the strategy instead of sending it again
+    assert.ok(prompts.some(b => /ПРОВЕРКА ОТВЕТА/.test(JSON.stringify(b.contents.at(-1)))), 'the stall was caught');
+    const toBuyer0 = sent.filter(x => x.m === 'sendMessage' && String(x.body.chat_id) === '71').at(-1).body.text;
+    assert.doesNotMatch(toBuyer0, /уже уточняет/); assert.match(toBuyer0, new RegExp(number)); assert.match(toBuyer0, /прямо сейчас/);
     sent.length = 0;
     await hook({ message: { chat: { id: 999, type: 'private' }, from: { id: 999 }, text: 'Да, в течение 14 дней, если ковёр без следов использования.', reply_to_message: { text: note.body.text } } });
     const toBuyer = sent.find(x => x.m === 'sendMessage' && String(x.body.chat_id) === '71');
@@ -105,7 +114,7 @@ test('a promise is kept: the question is remembered, the owner answers by replyi
     // after the manager answered, the promise is no longer in the facts
     prompts.length = 0;
     await hook({ message: { chat: { id: 71, type: 'private' }, from: { id: 71 }, text: 'Понятно. А какой ковёр лучше выбрать для детской комнаты?' } });
-    assert.ok(prompts.length, 'the model was asked'); assert.doesNotMatch(prompts.at(-1).contents.at(-1).parts[0].text, /ТЫ ОБЕЩАЛ ВЕРНУТЬСЯ/);
+    assert.ok(prompts.length, 'the model was asked'); assert.doesNotMatch(factsOf(prompts[0]), /ОТКРЫТЫЕ ОБРАЩЕНИЯ/); assert.match(factsOf(prompts[0]), /МЕНЕДЖЕР УЖЕ ОТВЕТИЛ: заявка .*14 дней/);
     // a reply to an ordinary report that mentions the number is NOT forwarded to the buyer
     sent.length = 0; next = { answer: 'ок' };
     await hook({ message: { chat: { id: 999, type: 'private' }, from: { id: 999 }, text: 'переведи её в работу', reply_to_message: { text: `Новые заявки:\n• ${number} · Вопрос` } } });

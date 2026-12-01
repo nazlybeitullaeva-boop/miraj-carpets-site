@@ -40,7 +40,7 @@ test('site chat without an AI key: answers by rules, hands the rest to the AI ma
   let r = await request(api, { action: 'chat', text: 'Привет', visitorId: 'visitor-0001' });
   assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /Здравствуйте/); assert.equal(r.data.handoff, false);
   r = await request(api, { action: 'chat', text: 'Можно скидку 20% если возьму два?', visitorId: 'visitor-0001' });
-  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Уточню/); assert.doesNotMatch(r.data.reply, /Кемал/);
+  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /передаю ему/); assert.doesNotMatch(r.data.reply, /Кемал|Уточню/);
   const asks = await leadsOf('ask'); assert.equal(asks.length, 1); assert.match(asks[0].details.comment, /скидку/);
   r = await request(api, { action: 'chat', text: 'Можно скидку 20% если возьму два?', visitorId: 'visitor-0001' });
   assert.equal(r.data.reply, null, 'the same message twice is ignored');
@@ -60,14 +60,14 @@ test('AI consultant: short grounded request, cache for repeated first questions,
     let r = await request(api, { action: 'chat', text: 'Есть иранский ковёр 2х3?', visitorId: 'visitor-0003', ip: '10.0.0.3' });
     assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /иранские/); assert.equal(calls.length, 1);
     const sent = calls[0].body;
-    assert.equal(sent.generationConfig.maxOutputTokens, 700); assert.deepEqual(sent.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+    assert.equal(sent.generationConfig.maxOutputTokens, 1000); assert.deepEqual(sent.generationConfig.thinkingConfig, { thinkingBudget: 0 });
     assert.match(sent.systemInstruction.parts[0].text, /НЕ выдумывай/);
     const prompt = sent.contents.at(-1).parts[0].text; assert.match(prompt, /Иран/); assert.ok(prompt.length < 6000, 'facts stay short: ' + prompt.length);
     r = await request(api, { action: 'chat', text: 'есть иранский ковер 2х3', visitorId: 'visitor-0004', ip: '10.0.0.4' });
     assert.equal(calls.length, 1, 'same first question from another buyer comes from the cache'); assert.match(r.data.reply, /иранские/);
     answer = { answer: 'не знаю', handoff: true };
     r = await request(api, { action: 'chat', text: 'Когда привезёте новую партию из Тебриза?', visitorId: 'visitor-0005', ip: '10.0.0.5' });
-    assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Уточню/); assert.doesNotMatch(r.data.reply, /не знаю/);
+    assert.equal(r.data.handoff, true); assert.match(r.data.reply, /передаю ему/); assert.doesNotMatch(r.data.reply, /не знаю|Уточню/);
     answer = { answer: 'Ковра 6x10 м нет, самые большие — 4x6 м за 84 000 ₽ и 4x5 м за 40 000 ₽. Изготовление под ваш размер уточню у менеджера.', handoff: true };
     r = await request(api, { action: 'chat', text: 'Нужен ковёр 6 на 10 под заказ', visitorId: 'visitor-0007', ip: '10.0.0.7' });
     assert.equal(r.data.handoff, true); assert.match(r.data.reply, /84 000 ₽/, 'prices from the facts survive a handoff'); assert.match(r.data.reply, /номер телефона/);
@@ -127,7 +127,7 @@ test('Telegram: secret-checked webhook, Business replies in Kemal chats, owner r
     assert.equal(sent.filter(x => x.m === 'sendMessage').length, 0, 'Kemal answers himself — the bot stays silent');
     sent.length = 0; // a handed-over question does not silence the assistant for the buyer's next questions
     await hook({ business_message: { business_connection_id: 'bc1', chat: { id: 43, type: 'private' }, from: { id: 43 }, text: 'Можно вернуть ковёр, если не подойдёт?' } });
-    assert.match(sent.find(x => x.m === 'sendMessage').body.text, /Уточню/);
+    assert.match(sent.find(x => x.m === 'sendMessage').body.text, /менеджер/); assert.doesNotMatch(sent.find(x => x.m === 'sendMessage').body.text, /Уточню этот вопрос/);
     sent.length = 0;
     await hook({ business_message: { business_connection_id: 'bc1', chat: { id: 43, type: 'private' }, from: { id: 43 }, text: 'А доставка в Казань сколько стоит?' } });
     assert.match((sent.find(x => x.m === 'sendMessage') || { body: { text: '' } }).body.text, /СДЭК/, 'next question answered right away');
@@ -218,7 +218,7 @@ test('interiors: the real carpet photo goes to the image model; the result is sa
 
 test('one assistant: an unanswered site question waits in the chat; the owner answers from the cabinet and the buyer sees it there; Telegram answers go to the same chat', async () => {
   let r = await request(api, { action: 'chat', text: 'Можете обрезать ковёр под мой размер к субботе?', visitorId: 'visitor-0777', ip: '10.0.0.77' });
-  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /отвечу вам здесь же.*номер телефона/); assert.doesNotMatch(r.data.reply, /Кемал|менеджер/i);
+  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /передаю ему.*номер телефона/); assert.doesNotMatch(r.data.reply, /Кемал|Уточню этот вопрос/i);
   const ask = (await leadsOf('ask')).find(l => l.details.visitorId === 'visitor-0777'); assert.ok(ask, 'question stored with the visitor');
   r = await request(api, { action: 'chat-poll', visitorId: 'visitor-0777' }); assert.deepEqual(r.data.messages, []);
   r = await request(api, { action: 'lead-reply', id: ask.id, text: 'Да, в субботу с 10 до 18, адрес пришлю.' }); assert.equal(r.status, 401);
@@ -319,7 +319,8 @@ test('site chat: photos and voice messages are validated, transcribed and answer
     if (u.includes('api.telegram.org')) { seen.push(u.split('/').pop()); return new Response('{"ok":true,"result":{}}'); }
     const parts = JSON.parse(opt.body).contents.at(-1).parts, audio = parts.some(p => p.inline_data && /audio/.test(p.inline_data.mime_type));
     seen.push(audio ? 'transcribe' : 'answer:' + parts.filter(p => p.inline_data).length);
-    const text = audio ? 'Есть иранский ковёр два на три?' : JSON.stringify({ answer: 'Вижу ковёр на фото — похожие есть, какой нужен размер?', handoff: false });
+    const photos = parts.some(p => p.inline_data && /image/.test(p.inline_data.mime_type));
+    const text = audio ? 'Есть иранский ковёр два на три?' : JSON.stringify({ answer: photos ? 'Вижу на фото бордовый ковёр с медальоном — из похожих есть иранские VERSAILLES.' : 'Иранские ковры 2x3 есть — какой нужен размер?', handoff: false });
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }));
   };
   try {
