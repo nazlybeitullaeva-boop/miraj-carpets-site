@@ -112,3 +112,31 @@ test('a promise is kept: the question is remembered, the owner answers by replyi
     assert.equal(sent.filter(x => String(x.body.chat_id) === '71').length, 0);
   } finally { global.fetch = realFetch; for (const k of ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'GEMINI_API_KEY', 'GEMINI_CHAT_MODEL']) delete process.env[k]; }
 });
+
+test('relay: the owner passes a problem to the site developer and back; buyers can not use it', async () => {
+  Object.assign(process.env, { TELEGRAM_BOT_TOKEN: '123456:' + 'A'.repeat(35), TELEGRAM_CHAT_ID: '999', DEVELOPER_TELEGRAM_IDS: '888', GEMINI_API_KEY: 'k', GEMINI_CHAT_MODEL: 'gemini-2.5-flash' });
+  assert.equal(owner.isOwner('888'), true); assert.equal(owner.isDeveloper('888'), true); assert.equal(owner.isDeveloper('999'), false);
+  assert.deepEqual(owner.owners(), ['999']);
+  const tg = require('../lib/telegram.cjs'), secret = tg.webhookSecret(), sent = [], prompts = [];
+  let script = [];
+  global.fetch = async (url, opts = {}) => {
+    const u = String(url);
+    if (u.includes('generativelanguage')) { prompts.push(JSON.parse(opts.body)); const next = script.shift() || { answer: 'ok' }; return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(next) }] } }] }) }; }
+    sent.push({ m: u.split('/').pop(), body: JSON.parse(opts.body || '{}') }); return { ok: true, json: async () => ({ ok: true, result: {} }) };
+  };
+  const hook = update => request(api, update, { 'x-telegram-bot-api-secret-token': secret }, 'POST', { hook: 'telegram' });
+  try {
+    script = [{ tool: 'relay', args: { text: 'Кемал сообщает: на сайте не открываются фото ковров.' } }, { answer: 'Передал разработчику.' }];
+    await hook({ message: { chat: { id: 999, type: 'private' }, from: { id: 999 }, text: 'Передай Назлы, что не открываются фото' } });
+    const toDev = sent.find(x => String(x.body.chat_id) === '888');
+    assert.ok(toDev, 'the developer got the message'); assert.match(toDev.body.text, /от владельца магазина[\s\S]*не открываются фото/);
+    assert.equal(sent.filter(x => x.m === 'sendMessage').at(-1).body.text, 'Передал разработчику.');
+    sent.length = 0; script = [{ tool: 'relay', args: { text: 'Разработчик сообщает: фото починены.' } }, { answer: 'Передал Кемалу.' }];
+    await hook({ message: { chat: { id: 888, type: 'private' }, from: { id: 888 }, text: 'Передайте Кемал агъа, что фото починены' } });
+    assert.match(JSON.stringify(prompts.at(-1).contents), /ПИШЕТ РАЗРАБОТЧИК САЙТА/);
+    assert.match(sent.find(x => String(x.body.chat_id) === '999').body.text, /от разработчика сайта[\s\S]*фото починены/);
+    // without a developer id the tool says what is missing instead of pretending
+    delete process.env.DEVELOPER_TELEGRAM_IDS;
+    assert.match((await owner.TOOLS.relay({ chatId: '999' }, { text: 'x' })).error, /DEVELOPER_TELEGRAM_IDS/);
+  } finally { global.fetch = realFetch; for (const k of ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID', 'DEVELOPER_TELEGRAM_IDS', 'GEMINI_API_KEY', 'GEMINI_CHAT_MODEL']) delete process.env[k]; }
+});

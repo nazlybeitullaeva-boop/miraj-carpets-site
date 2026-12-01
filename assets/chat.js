@@ -167,13 +167,35 @@
     }, 4000);
 
     // ---------- rendering ----------
+    // Manager replies get light formatting: paragraphs on blank lines, «•»/«1.» lists, «> » quotes, **bold**,
+    // and links as small labelled buttons instead of long addresses. The buyer's own text stays plain (linkify).
+    const linkLabel = u => {
+      if (u.startsWith(location.origin) || /uzor-doma\.vercel\.app/.test(u)) return [true, /[?&]product=/.test(u) ? 'Смотреть ковёр' : /#catalog/.test(u) ? 'Открыть каталог' : /\/order/.test(u) ? 'Страница заказа' : /\/payment/.test(u) ? 'Оплата' : 'Открыть на сайте'];
+      return [false, /t\.me\//.test(u) ? 'Telegram' : /wa\.me|whatsapp/.test(u) ? 'WhatsApp' : u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0]];
+    };
+    const inline = t => escapeHtml(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(https?:\/\/[^\s<]+?)([.,!?;:)»]*)(?=\s|<|$)/g, (m, u, tail) => {
+      const [own, label] = linkLabel(u);
+      return `<a href="${u}" ${own ? '' : 'target="_blank" rel="noopener noreferrer"'} class="mc-lnk">${label} ›</a>${tail}`;
+    });
+    const rich = t => String(t).replace(/\r/g, '').trim().split(/\n\s*\n/).map(block => {
+      let html = '', list = null, quote = null, ol = false;
+      const flush = () => { if (list) html += ol ? `<ol class="mc-ul mc-ol">${list.join('')}</ol>` : `<ul class="mc-ul">${list.join('')}</ul>`; if (quote) html += `<blockquote class="mc-q">${quote.join('<br>')}</blockquote>`; list = quote = null; };
+      block.split('\n').forEach(line => {
+        const li = line.match(/^\s*([•·▪-]|\d+[.)])\s+(.*)/), q = line.match(/^\s*>\s?(.*)/);
+        if (li) { if (quote) flush(); if (!list) ol = /\d/.test(li[1]); (list = list || []).push(`<li>${inline(li[2])}</li>`); }
+        else if (q) { if (list) flush(); (quote = quote || []).push(inline(q[1])); }
+        else { flush(); html += (html && !/<\/(ul|ol|blockquote)>$/.test(html) ? '<br>' : '') + inline(line); }
+      });
+      flush();
+      return `<p class="mc-p">${html}</p>`;
+    }).join('');
     const linkify = t => escapeHtml(t).replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)»"'])/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>').replace(/\n/g, '<br>');
     const ticks = m => m.status === 'sending' ? ICON.clock : m.status === 'error' ? '<span class="err" title="Не отправлено — нажмите, чтобы повторить">!</span>' : m.status === 'read' ? ICON.tick2 : ICON.tick1;
     const meta = (m, over) => `<span class="mc-meta${over ? ' over' : ''}">${hhmm(m.at)}${m.from === 'user' ? ticks(m) : ''}</span>`;
     const waveBars = (wave, prog) => { const w = (wave && wave.length ? wave : Array(36).fill(0.25)); return w.map((v, i) => `<i class="${i / w.length < prog ? 'on' : ''}" style="height:${Math.round(4 + Math.min(1, v) * 22)}px"></i>`).join(''); };
     function bubble(m) {
       const photos = m.photos && m.photos.length, quote = m.reply ? `<div class="mc-quote"><b>${m.reply.from === 'user' ? 'Вы' : 'Менеджер'}</b>${escapeHtml(m.reply.text)}</div>` : '';
-      const body = m.html != null ? m.html : m.text ? linkify(m.text) : '';
+      const body = m.html != null ? m.html : m.text ? (m.from === 'user' ? linkify(m.text) : rich(m.text)) : '';
       const act = (m.tg ? `<a class="mc-act" href="${escapeHtml(telegramShare(handoffText()))}" target="_blank" rel="noopener noreferrer">Продолжить в Telegram</a>` : '') +
         (m.action ? `<a class="mc-act" href="${escapeHtml(m.action.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.action.label)}</a>` : '') +
         (m.orderUrl ? `<a class="mc-act dark" href="${escapeHtml(m.orderUrl)}">Страница заказа</a>` : '');
@@ -204,7 +226,7 @@
         <div class="mc-card-btns"><button type="button" data-mc-open="${escapeHtml(id)}" data-mc-size="${idx}">Открыть</button><button type="button" class="mc-primary" data-mc-order="${escapeHtml(id)}" data-mc-size="${idx}">Заказать</button></div></div></div></div>`;
     }
     function contactForm(m) {
-      if (m.done) return `<div class="mc-done">${linkify(m.done)}</div>`;
+      if (m.done) return `<div class="mc-done">${rich(m.done)}</div>`;
       const p = m.productId && product(m.productId);
       return `<form class="mc-form" data-mc-form="${m.id}">
         <div class="mc-form-title">${p ? 'Заказ: ' + escapeHtml(p.name) + (m.size ? ', ' + escapeHtml(short(m.size)) : '') : 'Менеджер свяжется с вами'}</div>
