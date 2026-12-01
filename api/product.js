@@ -9,12 +9,12 @@ const WIDTHS=new Set([160,320,480,640,1080,1920]);
 async function login(host){
  if(!process.env.SUPPLIER_LOGIN||!process.env.SUPPLIER_PASSWORD)return '';
  const body=new URLSearchParams({AUTH_FORM:'Y',TYPE:'AUTH',USER_LOGIN:process.env.SUPPLIER_LOGIN,USER_PASSWORD:process.env.SUPPLIER_PASSWORD});
- const r=await fetch('https://'+host+'/',{method:'POST',body,redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'User-Agent':'Mozilla/5.0 (compatible; MirazhCatalog/1.0)'}});
+ const r=await fetch('https://'+host+'/',{method:'POST',body,redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'User-Agent':'Mozilla/5.0 (compatible; KilimCatalog/1.0)'}});
  const cookie=(r.headers.getSetCookie?.()||[]).map(c=>c.split(';')[0]).join('; ');
  sessions.set(host,cookie);return cookie;
 }
 async function upstream(u,cookie){
- return fetch(u,{signal:AbortSignal.timeout(15000),headers:{'User-Agent':'Mozilla/5.0 (compatible; MirazhCatalog/1.0)','Accept':'image/*',...(cookie?{Cookie:cookie}:{})}});
+ return fetch(u,{signal:AbortSignal.timeout(15000),headers:{'User-Agent':'Mozilla/5.0 (compatible; KilimCatalog/1.0)','Accept':'image/*',...(cookie?{Cookie:cookie}:{})}});
 }
 async function image(req,res){
  let u;try{u=new URL(String(req.query.img));}catch{res.statusCode=400;return res.end();}

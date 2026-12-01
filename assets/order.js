@@ -14,7 +14,7 @@
       const row = el('div', 'item'), left = el('div'); const a = el('a', '', i.name); a.href = '/?product=' + encodeURIComponent(i.id) + '#catalog';
       left.append(a, el('div', 'muted', [i.size, '× ' + i.qty].filter(Boolean).join(' '))); row.append(left, el('div', 'sum', rub(i.sum))); items.append(row);
     }
-    const tot = el('div', 'total'); tot.append(el('span', '', 'Итого по прайсу'), el('span', '', rub(o.total))); items.append(tot);
+    const tot = el('div', 'total'); tot.append(el('span', '', 'Итого'), el('span', '', rub(o.total))); items.append(tot);
     items.append(el('div', 'muted', 'Окончательную сумму, наличие и доставку подтверждает владелец магазина.'));
     const hist = el('div', 'card'); hist.append(el('div', 'muted', 'История заказа')); const ol = el('ol', 'steps');
     for (const h of o.history) { const li = el('li'); li.append(el('strong', '', h.text), el('div', 'muted', new Date(h.at).toLocaleString('ru-RU'))); ol.append(li); }
