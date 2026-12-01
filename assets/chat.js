@@ -128,6 +128,7 @@
           <button type="button" class="mc-main" id="mc-main" aria-label="Записать голосовое">${ICON.mic}</button>
         </form>
         <div class="mc-rec" id="mc-rec" hidden></div>
+        <div class="mc-heard" id="mc-heard" hidden></div>
         <input type="file" id="mc-file" accept="image/*" multiple hidden>
       </div>
       <div class="mc-lock" id="mc-lock" hidden>${ICON.lock}${ICON.up}</div>
@@ -448,7 +449,7 @@
         m.photos = photos.map(p => ({ key: 'p-' + uid(), w: p.w, h: p.h }));
         photos.forEach((p, i) => { urls.set(m.photos[i].key, URL.createObjectURL(p.blob)); idb.put(m.photos[i].key, p.blob); });
       }
-      if (voice) { m.voice = { key: 'v-' + uid(), dur: voice.dur, wave: voice.wave, mime: voice.blob.type }; urls.set(m.voice.key, URL.createObjectURL(voice.blob)); idb.put(m.voice.key, voice.blob); }
+      if (voice) { m.voice = { key: 'v-' + uid(), dur: voice.dur, wave: voice.wave, mime: voice.blob.type, heard: (voice.heard || '').slice(0, 600) }; urls.set(m.voice.key, URL.createObjectURL(voice.blob)); idb.put(m.voice.key, voice.blob); }
       push(m, true);
       deliver(m, { photos: photos.map(p => p.blob), voice: voice && voice.blob });
     }
@@ -466,7 +467,7 @@
       try {
         const body = { action: 'chat', visitorId: visitor, page: location.href.slice(0, 300), productId: m.focus ? m.focus.id : '', size: m.focus ? m.focus.size : '', text: (m.reply ? `(в ответ на: «${m.reply.text.slice(0, 100)}») ` : '') + (m.text || '') };
         if (media.photos.length) body.photos = await Promise.all(media.photos.map(blobToDataUrl));
-        if (media.voice) body.voice = { data: await blobToDataUrl(media.voice), duration: m.voice.dur };
+        if (media.voice) body.voice = { data: await blobToDataUrl(media.voice), duration: m.voice.dur, text: m.voice.heard || '' };
         const r = await fetch('/api/catalog', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) });
         d = await r.json().catch(() => ({})); ok = r.ok;
         if (!ok && r.status < 500 && r.status !== 429 && r.status !== 413) m.status = 'error';
@@ -500,9 +501,38 @@
     // ---------- voice recording ----------
     const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
     const recMime = canRecord ? ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'].find(t => { try { return MediaRecorder.isTypeSupported(t); } catch { return false; } }) || '' : '';
-    let rec = null; // { mr, stream, chunks, t0, wave, timer, locked, cancelled, ctx, an, ptr: {x,y}, up }
+    let rec = null; // { mr, stream, chunks, t0, wave, timer, locked, cancelled, ctx, an, ptr: {x,y}, up, sr, heard }
+    // Speech → text right in the browser (Safari on iPhone, Chrome): the shop's AI key may not accept audio,
+    // so the words the buyer said travel with the recording. Without support the server and the manager take over.
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const heardText = r => r && r.heard ? (r.heard.done + ' ' + r.heard.final + ' ' + r.heard.interim).replace(/\s+/g, ' ').trim() : '';
+    function startSR(r) {
+      if (!SR) return;
+      try {
+        const sr = new SR(); sr.lang = 'ru-RU'; sr.continuous = true; sr.interimResults = true; sr.maxAlternatives = 1;
+        r.sr = sr; r.heard = r.heard || { done: '', final: '', interim: '' };
+        sr.onresult = e => { let fin = '', int = ''; for (let i = 0; i < e.results.length; i++) { const x = e.results[i]; if (x.isFinal) fin += x[0].transcript + ' '; else int += x[0].transcript + ' '; } r.heard.final = fin; r.heard.interim = int; };
+        sr.onerror = e => { if (e && /not-allowed|service-not-allowed|audio-capture|network/.test(e.error)) r.srOff = true; };
+        sr.onend = () => {
+          r.heard.done += ' ' + r.heard.final + (r.stopped ? ' ' + r.heard.interim : ''); r.heard.final = ''; if (r.stopped) r.heard.interim = '';
+          if (r.stopped || r.srOff) { r.srDone = true; if (r.srWait) r.srWait(); return; }
+          try { sr.start(); } catch { r.srDone = true; } // the browser stops after a pause: keep listening while recording
+        };
+        sr.start();
+      } catch { r.sr = null; }
+    }
+    function stopSR(r, cancel) {
+      if (!r || !r.sr) return Promise.resolve('');
+      r.stopped = true;
+      return new Promise(res => {
+        const finish = () => res(cancel ? '' : heardText(r));
+        if (r.srDone) return finish();
+        r.srWait = finish; setTimeout(finish, 1500); // the last words arrive a moment after the stop
+        try { cancel ? r.sr.abort() : r.sr.stop(); } catch { finish(); }
+      });
+    }
     function recUI() {
-      if (!rec) { recBox.hidden = true; lockBox.hidden = true; main.classList.remove('rec'); syncMain(); renderTop(); return; }
+      if (!rec) { recBox.hidden = true; lockBox.hidden = true; $('mc-heard').hidden = true; main.classList.remove('rec'); syncMain(); renderTop(); return; }
       if (recBox.hidden) renderTop();
       recBox.hidden = false; main.classList.add('rec');
       const secs = (Date.now() - rec.t0) / 1000;
@@ -517,6 +547,7 @@
         const off = rec.ptr ? Math.min(0, rec.ptr.dx) : 0; recBox.querySelector('.hint').style.transform = `translateX(${off / 2}px)`; recBox.querySelector('.hint').style.opacity = String(1 + off / 140);
       }
       recBox.querySelector('.time').textContent = fmtDur(secs).replace(/^(\d+:\d\d)$/, '$1') + ',' + Math.floor((secs % 1) * 10);
+      const h = heardText(rec), hb = $('mc-heard'); hb.hidden = !h; if (h) hb.textContent = '🎤 ' + h.slice(-160);
     }
     async function startRec(fromPointer) {
       if (rec) return;
@@ -540,6 +571,7 @@
         an.fftSize = 512; src.connect(an); rec.ctx = ctx; rec.an = an; rec.buf = new Uint8Array(an.fftSize);
       } catch {}
       mr.start(250);
+      startSR(rec);
       navigator.vibrate?.(15);
       rec.timer = setInterval(() => {
         if (!rec) return;
@@ -553,7 +585,8 @@
       const r = rec; if (!r) return; rec = null; recUI();
       if (r.pending) { r.cancelled = true; return; }
       clearInterval(r.timer);
-      const done = () => {
+      const heardP = stopSR(r, cancel);
+      const done = async () => {
         r.stream.getTracks().forEach(t => t.stop()); try { r.ctx && r.ctx.close(); } catch {}
         const dur = (Date.now() - r.t0) / 1000;
         if (cancel) return;
@@ -561,7 +594,7 @@
         const blob = new Blob(r.chunks, { type: (r.mr.mimeType || recMime || 'audio/webm').split(';')[0] });
         if (!blob.size) return showToast('Запись не получилась — попробуйте ещё раз');
         const n = 40, w = r.wave, wave = Array.from({ length: n }, (_, i) => { const a = w.slice(Math.floor(i * w.length / n), Math.max(Math.floor(i * w.length / n) + 1, Math.floor((i + 1) * w.length / n))); return a.length ? Math.round(Math.max(...a) * 100) / 100 : 0.1; });
-        send({ voice: { blob, dur: Math.round(dur), wave }, text: '' });
+        send({ voice: { blob, dur: Math.round(dur), wave, heard: await heardP }, text: '' });
       };
       if (r.mr.state === 'inactive') done(); else { r.mr.onstop = done; try { r.mr.requestData(); } catch {} r.mr.stop(); }
       if (cancel) navigator.vibrate?.([10, 40, 10]);

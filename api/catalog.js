@@ -124,7 +124,10 @@ module.exports=async(req,res)=>{
       if(voice){// a voice message: transcribed, then handled like typed text
         transcript=await cm.transcribe(voice);
         if(transcript)text=(text?text+'\n':'')+transcript.slice(0,600);
-        if(!text&&!photos.length){await cm.forwardToOwner({voice,caption:'🎤 Голосовое из чата сайта (не распозналось), посетитель '+visitor}).catch(()=>{});return res.json({reply:'Не расслышал вас 🙏 Запишите ещё раз или напишите текстом.',handoff:false,transcript:''});}
+        if(!text&&!photos.length){// not recognised: the manager listens to it in Telegram and answers in this chat
+          const sent=await cm.forwardToOwner({voice,caption:'🎤 Голосовое из чата сайта (не распозналось — прослушайте), посетитель '+visitor}).catch(()=>false);
+          if(sent){try{await a.limit('chat-handoff:'+visitor,3,60);await ctx.createLead({kind:'ask',channel:'site',visitorId:visitor,page,comment:'🎤 Голосовое сообщение в чате сайта (не распозналось автоматически) — прослушайте в Telegram и ответьте в кабинете.'});}catch{}}
+          return res.json({reply:sent?'Голосовое получил и передал менеджеру — он прослушает и ответит вам здесь, в чате 🙏 Если удобнее, напишите вопрос текстом — так отвечу сразу.':'Не получилось разобрать голосовое 🙏 Напишите, пожалуйста, вопрос текстом — артикул, размер или что ищете.',handoff:sent,transcript:''});}
       }
       const label=(photos.length?`[фото ×${photos.length}] `:'')+(voice?'🎤 ':'');
       const out=await require('../lib/sitechat.cjs').handle(ctx,{visitor,text,images:photos,label,productId:String(body.productId||'').slice(0,120),size:String(body.size||'').slice(0,120),page});
