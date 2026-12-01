@@ -27,7 +27,7 @@
     }
     const extra = [l.total ? 'Сумма по прайсу: ' + rub(l.total) : '', d.region ? 'Регион: ' + d.region : '', d.delivery ? 'Доставка: ' + ({ courier: 'курьер по Москве и области', cdek: 'СДЭК', pochta: 'Почта России', tk: 'транспортная компания' }[d.delivery] || d.delivery) : '', typeof d.payment === 'string' && d.payment ? 'Оплата: ' + ({ link: 'картой/СБП по ссылке', on_delivery: 'при получении', discuss: 'обсудить' }[d.payment] || d.payment) : '',
       d.payment && d.payment.status ? (d.payment.status === 'confirmed' ? '✓ Оплата получена' : '⏳ Клиент сообщил об оплате, проверьте поступление') + (d.payment.amount ? ': ' + rub(d.payment.amount) : '') + (d.payment.receipt ? ' · чек в чате' : '') : '',
-      d.channel === 'telegram' ? 'Из Telegram' + (d.telegramUser ? ' · @' + d.telegramUser : '') : '', d.address ? 'Адрес: ' + d.address : '', d.role ? 'Направление: ' + d.role : '', d.comment ? 'Комментарий: ' + d.comment : '', l.note ? 'Заметка: ' + l.note : ''].filter(Boolean);
+      d.channel === 'telegram' ? 'Из Telegram' + (d.telegramUser ? ' · @' + d.telegramUser : '') : '', d.address ? 'Адрес: ' + d.address : '', d.role ? 'Направление: ' + d.role : '', d.question ? 'Вопрос покупателя: ' + d.question : '', d.reason ? 'Причина передачи: ' + ({ discount: 'скидка сверх полномочий', delivery: 'нестандартная доставка или оплата', payment: 'подтверждение оплаты', returns: 'возврат, обмен, гарантия', complaint: 'претензия или конфликт', product_data: 'нет критичных данных о товаре', custom: 'индивидуальный заказ', owner: 'покупатель просит владельца', unavailable: 'ИИ недоступен' }[d.reason] || d.reason) : '', d.learned ? '✓ Ответ сохранён в базе знаний ИИ-менеджера' : '', d.comment ? 'Комментарий: ' + d.comment : '', l.note ? 'Заметка: ' + l.note : ''].filter(Boolean);
     for (const t of extra) box.append(node('div', t, 'meta'));
     if (l.customer_id) { const h = node('button', 'История клиента'); h.type = 'button'; h.onclick = () => window.dispatchEvent(new CustomEvent('mirazh:customer', { detail: l.customer_id })); box.append(h); }
     if (role === 'owner' || role === 'editor') {
@@ -36,7 +36,9 @@
         for (const rp of d.replies || []) box.append(node('div', `↳ Ответ (${rp.by || ''}, ${new Date(rp.at).toLocaleString('ru-RU')}): ${rp.text}`, 'meta'));
         const answer = node('textarea'); answer.placeholder = d.telegramChat ? 'Ответ клиенту — уйдёт в его Telegram от имени ИИ-менеджера' : 'Ответ клиенту — появится в чате на сайте'; answer.maxLength = 1000;
         const send = node('button', 'Ответить клиенту'); send.type = 'button';
-        send.onclick = async () => { if (answer.value.trim().length < 2) return; send.disabled = true; try { const r = await api('/api/catalog', { action: 'lead-reply', id: l.id, text: answer.value }); el('status').textContent = `Ответ отправлен ${r.where}.`; await load(); } catch (e) { el('status').textContent = e.message; send.disabled = false; } };
+        let learn = null;
+        if (l.kind === 'ask') { const lab = node('label'); lab.style.cssText = 'display:inline-flex;gap:6px;align-items:center;font-size:13px;width:auto;margin:0 6px'; learn = document.createElement('input'); learn.type = 'checkbox'; learn.checked = true; learn.style.cssText = 'width:18px;height:18px;min-height:0;margin:0;flex:none'; lab.append(learn, document.createTextNode('Запомнить ответ в базе знаний ИИ-менеджера')); box.append(lab); }
+        send.onclick = async () => { if (answer.value.trim().length < 2) return; send.disabled = true; try { const r = await api('/api/catalog', { action: 'lead-reply', id: l.id, text: answer.value, learn: !learn || learn.checked }); el('status').textContent = `Ответ отправлен ${r.where}.`; await load(); } catch (e) { el('status').textContent = e.message; send.disabled = false; } };
         box.append(answer, send);
       }
       if (l.kind === 'order' && !(d.payment && d.payment.status === 'confirmed')) {
