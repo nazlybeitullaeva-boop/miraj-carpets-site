@@ -147,7 +147,7 @@
       if (s && Array.isArray(s.m)) msgs = s.m.filter(m => m && (m.from === 'user' || m.from === 'bot') && m.at > Date.now() - KEEP_MS);
       if (!msgs.length) { // the previous chat (plain messages, «owner» = the manager's answers)
         const v2 = JSON.parse(localStorage.getItem('mirazh-chat-v2') || 'null');
-        if (v2 && v2.at > Date.now() - 3 * 86400000 && Array.isArray(v2.m)) msgs = v2.m.filter(m => m && typeof m.text === 'string' && m.text && !m.typing && !m.form && ['user', 'bot', 'owner'].includes(m.from)).slice(-40).map(m => ({ id: uid(), from: m.from === 'owner' ? 'bot' : m.from, owner: m.from === 'owner' || undefined, text: m.text, at: v2.at, status: 'read', products: m.products, orderUrl: m.orderUrl }));
+        if (v2 && v2.at > Date.now() - 3 * 86400000 && Array.isArray(v2.m)) msgs = v2.m.filter(m => m && typeof m.text === 'string' && m.text && !m.typing && !m.form && ['user', 'bot', 'owner'].includes(m.from)).slice(-40).map(m => ({ id: uid(), from: m.from === 'owner' ? 'bot' : m.from, owner: m.from === 'owner' || undefined, text: m.text, at: v2.at, status: 'read', products: m.products, numbered: m.numbered, media: m.media, orderUrl: m.orderUrl }));
       }
       if (!msgs.length) { // the first chat version kept HTML text for one day
         const old = JSON.parse(localStorage.getItem('mirazh-chat-v1') || 'null');
@@ -194,11 +194,19 @@
       if (photos && act) inner += `<div class="mc-txt">${act}</div>`;
       return `<div class="mc-b${photos ? ' media' : ''}" data-id="${m.id}">${inner}</div>`;
     }
-    function card(id) {
+    // Photos and videos the manager sends about one carpet (main photo, texture, interiors marked «визуализация»).
+    function mediaRow(list) {
+      const items = (list || []).filter(x => x && typeof x.url === 'string' && /^(\/api\/|https:\/\/)/.test(x.url)).slice(0, 6);
+      if (!items.length) return '';
+      return `<div class="mc-row bot"><div class="mc-media">${items.map(x => x.type === 'photo'
+        ? `<a href="${escapeHtml(x.url)}" target="_blank" rel="noopener"><img src="${escapeHtml(x.url)}" alt="${escapeHtml(x.caption || '')}" loading="lazy"><span>${escapeHtml(x.caption || '')}</span></a>`
+        : `<a class="mc-video" href="${escapeHtml(x.url)}" target="_blank" rel="noopener">▶ ${escapeHtml(x.caption || 'Видео')}</a>`).join('')}</div></div>`;
+    }
+    function card(id, i, numbered) {
       const p = product(id); if (!p) return '';
       const idx = focus && focus.id === id ? focus.sizeIdx : Math.max(0, p.sizes.findIndex(s => s.retailPrice));
       const s = p.sizes[idx] || p.sizes[0] || {}, src = (p.photos && p.photos[0] && p.photos[0].src) || '/assets/photo-unavailable.svg';
-      return `<div class="mc-row bot"><div class="mc-card"><img src="${escapeHtml(src)}" alt="" loading="lazy"><div class="mc-card-body"><div class="mc-card-name">${escapeHtml(p.name)}</div>
+      return `<div class="mc-row bot"><div class="mc-card"><img src="${escapeHtml(src)}" alt="" loading="lazy"><div class="mc-card-body"><div class="mc-card-name">${numbered ? (i + 1) + '. ' : ''}${escapeHtml(p.name)}</div>
         <div class="mc-card-meta">${escapeHtml(short(s.label))} · ${escapeHtml(fmt(s.retailPrice))}${s.perMeter ? ' за 1 м длины' : ''}</div>
         <div class="mc-card-btns"><button type="button" data-mc-open="${escapeHtml(id)}" data-mc-size="${idx}">Открыть</button><button type="button" class="mc-primary" data-mc-order="${escapeHtml(id)}" data-mc-size="${idx}">Заказать</button></div></div></div></div>`;
     }
@@ -232,7 +240,7 @@
       for (const m of all) {
         const d = dayLabel(m.at); if (d !== day) { html += `<div class="mc-day">${d}</div>`; day = d; prev = null; }
         if (m.form) { html += `<div class="mc-row bot gap">${contactForm(m)}</div>`; prev = 'form'; continue; }
-        html += `<div class="mc-row ${m.from === 'user' ? 'me' : 'bot'}${prev && prev !== m.from ? ' gap' : ''}">${bubble(m)}</div>` + (m.products || []).map(card).join(''); prev = m.from;
+        html += `<div class="mc-row ${m.from === 'user' ? 'me' : 'bot'}${prev && prev !== m.from ? ' gap' : ''}">${bubble(m)}</div>` + mediaRow(m.media) + (m.products || []).map((id, i) => card(id, i, m.numbered)).join(''); prev = m.from;
       }
       if (typing) html += '<div class="mc-row bot gap"><div class="mc-b"><span class="mc-typing"><i></i><i></i><i></i></span></div></div>';
       box.innerHTML = html; renderTop();
@@ -476,7 +484,7 @@
       if (ok) {
         m.status = 'read'; msgs.forEach(x => { if (x.from === 'user' && x.status === 'sent') x.status = 'read'; });
         if (d.reply) {
-          const bot = { from: 'bot', text: String(d.reply), products: Array.isArray(d.products) ? d.products.filter(id => product(id)).slice(0, 4) : [] };
+          const bot = { from: 'bot', text: String(d.reply), products: Array.isArray(d.products) ? d.products.filter(id => product(id)).slice(0, 6) : [], numbered: !!d.selection, media: Array.isArray(d.media) ? d.media.slice(0, 6) : undefined };
           if (d.lead) { bot.orderUrl = d.lead.token ? location.origin + '/order.html#' + d.lead.token : ''; if (bot.orderUrl) try { localStorage.setItem('mirazh-last-order', bot.orderUrl); } catch {} startPoll(); }
           if (d.handoff) { bot.tg = true; startPoll(); }
           push(bot);

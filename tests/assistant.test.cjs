@@ -39,10 +39,13 @@ test('rules answer greetings, contacts and exact articles without the model', as
 test('site chat without an AI key: answers by rules, hands the rest to the AI manager, blocks links and floods', async () => {
   let r = await request(api, { action: 'chat', text: 'Привет', visitorId: 'visitor-0001' });
   assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /Здравствуйте/); assert.equal(r.data.handoff, false);
+  // A discount before a carpet is chosen is not discussed (and never offered first): no promise, no handoff.
   r = await request(api, { action: 'chat', text: 'Можно скидку 20% если возьму два?', visitorId: 'visitor-0001' });
+  assert.equal(r.data.handoff, false); assert.match(r.data.reply, /сначала подберём ковёр/); assert.doesNotMatch(r.data.reply, /10%|скидк/i);
+  r = await request(api, { action: 'chat', text: 'Можно вернуть ковёр, если не подойдёт?', visitorId: 'visitor-0001' });
   assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Уточню/); assert.doesNotMatch(r.data.reply, /Кемал/);
-  const asks = await leadsOf('ask'); assert.equal(asks.length, 1); assert.match(asks[0].details.comment, /скидку/);
-  r = await request(api, { action: 'chat', text: 'Можно скидку 20% если возьму два?', visitorId: 'visitor-0001' });
+  const asks = await leadsOf('ask'); assert.equal(asks.length, 1); assert.match(asks[0].details.comment, /вернуть/); assert.match(asks[0].details.comment, /Этап: /, 'the owner gets a brief with the stage');
+  r = await request(api, { action: 'chat', text: 'Можно вернуть ковёр, если не подойдёт?', visitorId: 'visitor-0001' });
   assert.equal(r.data.reply, null, 'the same message twice is ignored');
   r = await request(api, { action: 'chat', text: 'смотри https://spam.example/win', visitorId: 'visitor-0001' });
   assert.match(r.data.reply, /Ссылки/);
@@ -334,7 +337,7 @@ test('no AI key: the site chat still answers price, colour, budget, delivery, pa
   const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
   const ask = q => (ai.offline(ai.norm(q), {}, list, {}, 'site') || { reply: null }).reply;
   const pick = ask('Нужен бежевый ковёр 2 на 3 в гостиную, до 20 тысяч');
-  assert.match(pick, /Подобрал варианты/); assert.match(pick, /Оформить заказ.*номер телефона/);
+  assert.match(pick, /Подобрал варианты/); assert.match(pick, /Какой номер ближе/); assert.doesNotMatch(pick, /\?product=/, 'a selection is short: no links and characteristics');
   const prices = [...pick.matchAll(/— ([\d\s ]+) ₽ за (2x(2,9|2,95|3)) м/g)].map(m => Number(m[1].replace(/\D/g, '')));
   assert.ok(prices.length >= 3 && prices.every(n => n <= 20000), pick);
   const found = ai.relevant(list, ai.norm('бежевый 2 на 3 до 20 тысяч'), {}, 5);
@@ -344,8 +347,10 @@ test('no AI key: the site chat still answers price, colour, budget, delivery, pa
   assert.match(ask('доставка по москве'), /МКАД.*10 000/);
   assert.equal(ask('Сколько доставка в Ялту?'), null, 'Crimea delivery price is the manager\'s answer');
   assert.match(ask('как оплатить'), /На сайте платить не нужно/);
-  assert.match(ask('а скидки есть?'), /10%/);
-  assert.equal(ask('Можно скидку 20% если возьму два?'), null, 'more than 10% goes to the manager');
+  assert.equal(ask('а скидки есть?'), null, 'no discount talk before a carpet is chosen');
+  const chosen = q => (ai.offline(ai.norm(q), {}, list, {}, 'site', { chosen: true }) || { reply: null }).reply;
+  assert.match(chosen('а скидки есть?'), /10%/);
+  assert.equal(chosen('Можно скидку 20% если возьму два?'), null, 'more than the owner\'s rules goes to the owner');
   assert.equal(ask('Хочу вернуть ковёр'), null);
   assert.equal(ask('Я перевел оплату'), null);
   assert.match(ask('Хочу заказать'), /номер телефона/);
@@ -354,7 +359,7 @@ test('no AI key: the site chat still answers price, colour, budget, delivery, pa
 });
 
 test('site chat without an AI key: a carpet search answers with matching carpets as cards, not «уточню»', async () => {
-  const r = await request(api, { action: 'chat', text: 'Нужен серый ковёр 2 на 3 до 25 тысяч', visitorId: 'visitor-0901', ip: '10.0.0.91' });
+  const r = await request(api, { action: 'chat', text: 'Нужен серый ковёр 2 на 3 до 25 тысяч', visitorId: 'visitor-0901' }, { ip: '10.0.0.91' });
   assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.handoff, false); assert.match(r.data.reply, /Подобрал/);
   assert.ok(Array.isArray(r.data.products) && r.data.products.length > 0);
 });
@@ -374,7 +379,7 @@ test('without the model: expert answers on size by room, care, kids and pets; a 
   assert.match(say('Какой ковер взять в гостиную 18 м2?'), /2x3 или 2,4x3,4/);
   assert.match(say('Как ухаживать за ковром?'), /пылесосить/);
   assert.match(say('У нас кот, какой ковёр лучше?'), /короткий ворс/);
-  assert.match(say('Есть ковёр 2х3 серый? у нас кот'), /\?product=/, 'size and colour: catalogue first');
+  assert.match(say('Есть ковёр 2х3 серый? у нас кот'), /1\) .*₽ за 2x/, 'size and colour: catalogue first');
   const p = list.find(x => x.collection === 'ISFAHAN');
   assert.match(ai.relevant(list, ai.norm('isfahan 2x3'), {}).length ? 'ok' : '', /ok/);
   assert.ok(p.specs && p.specs.pile, 'collection specs are attached to products');
