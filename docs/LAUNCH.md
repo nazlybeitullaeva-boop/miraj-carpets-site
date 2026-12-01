@@ -1,4 +1,4 @@
-# Запуск сайта «Мираж» — что осталось сделать
+# Запуск сайта «Kilim» — что осталось сделать
 
 ## 0. Публикация (одно действие)
 
@@ -17,7 +17,7 @@
 Все ключи вводятся только в **Vercel → Project → Settings → Environment Variables** (тип *Sensitive*). После добавления — **Deployments → Redeploy**. В код, в Git и в браузер ключи не попадают.
 
 ## 1. Telegram-бот и ИИ-консультант (≈10 минут)
-1. В Telegram откройте @BotFather → `/newbot` → имя «Мираж — ковры», адрес, например `mirazh_kovry_bot`. Скопируйте токен.
+1. В Telegram откройте @BotFather → `/newbot` → имя «Kilim — ковры», адрес, например `mirazh_kovry_bot`. Скопируйте токен.
 2. В @BotFather: `/mybots` → бот → **Bot Settings → Business Mode → Turn on**.
 3. Vercel: `TELEGRAM_BOT_TOKEN` = токен. Redeploy. Сайт сам подключит бота при первом открытии витрины (кнопка «Подключить Telegram-бота» в кабинете — запасной вариант).
 4. Бизнес-аккаунт ИИ-менеджера — **@carpets_manager** («Ковры со Склада», +7 978 338 2665); он уже указан в `AI_MANAGER_TELEGRAM`/`AI_MANAGER_PHONE`, все кнопки Telegram на сайте ведут к нему.

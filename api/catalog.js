@@ -13,7 +13,7 @@ const waitlist=require('../lib/waitlist.cjs');
 const {notify,deliver}=require('../lib/notify.cjs');
 const {paymentConfig}=require('../lib/payments/config.cjs');
 const SITE=(process.env.SITE_URL||'https://uzor-doma.vercel.app').replace(/\/$/,'');
-const room=require('../lib/room-preview.cjs');
+const room=require('../lib/room-preview.cjs');const cm=require('../lib/chatmedia.cjs');
 // Room preview limits: shared through the database; per server instance when no database is connected (local stand).
 const roomHits=new Map();
 async function roomLimit(bucket,max){
@@ -95,7 +95,8 @@ module.exports=async(req,res)=>{
     if(req.method!=='POST')throw a.fail(405,'Метод не поддерживается');
     a.safeRequest(req);const body=req.body||{};
     // Public forms carry a few short fields: a huge body is junk, not a request (owner photo uploads are not limited here).
-    if(['lead','chat','chat-poll','track'].includes(body.action)&&Number(req.headers['content-length']||JSON.stringify(body).length)>32768)throw a.fail(413,'Слишком длинное сообщение');
+    const media=body.action==='chat'&&(body.photos!=null||body.voice!=null);// photos / voice message: up to the platform's 4.5 MB body
+    if(['lead','chat','chat-poll','track'].includes(body.action)&&Number(req.headers['content-length']||JSON.stringify(body).length)>(media?4500000:32768))throw a.fail(413,media?'Файлы слишком большие — отправьте меньше фото или голосовое покороче':'Слишком длинное сообщение');
     if(body.action==='lead'){// public: storefront request for the owner
       if(!configured())throw a.fail(503,'Приём заявок временно недоступен');
       const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
@@ -115,11 +116,21 @@ module.exports=async(req,res)=>{
       if(!configured())throw a.fail(503,'Чат временно недоступен — напишите нам в Telegram или WhatsApp');
       const visitor=/^[a-z0-9-]{8,40}$/.test(String(body.visitorId||''))?body.visitorId:null;
       if(!visitor)throw a.fail(400,'Обновите страницу');
+      const photos=media?cm.parsePhotos(body.photos):[],voice=media?cm.parseVoice(body.voice):null;// validate before spending limit slots
       await a.limit('chat-ip:'+clientIp(req),40,60);await a.limit('chat-v:'+visitor,25,60);
-      const p=await db(),ctx=await context(p);
-      const out=await require('../lib/sitechat.cjs').handle(ctx,{visitor,text:String(body.text||'').slice(0,600),productId:String(body.productId||'').slice(0,120),size:String(body.size||'').slice(0,120),page:String(body.page||'').slice(0,300)});
-      if(!out)return res.json({reply:null});
-      return res.json(out);
+      if(media){await a.limit('chat-media-ip:'+clientIp(req),30,60);await a.limit('chat-media-v:'+visitor,20,60);}
+      const p=await db(),ctx=await context(p),page=String(body.page||'').slice(0,300);
+      let text=String(body.text||'').slice(0,600),transcript=null;
+      if(voice){// a voice message: transcribed, then handled like typed text
+        transcript=await cm.transcribe(voice);
+        if(transcript)text=(text?text+'\n':'')+transcript.slice(0,600);
+        if(!text&&!photos.length){await cm.forwardToOwner({voice,caption:'🎤 Голосовое из чата сайта (не распозналось), посетитель '+visitor}).catch(()=>{});return res.json({reply:'Не расслышал вас 🙏 Запишите ещё раз или напишите текстом.',handoff:false,transcript:''});}
+      }
+      const label=(photos.length?`[фото ×${photos.length}] `:'')+(voice?'🎤 ':'');
+      const out=await require('../lib/sitechat.cjs').handle(ctx,{visitor,text,images:photos,label,productId:String(body.productId||'').slice(0,120),size:String(body.size||'').slice(0,120),page});
+      if(photos.length||(voice&&out&&out.handoff))await cm.forwardToOwner({photos,voice:out&&out.handoff?voice:null,caption:`${photos.length?'📷':'🎤'} Из чата сайта, посетитель ${visitor}${text?':\n'+text:''}`}).catch(()=>{});
+      if(!out)return res.json({reply:null,transcript});
+      return res.json({...out,transcript});
     }
     if(body.action==='chat-poll'){// public: answers typed by the owner in the cabinet for this site chat
       if(!configured())return res.json({messages:[]});
@@ -151,7 +162,10 @@ module.exports=async(req,res)=>{
     if(body.action==='lead-reply'){a.permit(user,['owner','editor']);const p=await db();
       const lead=(await p.query('SELECT * FROM mirazh_leads WHERE id=$1',[String(body.id||'').slice(0,64)])).rows[0];if(!lead)throw a.fail(404,'Заявка не найдена');
       try{return res.json({ok:true,where:await telegram.replyToLead(p,lead,body.text,user.username)});}catch(e){throw a.fail(e.status||502,e.message);}}
-    if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});return res.json({ok:true,lead:row});}
+    if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});
+      // Tell the buyer in their chat (Telegram or the site chat) that the order is in work / done — only when the owner left the tick on.
+      let told='';if(body.notify===true){try{told=await leads.tellBuyer(await db(),row,telegram,user.username);}catch{}}
+      return res.json({ok:true,lead:row,told});}
     a.permit(user,['owner']);
     const {name,value}=validate(body);
     await tx(async c=>{

@@ -5,7 +5,7 @@ module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');try{
  if(b.action==='register-options'){
   const user=await a.actor(req);if(user.bootstrap)throw a.fail(409,'Сначала создайте личный логин и войдите по паролю');
   const keys=(await p.query('SELECT id,transports FROM mirazh_passkeys WHERE user_id=$1',[user.id])).rows;
-  const options=await w.generateRegistrationOptions({rpName:'Мираж',rpID:rpID(),userID:new TextEncoder().encode(user.id),userName:user.username,attestationType:'none',excludeCredentials:keys.map(k=>({id:k.id,transports:k.transports})),authenticatorSelection:{residentKey:'required',userVerification:'required'}});
+  const options=await w.generateRegistrationOptions({rpName:'Kilim',rpID:rpID(),userID:new TextEncoder().encode(user.id),userName:user.username,attestationType:'none',excludeCredentials:keys.map(k=>({id:k.id,transports:k.transports})),authenticatorSelection:{residentKey:'required',userVerification:'required'}});
   const id=randomUUID();await p.query('INSERT INTO mirazh_challenges(id,challenge,kind,user_id,expires_at) VALUES($1,$2,$3,$4,$5)',[id,options.challenge,'register',user.id,new Date(Date.now()+300000)]);return res.json({id,options});
  }
  if(b.action==='register-verify'){

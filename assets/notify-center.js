@@ -62,7 +62,7 @@
   async function renderPush() {
     const box = el('bell-push'); box.replaceChildren();
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      box.append(node('div', { textContent: ios && !standalone ? 'Чтобы получать уведомления на iPhone: нажмите «Поделиться» → «На экран „Домой“», откройте кабинет с иконки «Мираж» и включите уведомления здесь.' : 'Этот браузер не поддерживает уведомления. Колокольчик и звук работают, пока кабинет открыт.' }));
+      box.append(node('div', { textContent: ios && !standalone ? 'Чтобы получать уведомления на iPhone: нажмите «Поделиться» → «На экран „Домой“», откройте кабинет с иконки «Kilim» и включите уведомления здесь.' : 'Этот браузер не поддерживает уведомления. Колокольчик и звук работают, пока кабинет открыт.' }));
       return;
     }
     const on = await pushEnabled();
