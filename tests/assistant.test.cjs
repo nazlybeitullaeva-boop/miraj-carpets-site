@@ -420,6 +420,15 @@ test('range awareness: a size that exists only round is flagged, an absent size 
   } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
 });
 
+test('assistant answers are short and split into paragraphs', () => {
+  assert.match(ai.SYSTEM, /КРАТКОСТЬ И АБЗАЦЫ/); assert.match(ai.SYSTEM, /абзацы разделяй пустой строкой/);
+  const long = 'Стоимость 2х3 = 18 600 ₽, есть в наличии. Цена зависит от плотности ворса. От 10 000 ₽ доставка по Москве бесплатная. Прислать видео этого ковра?';
+  assert.equal(ai.paragraphs(long).split('\n\n').length, 2);
+  assert.equal(ai.paragraphs('Варианты: 1. Атлас — 18 600 ₽ 2. Нова — 15 200 ₽'), 'Варианты:\n1. Атлас — 18 600 ₽\n2. Нова — 15 200 ₽');
+  assert.equal(ai.paragraphs('Есть в наличии. Прислать видео?'), 'Есть в наличии. Прислать видео?');
+  assert.equal(ai.paragraphs('Первый абзац.\n\n\n\nВторой.'), 'Первый абзац.\n\nВторой.');
+});
+
 test('order status: the buyer is told «в работе» / «завершён» in their chat when the owner leaves the tick on', async () => {
   let r = await request(api, { action: 'lead', kind: 'order', phone: '+7 900 555-00-11', visitorId: 'visitor-0950', items: [{ id: catalog[0].id, size: catalog[0].sizes[0].label, qty: 1 }] });
   assert.equal(r.status, 200, JSON.stringify(r.data));
