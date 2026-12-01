@@ -1070,7 +1070,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
           const el = document.getElementById('filter-' + k); if (!el || typeof f[k] !== 'string') continue;
           el.value = f[k]; if (el.value === f[k]) state[k] = f[k]; else el.value = state[k];
         }
-        if (['hits', 'new', 'premium'].includes(f.pick)) { state.pick = f.pick; renderPicks(); }
+        if (['hits', 'new', 'budget', 'premium'].includes(f.pick)) { state.pick = f.pick; renderPicks(); }
         if (typeof f.search === 'string') { state.search = f.search.slice(0, 80); document.querySelectorAll('#header-search, #mobile-search').forEach(x => x.value = state.search); }
         state.saleOnly = f.saleOnly === true; document.getElementById('filter-sale').classList.toggle('gold-cta', state.saleOnly);
         state.inStockOnly = f.inStockOnly === true; document.getElementById('filter-instock').classList.toggle('gold-cta', state.inStockOnly);
@@ -1127,7 +1127,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     }
     // ===== Picks (hits / new / premium / sale), room tiles, similar carpets, collections =====
     let HITS = new Set(), NEW_IDS = null;
-    const PICKS = [['all', 'Все ковры'], ['hits', 'Хиты продаж'], ['new', 'Новинки'], ['premium', 'Премиум'], ['sale', 'Распродажа']];
+    const PICKS = [['all', 'Все ковры'], ['hits', 'Хиты продаж'], ['new', 'Новинки'], ['budget', 'Недорогие'], ['premium', 'Премиум'], ['sale', 'Распродажа']];
     function newIds() {
       if (NEW_IDS) return NEW_IDS; NEW_IDS = new Set();
       const by = {}; for (const p of PRODUCTS) { const m = String(p.baseId || p.id).match(/^(.*?)-(\d+)/); if (!m) continue; (by[m[1]] = by[m[1]] || new Map()).set(p.baseId || p.id, Number(m[2])); }
@@ -1137,6 +1137,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     function hasPick(p, pick) {
       if (pick === 'hits') return HITS.has(p.baseId || p.id);
       if (pick === 'new') return newIds().has(p.baseId || p.id);
+      if (pick === 'budget') return !!p.budget;
       if (pick === 'premium') return (p.pricePerM2 || 0) >= 10000;
       if (pick === 'sale') return !!p.sale;
       return true;
