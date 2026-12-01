@@ -495,7 +495,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 </div>
 <!-- Pricing & Markup Notice Banner -->
 <div class="mb-4 px-3 py-2 rounded-xl bg-ivory-100 border border-gold-400/40 text-[11px] sm:text-xs text-ink-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-<span>Цена указана за выбранный размер ковра. Наличие и доставку менеджер подтвердит до оплаты.</span>
+<span>Цена указана за выбранный размер ковра. Наличие и доставку владелец магазина подтвердит до оплаты.</span>
 <button class="shrink-0 text-xs font-semibold text-oxblood-700 hover:underline text-left sm:text-right" id="btn-open-admin-inline" style="display:none" type="button">Открыть кабинет владельца →</button>
 </div>
 <!-- Product Grid (Large, Clean Photos, Mobile-First) -->
@@ -684,7 +684,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 </div>
 <div class="text-xs text-emeraldDeep bg-emeraldDeep/10 rounded-xl px-3 py-2" id="co-delivery-note"></div>
 <input class="w-full text-sm bg-ivory-50 border border-ivory-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-gold-600" id="co-address" placeholder="Город, улица, дом" type="text" autocomplete="street-address"/>
-<div class="text-xs text-ink-700 bg-ivory-100 rounded-xl px-3 py-2">Оплата на сайте не нужна: менеджер подтвердит заказ и пришлёт реквизиты в переписке. Можно оплатить и при получении — по договорённости.</div>
+<div class="text-xs text-ink-700 bg-ivory-100 rounded-xl px-3 py-2">Оплата на сайте не нужна: владелец подтвердит заказ, и вам пришлют реквизиты в переписке. Можно оплатить и при получении — по договорённости.</div>
 <textarea class="w-full text-sm bg-ivory-50 border border-ivory-300 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-gold-600" id="co-comment" maxlength="500" rows="2" placeholder="Комментарий: удобное время, этаж, вопросы (необязательно)"></textarea>
 </div>
 <!-- 3. Terms before checkout -->
@@ -742,7 +742,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <form class="p-5 space-y-3" id="callback-form">
 <p class="text-sm text-ink-700">Напишите менеджеру — поможет подобрать ковёр по размеру и бюджету, пришлёт фото и видео.</p>
 <div class="flex flex-wrap gap-2"><a data-manager-tg hidden target="_blank" rel="noopener" class="cx-chip cx-tg cx-ico cx-i-tg">Telegram</a><a data-manager-wa hidden target="_blank" rel="noopener" class="cx-chip cx-wa cx-ico cx-i-wa">WhatsApp</a><a data-manager-phone hidden class="mgr-gold cx-ico cx-i-phone" style="padding:10px 16px;border-radius:999px;font-size:13px"></a></div>
-<p class="text-xs text-ink-500 pt-1">Или оставьте номер — менеджер свяжется сам, удобным для вас способом.</p>
+<p class="text-xs text-ink-500 pt-1">Или оставьте номер — владелец магазина свяжется сам, удобным для вас способом.</p>
 <input class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-3" id="cb-phone" type="tel" required autocomplete="tel" placeholder="Телефон *">
 <input class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-3" id="cb-name" type="text" autocomplete="given-name" placeholder="Имя">
 <select class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3 py-3" id="cb-time"><option value="как можно скорее">Связаться как можно скорее</option><option value="утром">Утром</option><option value="днём">Днём</option><option value="вечером">Вечером</option></select>
@@ -759,16 +759,16 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <div class="p-6 space-y-3 text-sm text-ink-700">
 <div class="bg-white rounded-xl border border-ivory-200 p-3.5"><div class="font-semibold text-ink-900 mb-0.5">Курьер по Москве и области</div><p class="text-xs text-ink-500">Доставка до двери. В пределах МКАД при заказе от 10 000 ₽ — бесплатно, за МКАД — 1300–2000 ₽. Оплата при получении — наличными или переводом.</p></div>
 <div class="bg-white rounded-xl border border-ivory-200 p-3.5"><div class="font-semibold text-ink-900 mb-0.5">Вся Россия: СДЭК, Почта России, транспортная компания</div><p class="text-xs text-ink-500">До пункта выдачи или до двери. Большие ковры отправляем транспортной компанией. СДЭК — обычно 1500–3000 ₽: складываем ковёр компактно, чтобы было дешевле. Перед отправкой снимаем видео вашего ковра, проверяем на брак и присылаем фото упаковки и квитанции для отслеживания.</p></div>
-<div class="bg-white rounded-xl border border-ivory-200 p-3.5"><div class="font-semibold text-ink-900 mb-0.5">Оплата</div><p class="text-xs text-ink-500">На сайте оплачивать ничего не нужно. После подтверждения заказа менеджер пришлёт реквизиты для перевода в переписке; оплата при получении — по договорённости. Данные карты на сайте не вводятся.</p></div>
+<div class="bg-white rounded-xl border border-ivory-200 p-3.5"><div class="font-semibold text-ink-900 mb-0.5">Оплата</div><p class="text-xs text-ink-500">На сайте оплачивать ничего не нужно. После того как владелец подтвердит заказ, реквизиты для перевода пришлют в переписке; оплата при получении — по договорённости. Данные карты на сайте не вводятся.</p></div>
 <div class="bg-white rounded-xl border border-ivory-200 p-3.5"><div class="font-semibold text-ink-900 mb-0.5">Примерка</div><p class="text-xs text-ink-500">Примерки на дому нет: выбирайте по фото, размерам и характеристикам, а менеджер поможет с выбором.</p></div>
 <div class="faq"><div class="font-display text-xl text-ink-900 mt-2 mb-1">Частые вопросы</div>
 <details><summary>Сколько стоит доставка?</summary><p>Москва в пределах МКАД — бесплатно при заказе от 10 000 ₽, за МКАД — 1300–2000 ₽. СДЭК по России — обычно 1500–3000 ₽. Самовывоза нет — привозим до двери или до пункта выдачи.</p></details>
-<details><summary>Как быстро привезёте?</summary><p>По Москве — согласуем удобный день. В другие регионы — по сроку выбранной службы (СДЭК, Почта России, Деловые линии, ПЭК). Точный срок менеджер назовёт при подтверждении заказа.</p></details>
+<details><summary>Как быстро привезёте?</summary><p>По Москве — согласуем удобный день. В другие регионы — по сроку выбранной службы (СДЭК, Почта России, Деловые линии, ПЭК). Точный срок назовём, когда владелец подтвердит заказ.</p></details>
 <details><summary>Как оплатить?</summary><p>На сайте платить ничего не нужно. По Москве — при получении, наличными или переводом. В регионы — переводом перед отправкой: реквизиты менеджер пришлёт в переписке, а перед отправкой — видео ковра и квитанцию СДЭК.</p></details><details><summary>Можно посмотреть ковёр вживую?</summary><p>Шоурума и самовывоза нет. Пришлём видео и дополнительные фото ковра в переписке, а перед отправкой — видео именно вашего ковра.</p></details>
-<details><summary>Ковёр точно есть в наличии?</summary><p>В карточке указан статус по данным поставщика, он обновляется регулярно. Перед оплатой менеджер ещё раз подтверждает наличие выбранного размера.</p></details>
+<details><summary>Ковёр точно есть в наличии?</summary><p>В карточке указан статус по данным поставщика, он обновляется регулярно. Перед оплатой владелец ещё раз подтверждает наличие выбранного размера.</p></details>
 <details><summary>Как рассчитывается цена?</summary><p>Цена = площадь ковра × цена за м² коллекции. Цена каждого размера указана в карточке. Ковровые дорожки — за погонный метр, режем на нужную длину.</p></details>
 <details><summary>Можно заказать ковёр нестандартного размера?</summary><p>Ковровые дорожки режем на любую длину. По остальным размерам напишите менеджеру — подскажем ближайшие варианты.</p></details>
-<details><summary>Как связаться?</summary><p>Telegram, WhatsApp или телефон внизу страницы. Можно нажать «Связаться с менеджером» — менеджер свяжется сам.</p></details>
+<details><summary>Как связаться?</summary><p>Telegram, WhatsApp или телефон внизу страницы. Можно нажать «Связаться с менеджером» — владелец магазина свяжется сам.</p></details>
 </div>
 </div>
 </div>
@@ -966,7 +966,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       if(/достав|самовывоз|сдэк|почт|склад|мытищ/.test(low))return 'Москва: курьер, в пределах МКАД от 10 000 ₽ — бесплатно, за МКАД — 1300–2000 ₽, оплата при получении. Регионы — СДЭК, обычно 1500–3000 ₽. Самовывоза нет.';
       if(/пример/.test(low))return 'Примерка на дому не предоставляется: выбирайте по фото, размерам и характеристикам, а менеджер пришлёт дополнительные фото и видео ковра.';
       const found=PRODUCTS.filter(p=>p.sku.toLowerCase()===low||p.name.toLowerCase().includes(low));
-      if(found.length===1){const p=found[0];return `${p.name}. Артикул: ${p.sku}. Страна: ${p.country}. Материал: ${p.material}. Размеры: ${p.sizes.map(v=>v.label).join('; ')}. Наличие необходимо подтвердить у менеджера.`;}
+      if(found.length===1){const p=found[0];return `${p.name}. Артикул: ${p.sku}. Страна: ${p.country}. Материал: ${p.material}. Размеры: ${p.sizes.map(v=>v.label).join('; ')}. Наличие необходимо подтвердить у владельца магазина.`;}
       if(found.length>1)return `Найдено ковров: ${found.length}. Напишите артикул точнее или найдите ковёр через поиск в каталоге.`;
       return 'Напишите артикул или размер ковра — подскажу. Ещё могу рассказать про оплату, доставку и примерку. На остальные вопросы ответит менеджер в Telegram или WhatsApp.';
     }
@@ -1511,7 +1511,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         const d = await sendLead({ kind: 'order', phone: document.getElementById('pm-quick-phone').value, name: document.getElementById('pm-quick-name').value, comment: 'Быстрый заказ в 1 клик', items: [{ id: p.id, size: sz && sz.label, qty: 1 }] });
         const done = document.getElementById('pm-quick-done'); done.hidden = false;
         if (d.number) { e.target.hidden = true; document.getElementById('pm-quick').hidden = true; const url = d.token ? location.origin + '/order.html#' + d.token : ''; try { if (url) localStorage.setItem('mirazh-last-order', url); } catch {}
-          done.innerHTML = `<b>Заказ ${escapeHtml(d.number)} принят!</b> Менеджер скоро свяжется с вами.${url ? ` <a href="${url}" target="_blank" class="underline">Мой заказ</a>` : ''}`; }
+          done.innerHTML = `<b>Заказ ${escapeHtml(d.number)} принят!</b> Владелец магазина скоро свяжется с вами.${url ? ` <a href="${url}" target="_blank" class="underline">Мой заказ</a>` : ''}`; }
         else { done.textContent = d.error || 'Не получилось — напишите нам в Telegram или WhatsApp.'; btn.disabled = false; }
       });
       document.querySelectorAll('#pm-body .sim-card').forEach(b => b.addEventListener('click', () => { openProductModal(b.dataset.id, 0); document.getElementById('product-modal').scrollTop = 0; }));
@@ -1666,7 +1666,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       addr.placeholder=keep==='cdek'?'Город и адрес пункта СДЭК или ваш адрес *':keep==='pochta'?'Индекс, город, улица, дом, квартира *':'Город, улица, дом, квартира *';
       document.getElementById('co-sum-region').textContent=region;
       const goods=(typeof calcCartSum==='function'&&state.cart.length)?calcCartSum().sum:0;
-      document.getElementById('co-sum-delivery').textContent=keep==='courier'?(goods>=10000?'Бесплатно в пределах МКАД, за МКАД 1300–2000 ₽':'В пределах МКАД бесплатно от 10 000 ₽, иначе 1300–2000 ₽'):keep==='cdek'?'≈ 1500–3000 ₽, точно — при подтверждении':'Рассчитает менеджер';
+      document.getElementById('co-sum-delivery').textContent=keep==='courier'?(goods>=10000?'Бесплатно в пределах МКАД, за МКАД 1300–2000 ₽':'В пределах МКАД бесплатно от 10 000 ₽, иначе 1300–2000 ₽'):keep==='cdek'?'≈ 1500–3000 ₽, точно — при подтверждении':'Рассчитает владелец';
     }
 
     let coViewProdId = null;
@@ -2094,7 +2094,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         e.preventDefault();
         if(!e.target.reportValidity()||!state.cart.length)return;
         const total=state.cart.reduce((sum,item)=>{const p=PRODUCTS.find(p=>p.id===item.productId);const v=p?.sizes[item.sizeIdx]?.retailPrice;return v?sum+v*item.qty:sum;},0);
-        document.getElementById('co-receipt-text').textContent=`Сумма заказа: ${fmtPrice(total||null)}. Больше ничего делать не нужно: менеджер сам свяжется с вами по телефону ${document.getElementById('co-phone').value}, подтвердит наличие и доставку и пришлёт реквизиты. Хотите быстрее — напишите в Telegram или WhatsApp, сообщение с заказом уже готово.`;
+        document.getElementById('co-receipt-text').textContent=`Сумма заказа: ${fmtPrice(total||null)}. Больше ничего делать не нужно: владелец магазина сам свяжется с вами по телефону ${document.getElementById('co-phone').value}, подтвердит наличие, доставку и итоговую сумму и пришлёт реквизиты. Хотите быстрее — напишите в Telegram или WhatsApp, сообщение с заказом уже готово.`;
         const lines=state.cart.map(item=>{const p=PRODUCTS.find(p=>p.id===item.productId);return p?productInquiry(p,item.sizeIdx,item.qty):null;}).filter(Boolean);
         // One complete message for the manager: every carpet, size, price, total and the buyer's contacts.
         const fv=id=>document.getElementById(id)?.value||'';
@@ -2196,7 +2196,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         const cur = !document.getElementById('product-modal').classList.contains('hidden') && PRODUCTS.find(x => x.id === state.activeProductId);
         const d = await sendLead({ kind: 'callback', phone: v('cb-phone'), name: v('cb-name'), comment: ['Перезвонить ' + v('cb-time'), v('cb-comment')].filter(Boolean).join('. '), items: cur ? [{ id: cur.id, size: (cur.sizes[state.activeSizeIdx] || {}).label, qty: 1 }] : [] });
         const done = document.getElementById('cb-done');
-        if (d.number) { done.textContent = 'Спасибо! Менеджер свяжется с вами ' + v('cb-time') + '.'; done.className = 'text-sm text-center text-emeraldDeep font-semibold'; e.target.querySelectorAll('input,select,textarea,button').forEach(x => x.disabled = true); }
+        if (d.number) { done.textContent = 'Спасибо! Владелец магазина свяжется с вами ' + v('cb-time') + '.'; done.className = 'text-sm text-center text-emeraldDeep font-semibold'; e.target.querySelectorAll('input,select,textarea,button').forEach(x => x.disabled = true); }
         else { done.textContent = d.error || 'Не получилось отправить. Напишите нам в Telegram.'; btn.disabled = false; }
       });
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
