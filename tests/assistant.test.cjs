@@ -60,7 +60,7 @@ test('AI consultant: short grounded request, cache for repeated first questions,
     let r = await request(api, { action: 'chat', text: 'Есть иранский ковёр 2х3?', visitorId: 'visitor-0003', ip: '10.0.0.3' });
     assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /иранские/); assert.equal(calls.length, 1);
     const sent = calls[0].body;
-    assert.equal(sent.generationConfig.maxOutputTokens, 700); assert.deepEqual(sent.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+    assert.equal(sent.generationConfig.maxOutputTokens, 900); assert.deepEqual(sent.generationConfig.thinkingConfig, { thinkingBudget: 0 });
     assert.match(sent.systemInstruction.parts[0].text, /НЕ выдумывай/);
     const prompt = sent.contents.at(-1).parts[0].text; assert.match(prompt, /Иран/); assert.ok(prompt.length < 6000, 'facts stay short: ' + prompt.length);
     r = await request(api, { action: 'chat', text: 'есть иранский ковер 2х3', visitorId: 'visitor-0004', ip: '10.0.0.4' });

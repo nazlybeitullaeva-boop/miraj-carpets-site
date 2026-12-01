@@ -94,7 +94,8 @@ test('a promise is kept: the question is remembered, the owner answers by replyi
     next = { answer: 'Менеджер уже уточняет, ответит здесь.', handoff: false };
     await hook({ message: { chat: { id: 71, type: 'private' }, from: { id: 71 }, text: 'Ну что там с возвратом?' } });
     assert.match(prompts.at(-1).contents.at(-1).parts[0].text, /ТЫ ОБЕЩАЛ ВЕРНУТЬСЯ С ОТВЕТОМ: вопрос клиента «Можно вернуть ковёр/);
-    assert.match(prompts.at(-1).contents.at(-1).parts[0].text, /АССОРТИМЕНТ ЦЕЛИКОМ/);
+    assert.match(prompts.at(-1).systemInstruction.parts[0].text, /АССОРТИМЕНТ ЦЕЛИКОМ/, 'the whole range sits in the stable (cacheable) system prefix');
+    assert.match(prompts.at(-1).contents.at(-1).parts[0].text, /ЗАКАЗЫ И ЗАЯВКИ КЛИЕНТА[\s\S]*ждёт ответа менеджера/, 'the CRM request of this chat is in the facts');
     sent.length = 0;
     await hook({ message: { chat: { id: 999, type: 'private' }, from: { id: 999 }, text: 'Да, в течение 14 дней, если ковёр без следов использования.', reply_to_message: { text: note.body.text } } });
     const toBuyer = sent.find(x => x.m === 'sendMessage' && String(x.body.chat_id) === '71');

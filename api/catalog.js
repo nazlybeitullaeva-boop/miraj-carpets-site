@@ -120,7 +120,7 @@ module.exports=async(req,res)=>{
       await a.limit('chat-ip:'+clientIp(req),40,60);await a.limit('chat-v:'+visitor,25,60);
       if(media){await a.limit('chat-media-ip:'+clientIp(req),30,60);await a.limit('chat-media-v:'+visitor,20,60);}
       const p=await db(),ctx=await context(p),page=String(body.page||'').slice(0,300);
-      let text=String(body.text||'').slice(0,600),transcript=null;
+      let text=String(body.text||'').slice(0,2000),transcript=null;
       if(voice){// a voice message: transcribed, then handled like typed text
         transcript=await cm.transcribe(voice);
         if(transcript)text=(text?text+'\n':'')+transcript.slice(0,600);
