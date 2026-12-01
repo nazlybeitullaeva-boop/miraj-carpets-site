@@ -94,7 +94,7 @@ test('AI picks carpets like a salesperson: room size, colour, style, budget; kee
   assert.ok(beige.length > 0 && beige.every(p => p.colors.includes('Бежевый') && p.sizes[0].retailPrice <= 30000));
   assert.equal(ai.relevant(list, ai.norm('доставка до 30 ноября успеете?'), {}).length, 0, 'a date is not a budget');
   for (const [q, n] of [['до 20000', 20000], ['до 20 000 руб', 20000], ['бюджет 25', 25000], ['до 30 тыс', 30000], ['доставка до 5 дней', null]]) assert.equal(ai.parseQuery(ai.norm(q)).budget || null, n, q);
-  assert.match(ai.SYSTEM, /ВОЗРАЖЕНИЯ/); assert.match(ai.SYSTEM, /ЭКСПЕРТИЗА/);
+  assert.match(ai.SYSTEM, /ВОЗРАЖЕНИЯ/); assert.match(ai.SYSTEM, /ЗНАНИЯ/); assert.match(ai.SYSTEM, /один и тот же менеджер/);
 });
 
 test('site chat: the buyer agrees on a carpet — the order is created in the CRM from the conversation, once', async () => {
@@ -272,6 +272,9 @@ test('bot connects itself on the first storefront visit once TELEGRAM_BOT_TOKEN 
     assert.match(hook.body.url, /\/api\/telegram-webhook$/); assert.ok(hook.body.allowed_updates.includes('business_message'));
     const n = calls.length; await request(api, undefined, {}, 'GET', {});
     assert.equal(calls.length, n, 'connected once, not on every visit');
+    const named = calls.find(c => c.m === 'setMyName'); assert.equal(named && named.body.name, 'Kilim — ковры', 'bot renamed to the shop brand');
+    assert.ok(calls.find(c => c.m === 'setMyDescription').body.description.includes('Kilim'));
+    assert.equal(calls.filter(c => c.m === 'setMyName').length, 1, 'renamed once');
     assert.equal(await telegram.ensure(global.__mirazhTestPool, 'https://x'), null);
   } finally { global.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; }
 });
@@ -393,6 +396,12 @@ test('follow-ups: sizes in words, a named model without the size, the model reme
   assert.deepEqual(f.sizeMissing, [2, 2]); assert.equal(f[0].name, 'Paris 4140 PIGEON', 'the model is shown with the sizes it has');
   assert.equal(ai.plainLinks('из каталога [https://uzor-doma.vercel](https://uzor-doma.vercel).app/#catalog](https://uzor-doma.vercel.app/#catalog) (можно'), 'из каталога https://uzor-doma.vercel.app/#catalog (можно');
   assert.equal(ai.plainLinks('Смотрите [каталог](https://x.ru/a).'), 'Смотрите каталог https://x.ru/a.');
+  // Site chat keeps light formatting; messengers get plain text.
+  assert.equal(ai.plainLinks('## Варианты\n* **Ковёр** 2x3\n- второй'), 'Варианты\n• **Ковёр** 2x3\n• второй');
+  assert.equal(ai.plainText('Цена **18 600 ₽**\n> Доставка бесплатно\n• ковёр'), 'Цена 18 600 ₽\nДоставка бесплатно\n• ковёр');
+  assert.match(ai.SYSTEM, /\*\*Жирным\*\* выделяй только главное/);
+  const longQuote = '> Доставка СДЭК по всей России. Перед отправкой снимаем видео ковра. Присылаем квитанцию для отслеживания.';
+  assert.equal(ai.paragraphs(longQuote), longQuote);
   // the next message «посчитай два на два» searches with the model named before
   process.env.GEMINI_API_KEY = 'k'; process.env.GEMINI_CHAT_MODEL = 'gemini-2.5-flash'; const calls = [];
   global.fetch = async (url, opts) => { calls.push(JSON.parse(opts.body)); return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ answer: 'Размера 2x2 нет, есть 1,5x2,25 м — 25 313 ₽.', handoff: false }) }] } }] }) }; };
@@ -423,6 +432,15 @@ test('range awareness: a size that exists only round is flagged, an absent size 
     assert.match(prompt, /в ассортименте НЕТ — прямо скажи, что такого сейчас нет в наличии/);
     assert.match(calls.at(-1).systemInstruction.parts[0].text, /вопрос «есть ли» никогда не повод для handoff/);
   } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
+});
+
+test('assistant answers are short and split into paragraphs', () => {
+  assert.match(ai.SYSTEM, /КРАТКОСТЬ И АБЗАЦЫ/); assert.match(ai.SYSTEM, /абзацы разделяй пустой строкой/);
+  const long = 'Стоимость 2х3 = 18 600 ₽, есть в наличии. Цена зависит от плотности ворса. От 10 000 ₽ доставка по Москве бесплатная. Прислать видео этого ковра?';
+  assert.equal(ai.paragraphs(long).split('\n\n').length, 2);
+  assert.equal(ai.paragraphs('Варианты: 1. Атлас — 18 600 ₽ 2. Нова — 15 200 ₽'), 'Варианты:\n1. Атлас — 18 600 ₽\n2. Нова — 15 200 ₽');
+  assert.equal(ai.paragraphs('Есть в наличии. Прислать видео?'), 'Есть в наличии. Прислать видео?');
+  assert.equal(ai.paragraphs('Первый абзац.\n\n\n\nВторой.'), 'Первый абзац.\n\nВторой.');
 });
 
 test('order status: the buyer is told «в работе» / «завершён» in their chat when the owner leaves the tick on', async () => {

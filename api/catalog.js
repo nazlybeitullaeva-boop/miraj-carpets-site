@@ -124,7 +124,7 @@ module.exports=async(req,res)=>{
       if(voice){// a voice message: transcribed, then handled like typed text
         transcript=await cm.transcribe(voice);
         if(transcript)text=(text?text+'\n':'')+transcript.slice(0,600);
-        if(!text&&!photos.length){await cm.forwardToOwner({voice,caption:'🎤 Голосовое из чата сайта (не распозналось), посетитель '+visitor}).catch(()=>{});return res.json({reply:'Не расслышал вас 🙏 Запишите ещё раз или напишите текстом.',handoff:false,transcript:''});}
+        if(!text&&!photos.length){await cm.forwardToOwner({voice,caption:'🎤 Голосовое из чата сайта (не распозналось), посетитель '+visitor}).catch(()=>{});return res.json({reply:'Не расслышал вас. Запишите ещё раз или напишите текстом.',handoff:false,transcript:''});}
       }
       const label=(photos.length?`[фото ×${photos.length}] `:'')+(voice?'🎤 ':'');
       const out=await require('../lib/sitechat.cjs').handle(ctx,{visitor,text,images:photos,label,productId:String(body.productId||'').slice(0,120),size:String(body.size||'').slice(0,120),page});
