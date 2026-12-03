@@ -73,3 +73,16 @@ test('the model is told which carpet is open; its order with a phone goes to the
     assert.ok(l.total > 0, 'price is recalculated on the server');
   } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
 });
+
+test('site chat receives a single combined turn and keeps the budget across fragments', async () => {
+  const id = 'visitor-sc-burst';
+  const fragments = ['Ищу ковёр в гостиную', 'Размер 2 на 3', 'Бюджет до 20 тыс', 'Нет, бюджет до 25 тыс'];
+  const r = await request({action:'chat', visitorId:id, fragments}, '10.1.0.61');
+  assert.equal(r.status, 200);
+  assert.equal(r.data.handoff, false);
+  assert.ok(r.data.reply);
+  const chat = await ai.loadChat(global.__mirazhTestPool, 'web:'+id);
+  assert.equal(chat.history.filter(t=>t.role==='user').length,1);
+  assert.equal(chat.state.prefs.budget,25000);
+  assert.deepEqual(chat.state.prefs.size,[2,3]);
+});

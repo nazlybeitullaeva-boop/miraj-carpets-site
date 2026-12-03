@@ -58,10 +58,10 @@ test('buyer voice message is transcribed and answered; an interior photo becomes
   const tg = require('../lib/telegram.cjs'), secret = tg.webhookSecret(), sent = [], prompts = [];
   global.fetch = async (url, opts = {}) => {
     const u = String(url);
-    if (u.includes('/file/bot')) return { ok: true, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer };
+    if (u.includes('/file/bot')) return { ok: true, arrayBuffer: async () => new Uint8Array([255,216,255,1,2,3,4,5]).buffer };
     if (u.endsWith('/getFile')) return { ok: true, json: async () => ({ ok: true, result: { file_path: JSON.parse(opts.body).file_id === 'ph' ? 'photos/a.jpg' : 'voice/a.oga', file_size: 3 } }) };
     if (u.includes('generativelanguage')) { const b = JSON.parse(opts.body); prompts.push(b); const parts = b.contents.at(-1).parts, media = parts.find(x => x.inline_data);
-      const text = media && /audio/.test(media.inline_data.mime_type) ? 'Есть ковёр два на три серый?' : media ? JSON.stringify({ kind: 'interior', room: 'гостиная', style: 'современный', colors: ['серый'], note: 'Светлая гостиная в серых тонах — подойдёт серый или бежевый ковёр.' }) : JSON.stringify({ answer: 'Есть серые ковры 2х3, например в каталоге.', handoff: false });
+      const text = media && /audio/.test(media.inline_data.mime_type) ? 'Есть ковёр два на три серый?' : media ? JSON.stringify({ kind: 'interior', action:'recommend', room: 'гостиная', style: 'современный', colors: ['серый'], answer: 'Светлая гостиная в серых тонах — подойдёт серый или бежевый ковёр.' }) : JSON.stringify({ answer: 'Есть серые ковры 2х3, например в каталоге.', handoff: false });
       return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text }] } }] }) }; }
     const m = u.split('/').pop(); sent.push({ m, body: JSON.parse(opts.body || '{}') }); return { ok: true, json: async () => ({ ok: true, result: {} }) };
   };
@@ -72,7 +72,8 @@ test('buyer voice message is transcribed and answered; an interior photo becomes
     assert.match(sent.find(x => x.m === 'sendMessage').body.text, /серые ковры/);
     sent.length = 0; prompts.length = 0;
     await hook({ message: { chat: { id: 62, type: 'private' }, from: { id: 62 }, photo: [{ file_id: 'ph', file_size: 3 }] } });
-    assert.match(JSON.stringify(prompts.at(-1).contents), /Подберите ковёр в гостиную, стиль современный, цвета: серый/);
+    assert.equal(prompts.at(-1).contents.at(-1).parts[0].inline_data.mime_type,'image/jpeg');
+    assert.match(prompts.at(-1).systemInstruction.parts[0].text,/палитру/);
     assert.match(sent.find(x => x.m === 'sendMessage').body.text, /^Светлая гостиная/);
   } finally { global.fetch = realFetch; for (const k of ['TELEGRAM_BOT_TOKEN', 'GEMINI_API_KEY', 'GEMINI_CHAT_MODEL']) delete process.env[k]; }
 });

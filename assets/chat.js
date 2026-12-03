@@ -489,13 +489,32 @@
       if ((m.photos && photos.length < m.photos.length) || (m.voice && !voice)) return showToast('Файлы недоступны — отправьте заново');
       m.status = 'sending'; save(); render(true); deliver(m, { photos, voice });
     }
-    let queue = Promise.resolve();
-    function deliver(m, media) { queue = queue.then(() => deliverNow(m, media)); }
-    async function deliverNow(m, media) {
+    let queue = Promise.resolve(), outgoingBurst = [], debounceTimer, batchStarted = 0;
+    function flush() {
+      clearTimeout(debounceTimer);
+      const batch = outgoingBurst;
+      outgoingBurst = [];
+      if (batch.length) queue = queue.catch(() => {}).then(() => deliverNow(batch));
+    }
+    function deliver(m, media) {
+      // Replies, media and changed product cards each carry individual context.
+      const last = outgoingBurst.at(-1)?.message;
+      const isolated = media.photos.length || media.voice || m.reply || m.status === 'error';
+      if (isolated || (last && (last.focus?.id !== m.focus?.id || last.focus?.size !== m.focus?.size))) flush();
+      if (!outgoingBurst.length) batchStarted = Date.now();
+      outgoingBurst.push({message:m, media});
+      if (isolated || outgoingBurst.length === 6) { flush(); return; }
+      clearTimeout(debounceTimer);
+      const quiet = m.text.length < 45 ? 1250 : m.text.length < 140 ? 900 : 550;
+      debounceTimer = setTimeout(flush, Math.min(quiet, Math.max(0, 2500 - (Date.now() - batchStarted))));
+    }
+    async function deliverNow(batch) {
+      const {message:m,media} = batch.at(-1);
       typing = true; render(true);
       let ok = false, d = {};
       try {
         const body = { action: 'chat', visitorId: visitor, page: location.href.slice(0, 300), productId: m.focus ? m.focus.id : '', size: m.focus ? m.focus.size : '', text: (m.reply ? `(в ответ на: «${m.reply.text.slice(0, 100)}») ` : '') + (m.text || '') };
+        if (batch.length > 1) body.fragments = batch.map(({message})=>message.text);
         if (media.photos.length) body.photos = await Promise.all(media.photos.map(blobToDataUrl));
         if (media.voice) body.voice = { data: await blobToDataUrl(media.voice), duration: m.voice.dur, text: m.voice.heard || '' };
         const r = await fetch('/api/catalog', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) });
@@ -505,7 +524,7 @@
       typing = false;
       if (typeof d.transcript === 'string') m.transcript = d.transcript;
       if (ok) {
-        m.status = 'read'; msgs.forEach(x => { if (x.from === 'user' && x.status === 'sent') x.status = 'read'; });
+        batch.forEach(({message})=>{message.status='read';}); msgs.forEach(x => { if (x.from === 'user' && x.status === 'sent') x.status = 'read'; });
         if (d.reply) {
           const bot = { from: 'bot', text: String(d.reply), products: Array.isArray(d.products) ? d.products.filter(id => product(id)).slice(0, 6) : [], numbered: !!d.selection, media: Array.isArray(d.media) ? d.media.slice(0, 6) : undefined };
           if (d.lead) { bot.orderUrl = d.lead.token ? location.origin + '/order.html#' + d.lead.token : ''; if (bot.orderUrl) try { localStorage.setItem('mirazh-last-order', bot.orderUrl); } catch {} startPoll(); }
@@ -514,15 +533,16 @@
           if (d.askContact) { if (bot.products[0] && (!focus || focus.id !== bot.products[0])) focus = { id: bot.products[0], sizeIdx: 0 }; addForm(); }
         } else { save(); render(); }
       } else {
-        m.status = 'error';
+        batch.forEach(({message})=>{message.status='error';});
         // Server or AI unavailable: a phone number still reaches the manager, and the way to Telegram stays open.
-        const phone = ((m.text || '').match(/(?:\+\s*)?\d[\d\s().-]{8,18}\d/) || [''])[0], sl = G('sendLead');
+        const messageText = batch.map(({message})=>message.text).join('\n');
+        const phone = ((messageText || '').match(/(?:\+\s*)?\d[\d\s().-]{8,18}\d/) || [''])[0], sl = G('sendLead');
         if (!m.photos && !m.voice && phone.replace(/\D/g, '').length >= 10 && sl) {
           const lead = await sl({ kind: 'callback', phone, items: m.focus ? [{ id: m.focus.id, size: m.focus.size, qty: 1 }] : [], comment: 'Из чата на сайте:\n' + transcriptText() });
           if (lead.number) m.status = 'read';
           push({ from: 'bot', text: lead.number ? `Спасибо! Номер записан, заявка ${lead.number} передана владельцу магазина — он свяжется с вами.` : 'Не получилось записать номер — напишите, пожалуйста, в Telegram или WhatsApp (кнопки вверху).', tg: !lead.number });
         } else {
-          const offline = m.text && !m.photos && !m.voice && !d.error ? catalogAnswer(m.text) : null;
+          const offline = m.text && !m.photos && !m.voice && !d.error ? catalogAnswer(messageText) : null;
           push({ from: 'bot', text: d.error || offline || 'Не удалось отправить — проверьте интернет и нажмите «!» у сообщения, чтобы повторить.', tg: !d.error });
         }
       }

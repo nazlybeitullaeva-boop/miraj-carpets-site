@@ -175,6 +175,10 @@ test('Telegram AI manager: order from the chat, payment by transfer goes to the 
   let model = { answer: 'Отлично, оформляю! Куда доставить?', handoff: false, intent: 'order', order: { productId: prod.id, size, qty: 1, name: 'Ахмед', phone: '+7 978 111-00-11', city: 'Казань', delivery: 'cdek' } };
   global.fetch = async (url, opts) => {
     const u = String(url);
+    if (u.endsWith('/getFile')) return {ok:true,json:async()=>({ok:true,result:{file_path:'photos/receipt.jpg',file_size:8}})};
+    if (u.includes('/file/bot')) return {ok:true,arrayBuffer:async()=>Buffer.from([255,216,255,1,2,3,4,5])};
+    if (u.includes('generativelanguage') && JSON.parse(opts.body).contents.at(-1).parts.some(p=>p.inline_data))
+      return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({kind:'receipt',action:'answer',answer:'Документ об оплате.'})}]}}]})};
     if (u.includes('generativelanguage')) return { ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(model) }] } }] }) };
     const m = u.split('/').pop(); sent.push({ m, body: JSON.parse(opts.body) }); return { ok: true, json: async () => ({ ok: true, result: {} }) };
   };
