@@ -135,7 +135,7 @@ test('the manager knows the buyer: CRM orders and what was already said are in t
     assert.equal(r.data.handoff, false);
     const facts = prompts.at(-1).contents.at(-1).parts[0].text;
     assert.match(facts, /ДАННЫЕ CRM[\s\S]*З-\d{6}-\d{4}[\s\S]*статус: новый/);
-    assert.match(facts, /УЖЕ ИЗВЕСТНО О КЛИЕНТЕ[^\n]*размер 2x3 м[^\n]*есть животные/);
+    assert.match(facts, /УЖЕ ИЗВЕСТНО О КЛИЕНТЕ[^\n]*размер 2x3 м[^\n]*упомянул питомца/);
   } finally { noModel(); }
   assert.ok((await p.query('SELECT count(*)::int AS n FROM mirazh_ai_log')).rows[0].n > 0);
 });

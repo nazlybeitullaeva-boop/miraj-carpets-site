@@ -107,3 +107,49 @@ test('a follow-up about a numbered option gets model context and cannot promise 
     assert.equal(reply.reply,'Для дома с котом лучше короткий ворс.');
   } finally {delete process.env.GEMINI_API_KEY;}
 });
+
+test('after four hours, reload retains the latest preferences beyond the recent turn window',async()=>{
+  const key='web:return-four-hours';
+  const chat=await ai.loadChat(pool,key);
+  const recent=new Date(Date.now()-4*3600000).toISOString();
+  await ai.saveChat(pool,chat,[{role:'user',text:'Подберите ковёр 2 на 3 до 20 тыс',at:recent},
+    {role:'user',text:'Теперь до 25 тыс, есть кот',at:recent},
+    ...Array.from({length:44},()=>({role:'model',text:'Сообщение',at:recent}))]);
+  const revived=await ai.loadChat(pool,key);
+  assert.equal(revived.state.customerFacts.budget,'бюджет до 25\u00a0000 ₽');
+  assert.match(revived.state.customerFacts.size,/2x3/);
+  assert.match(revived.state.customerFacts.pets,/питомца/);
+  assert.equal((await ai.loadChat(pool,'web:another-four-hours')).state.customerFacts,undefined);
+});
+
+test('photo question describes only available operations',async()=>{
+  const text='А если я скину фотографию, сможешь сгенерировать подходящий ковёр под мой интерьер и всё определить по фото?';
+  const chat=await ai.loadChat(pool,'web:capability-check');
+  const absent=await ai.answer(text,chat,ctx);
+  assert.match(absent.reply,/анализ фото недоступен/);
+  process.env.GEMINI_API_KEY='unit-test-key';
+  try {
+    const site=await ai.answer(text,chat,ctx);
+    assert.match(site.reply,/пришлите фото интерьера/);
+    assert.match(site.reply,/Примерку.*не получится/);
+    const telegram=await ai.answer(text,chat,{...ctx,channel:'business'});
+    assert.match(telegram.reply,/показать её на фото вашей комнаты/);
+  } finally {delete process.env.GEMINI_API_KEY;}
+});
+
+test('history compaction preserves newest turns within the context budget and removes duplicates',()=>{
+  const {contextWindow,removeKnownQuestions}=require('../lib/chat-policy.cjs');
+  const previous=process.env.GEMINI_CONTEXT_CHARS;
+  process.env.GEMINI_CONTEXT_CHARS='1200';
+  try {
+    const long=Array.from({length:60},(_,i)=>({role:'user',text:'Запрос '+i+' '+ 'а'.repeat(250)}));
+    long.push({...long.at(-1)});
+    const selected=contextWindow(long,true);
+    assert.equal(selected.at(-1).text,long.at(-1).text);
+    assert.ok(selected.reduce((n,t)=>n+t.text.length,0)<=1200);
+    assert.equal(selected.filter(turn=>turn.text===long.at(-1).text).length,1);
+    assert.equal(removeKnownQuestions('Вариант подходит. Какой бюджет? Какой цвет вам ближе?',{budget:25000}),'Вариант подходит. Какой цвет вам ближе?');
+  } finally {
+    if(previous===undefined)delete process.env.GEMINI_CONTEXT_CHARS;else process.env.GEMINI_CONTEXT_CHARS=previous;
+  }
+});

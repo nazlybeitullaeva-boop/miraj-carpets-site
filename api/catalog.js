@@ -139,6 +139,8 @@ module.exports=async(req,res)=>{
           if(sent){try{await a.limit('chat-handoff:'+visitor,3,60);await ctx.createLead({kind:'ask',channel:'site',visitorId:visitor,page,comment:'🎤 Голосовое сообщение в чате сайта (не распозналось автоматически) — прослушайте в Telegram и ответьте в кабинете.'});}catch{}}
           return res.json({reply:sent?'Голосовое получили — прослушаем и ответим вам здесь, в чате. Если удобнее, напишите вопрос текстом — так ответим сразу.':'Не расслышал вас. Запишите ещё раз или напишите вопрос текстом — артикул, размер или что ищете.',handoff:sent,transcript:''});}
       }
+      ctx.oidc=String(req.headers['x-vercel-oidc-token']||'');
+      ctx.roomPreview=room.enabled();
       const label=(photos.length?`[фото ×${photos.length}] `:'')+(voice?'🎤 ':'');
       const out=await require('../lib/sitechat.cjs').handle(ctx,{visitor,text,fragments,quote:typeof body.quote==='string'?body.quote.slice(0,800):'',images:photos,label,productId:String(body.productId||'').slice(0,120),size:String(body.size||'').slice(0,120),page});
       if(photos.length||(voice&&out&&out.handoff))await cm.forwardToOwner({photos,voice:out&&out.handoff?voice:null,caption:`${photos.length?'📷':'🎤'} Из чата сайта, посетитель ${visitor}${text?':\n'+text:''}`}).catch(()=>{});
