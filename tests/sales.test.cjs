@@ -81,7 +81,7 @@ test('interest in one model: one main photo as a separate attachment + a structu
   r = await say('Пришлите ещё фото, пожалуйста');
   const again = (await stateOf(r.id)).sent[p.id];
   assert.equal(new Set(again).size, again.length, 'nothing is sent twice');
-  if (!r.album && !r.photo) assert.match(r.text, /уже отправил/);
+  if (!r.album && !r.photo) assert.match(r.text, /Дополнительных фото.*сейчас нет/);
   assert.ok(firstPhoto.length >= 1 && more.length >= 0);
 });
 

@@ -513,7 +513,7 @@
       typing = true; render(true);
       let ok = false, d = {};
       try {
-        const body = { action: 'chat', visitorId: visitor, page: location.href.slice(0, 300), productId: m.focus ? m.focus.id : '', size: m.focus ? m.focus.size : '', text: (m.reply ? `(в ответ на: «${m.reply.text.slice(0, 100)}») ` : '') + (m.text || '') };
+        const body = { action: 'chat', visitorId: visitor, page: location.href.slice(0, 300), productId: m.focus ? m.focus.id : '', size: m.focus ? m.focus.size : '', text: m.text || '', quote: m.reply?.text?.slice(0,800) };
         if (batch.length > 1) body.fragments = batch.map(({message})=>message.text);
         if (media.photos.length) body.photos = await Promise.all(media.photos.map(blobToDataUrl));
         if (media.voice) body.voice = { data: await blobToDataUrl(media.voice), duration: m.voice.dur, text: m.voice.heard || '' };
@@ -528,7 +528,7 @@
         if (d.reply) {
           const bot = { from: 'bot', text: String(d.reply), products: Array.isArray(d.products) ? d.products.filter(id => product(id)).slice(0, 6) : [], numbered: !!d.selection, media: Array.isArray(d.media) ? d.media.slice(0, 6) : undefined };
           if (d.lead) { bot.orderUrl = d.lead.token ? location.origin + '/order.html#' + d.lead.token : ''; if (bot.orderUrl) try { localStorage.setItem('mirazh-last-order', bot.orderUrl); } catch {} startPoll(); }
-          if (d.handoff) { bot.tg = true; startPoll(); }
+          if (d.handoff) startPoll();
           push(bot);
           if (d.askContact) { if (bot.products[0] && (!focus || focus.id !== bot.products[0])) focus = { id: bot.products[0], sizeIdx: 0 }; addForm(); }
         } else { save(); render(); }
@@ -705,11 +705,11 @@
     if (pm) new MutationObserver(() => { const f = openCard(); if (f && !win.classList.contains('hidden') && (!focus || focus.id !== f.id || focus.sizeIdx !== f.sizeIdx)) { focus = f; render(); } }).observe(pm, { attributes: true, attributeFilter: ['class'] });
     $('ai-chat-close').onclick = () => setOpen(false);
 
-    // ---------- manager answers typed in the cabinet (checked while a question is waiting, up to 3 days) ----------
+    // ---------- manager answers typed in the cabinet (checked while a question is waiting, up to 30 days) ----------
     let pollTimer = 0;
     async function pollOwner() {
       let since = '', waiting = 0; try { since = localStorage.getItem('mirazh-chat-seen') || ''; waiting = Number(localStorage.getItem('mirazh-chat-wait')) || 0; } catch {}
-      if (!waiting || waiting < Date.now() - 3 * 86400000) return;
+      if (!waiting || waiting < Date.now() - 30 * 86400000) return;
       try {
         const r = await fetch('/api/catalog', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'chat-poll', visitorId: visitor, since }) });
         const d = await r.json(); if (!r.ok || !Array.isArray(d.messages) || !d.messages.length) return;
@@ -719,7 +719,7 @@
       } catch {}
     }
     function startPoll(resume) { if (!resume) try { localStorage.setItem('mirazh-chat-wait', String(Date.now())); } catch {} clearInterval(pollTimer); pollTimer = setInterval(() => { if (!document.hidden) pollOwner(); }, 25000); }
-    try { if ((Number(localStorage.getItem('mirazh-chat-wait')) || 0) > Date.now() - 3 * 86400000) { startPoll(true); setTimeout(pollOwner, 1500); } } catch {}
+    try { if ((Number(localStorage.getItem('mirazh-chat-wait')) || 0) > Date.now() - 30 * 86400000) { startPoll(true); setTimeout(pollOwner, 1500); } } catch {}
 
     render(true);
     return { open: () => setOpen(true), close: () => setOpen(false), send };

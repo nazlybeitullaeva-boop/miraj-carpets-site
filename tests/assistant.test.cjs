@@ -230,13 +230,17 @@ test('interiors: the real carpet photo goes to the image model; the result is sa
 
 test('one assistant: an unanswered site question waits in the chat; the owner answers from the cabinet and the buyer sees it there; Telegram answers go to the same chat', async () => {
   let r = await request(api, { action: 'chat', text: 'Можете обрезать ковёр под мой размер к субботе?', visitorId: 'visitor-0777', ip: '10.0.0.77' });
-  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Ответ появится здесь, в этом чате/); assert.doesNotMatch(r.data.reply, /Кемал|номер телефона/i);
+  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Статус можно проверить в этом чате/); assert.doesNotMatch(r.data.reply, /Кемал|номер телефона/i);
   const ask = (await leadsOf('ask')).find(l => l.details.visitorId === 'visitor-0777'); assert.ok(ask, 'question stored with the visitor');
   r = await request(api, { action: 'chat-poll', visitorId: 'visitor-0777' }); assert.deepEqual(r.data.messages, []);
   r = await request(api, { action: 'lead-reply', id: ask.id, text: 'Да, в субботу с 10 до 18, адрес пришлю.' }); assert.equal(r.status, 401);
   r = await request(api, { action: 'lead-reply', id: ask.id, text: 'Да, в субботу с 10 до 18, адрес пришлю.' }, key); assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.where, /сайте/);
+  await require('../lib/memory.cjs').append(global.__mirazhTestPool,'web:visitor-0777',
+    Array.from({length:42},(_,i)=>({role:'user',text:'Реплика '+i})));
   r = await request(api, { action: 'chat-poll', visitorId: 'visitor-0777' }); assert.equal(r.data.messages.length, 1); assert.match(r.data.messages[0].text, /в субботу/);
   r = await request(api, { action: 'chat-poll', visitorId: 'visitor-0777', since: r.data.messages[0].at }); assert.equal(r.data.messages.length, 0, 'seen answers are not repeated');
+  r = await request(api, { action:'chat', visitorId:'visitor-0777', text:'Уточнили?' }, {ip:'10.0.0.79'});
+  assert.equal(r.status,200,JSON.stringify(r.data)); assert.equal(r.data.handoff,false); assert.match(r.data.reply,/Ответ по обращению.*в субботу/);
   // Telegram Business question answered from the cabinet goes back through the bot
   process.env.TELEGRAM_BOT_TOKEN = '123456:' + 'C'.repeat(35); const sent = [];
   global.fetch = async (url, opts) => { sent.push({ m: String(url).split('/').pop(), body: JSON.parse(opts.body) }); return { ok: true, json: async () => ({ ok: true, result: {} }) }; };

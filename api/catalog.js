@@ -140,7 +140,7 @@ module.exports=async(req,res)=>{
           return res.json({reply:sent?'Голосовое получили — прослушаем и ответим вам здесь, в чате. Если удобнее, напишите вопрос текстом — так ответим сразу.':'Не расслышал вас. Запишите ещё раз или напишите вопрос текстом — артикул, размер или что ищете.',handoff:sent,transcript:''});}
       }
       const label=(photos.length?`[фото ×${photos.length}] `:'')+(voice?'🎤 ':'');
-      const out=await require('../lib/sitechat.cjs').handle(ctx,{visitor,text,fragments,images:photos,label,productId:String(body.productId||'').slice(0,120),size:String(body.size||'').slice(0,120),page});
+      const out=await require('../lib/sitechat.cjs').handle(ctx,{visitor,text,fragments,quote:typeof body.quote==='string'?body.quote.slice(0,800):'',images:photos,label,productId:String(body.productId||'').slice(0,120),size:String(body.size||'').slice(0,120),page});
       if(photos.length||(voice&&out&&out.handoff))await cm.forwardToOwner({photos,voice:out&&out.handoff?voice:null,caption:`${photos.length?'📷':'🎤'} Из чата сайта, посетитель ${visitor}${text?':\n'+text:''}`}).catch(()=>{});
       if(!out)return res.json({reply:null,transcript});
       return res.json({...out,transcript});
@@ -149,8 +149,9 @@ module.exports=async(req,res)=>{
       if(!configured())return res.json({messages:[]});
       const visitor=/^[a-z0-9-]{8,40}$/.test(String(body.visitorId||''))?body.visitorId:null;if(!visitor)return res.json({messages:[]});
       await a.limit('chat-poll:'+clientIp(req),240,60);
-      const since=Date.parse(body.since||'')||0,chat=await ai.loadChat(await db(),'web:'+visitor);
-      return res.json({messages:chat.history.filter(h=>h.owner&&Date.parse(h.at)>since).map(h=>({text:h.text,at:h.at}))});
+      const since=Date.parse(body.since||'')||0,p=await db(),key='web:'+visitor;
+      await ai.loadChat(p,key); // Migrate old rows before polling.
+      return res.json({messages:await require('../lib/memory.cjs').ownerReplies(p,key,since)});
     }
     if(body.action==='track'){// anonymous browsing history for the customer card (no personal data)
       if(!configured())return res.json({ok:true});

@@ -83,3 +83,27 @@ test('Gemini 429 and 503 do not escalate expert questions',async()=>{
     }
   } finally {delete process.env.GEMINI_API_KEY;}
 });
+
+test('a follow-up about a numbered option gets model context and cannot promise a callback',async()=>{
+  process.env.GEMINI_API_KEY='unit-test-key';
+  try {
+    const key='web:quote-regression';
+    const chat=await ai.loadChat(pool,key);
+    const products=await ai.products(ctx.effectivePricing,pool);
+    chat.state.batch=products.slice(0,3).map(p=>p.id);
+    await ai.saveChat(pool,chat,[{role:'user',text:'У нас кот, нужен неприхотливый ковёр'},{role:'model',text:'Вариант 2 — '+products[1].name}]);
+    const loaded=await ai.loadChat(pool,key);
+    const reply=await ai.answer('А второй подойдет, если дома кот?',loaded,{...ctx,quote:'Вариант 2 — '+products[1].name,
+      fetch:async(_url,options)=>{
+        const request=JSON.parse(options.body);
+        const facts=request.contents.at(-1).parts.at(-1).text;
+        assert.ok(facts.includes(products[1].name));
+        assert.match(facts,/СООБЩЕНИЕ, НА КОТОРОЕ ОТВЕЧАЕТ КЛИЕНТ/);
+        assert.match(JSON.stringify(request.contents),/У нас кот/);
+        return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({answer:'Для дома с котом лучше короткий ворс. Уточню. Напишу вам позже.',handoff:false})}]}}]})};
+      }});
+    assert.equal(reply.source,'ai');
+    assert.equal(reply.handoff,false);
+    assert.equal(reply.reply,'Для дома с котом лучше короткий ворс.');
+  } finally {delete process.env.GEMINI_API_KEY;}
+});
