@@ -116,7 +116,7 @@ test('discounts: never offered first, not discussed before a carpet is chosen, o
   r = await say('А какая скидка будет?');
   assert.match(r.text, /Скидка 5% — при оплате сразу/);
   r = await say('Сделайте 15%, пожалуйста');
-  assert.match(r.text, /Уточню/);
+  assert.match(r.text, /Обращение/);
   const ask = (await pool().query("SELECT * FROM mirazh_leads WHERE details->>'telegramChat'=$1", [String(r.id)])).rows.at(-1);
   assert.match(ask.details.comment, /Причина: индивидуальная скидка/); assert.match(ask.details.comment, /Товар: /); assert.match(ask.details.comment, /Этап: 8\. Согласование условий/);
   assert.equal(ask.details.items.length, 1, 'the carpet of interest is attached');
@@ -146,7 +146,7 @@ test('with the model: compact stage-aware facts, no discounts in early prompts, 
     // A real exception goes to the owner, with the carpet and the brief.
     model.next = { answer: 'Передам ваш вопрос владельцу магазина.', handoff: true, handoffReason: 'owner' };
     r = await say('Позовите, пожалуйста, владельца');
-    assert.match(r.text, /Уточню|владел/);
+    assert.match(r.text, /Обращение|владел/);
     const ask = (await pool().query("SELECT * FROM mirazh_leads WHERE details->>'telegramChat'=$1", [String(r.id)])).rows.at(-1);
     assert.match(ask.details.comment, /Этап: /); assert.equal(ask.details.items.length, 1);
   } finally { delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; model.next = null; }

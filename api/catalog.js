@@ -77,6 +77,7 @@ module.exports=async(req,res)=>{
   }
   try{
     if(req.method==='GET'){
+      if(req.query&&req.query.reviews){return res.json({reviews:configured()?await require('../lib/feedback.cjs').published(await db(),String(req.query.reviews).slice(0,120)):[]});}
       if(req.query&&req.query.order){// buyer's own order page (private link)
         if(!configured())return res.status(404).json({error:'Заказ не найден'});
         try{return res.json({order:await crm.orderByToken(await db(),req.query.order),contacts:contacts()});}catch(e){return res.status(e.status||503).json({error:e.status?e.message:'Сервис временно недоступен'});}
@@ -99,6 +100,12 @@ module.exports=async(req,res)=>{
     // Public forms carry a few short fields: a huge body is junk, not a request (owner photo uploads are not limited here).
     const media=body.action==='chat'&&(body.photos!=null||body.voice!=null);// photos / voice message: up to the platform's 4.5 MB body
     if(['lead','chat','chat-poll','track'].includes(body.action)&&Number(req.headers['content-length']||JSON.stringify(body).length)>(media?4500000:32768))throw a.fail(413,media?'Файлы слишком большие — отправьте меньше фото или голосовое покороче':'Слишком длинное сообщение');
+    if(['feedback-submit','feedback-withdraw'].includes(body.action)){
+      if(JSON.stringify(body).length>12000)throw a.fail(413,'Слишком большой запрос');
+      await a.limit('feedback:'+clientIp(req),20,60);
+      let result;await tx(async p=>{const f=require('../lib/feedback.cjs');result=body.action==='feedback-submit'?await f.submit(p,body):await f.withdraw(p,body);});
+      return res.json(result);
+    }
     if(body.action==='lead'){// public: storefront request for the owner
       if(!configured())throw a.fail(503,'Приём заявок временно недоступен');
       const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
@@ -150,6 +157,8 @@ module.exports=async(req,res)=>{
       await a.limit('track-ip:'+ip,400);await crm.track(await db(),body);return res.json({ok:true});
     }
     const user=await a.actor(req);
+    if(body.action==='feedback-list'){a.permit(user,['owner','editor']);return res.json({feedback:await require('../lib/feedback.cjs').list(await db()),mode:'semi-automatic'});}
+    if(body.action==='feedback-moderate'){a.permit(user,['owner']);let result;await tx(async p=>{result=await require('../lib/feedback.cjs').moderate(p,user,body);});return res.json(result);}
     if(body.action==='customers'){a.permit(user,['owner','editor']);return res.json({customers:await crm.customers(await db(),body)});}
     if(body.action==='customer'){a.permit(user,['owner','editor']);return res.json(await crm.history(await db(),body.id));}
     if(body.action==='customer-note'){a.permit(user,['owner','editor']);await tx(async c=>{await crm.addNote(c,user,body);});return res.json({ok:true});}
@@ -178,6 +187,7 @@ module.exports=async(req,res)=>{
       return res.json({ok:true,...out});}
     if(body.action==='ai-kb-delete'){a.permit(user,['owner']);const p=await db();await kb.remove(p,body.id);
       await p.query('INSERT INTO mirazh_audit(id,actor,action,product_id) VALUES($1,$2,$3,$4)',[randomUUID(),user.id,'ai-kb-delete',String(body.id||'').slice(0,64)]);return res.json({ok:true});}
+    if(body.action==='ai-usage'){a.permit(user,['owner','editor']);return res.json(await require('../lib/ai-usage.cjs').report(await db()));}
     if(body.action==='ai-stats'){a.permit(user,['owner','editor']);return res.json(await require('../lib/ai-log.cjs').stats(await db(),{from:body.from,to:body.to}));}
     if(body.action==='lead-status'){a.permit(user,['owner','editor']);let row;await tx(async c=>{row=await leads.setStatus(c,user,body);});
       // Tell the buyer in their chat (Telegram or the site chat) that the order is in work / done — only when the owner left the tick on.

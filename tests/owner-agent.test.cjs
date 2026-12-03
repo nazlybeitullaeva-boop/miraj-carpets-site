@@ -93,8 +93,9 @@ test('a promise is kept: the question is remembered, the owner answers by replyi
     assert.ok(note, 'the owner is notified'); assert.match(note.body.text, /↩️ Ответьте на это сообщение/); const number = note.body.text.match(/З-\d{6}-\d{4}/)[0];
     next = { answer: 'Менеджер уже уточняет, ответит здесь.', handoff: false };
     await hook({ message: { chat: { id: 71, type: 'private' }, from: { id: 71 }, text: 'Ну что там с возвратом?' } });
-    assert.match(prompts.at(-1).contents.at(-1).parts[0].text, /ТЫ ОБЕЩАЛ ВЕРНУТЬСЯ С ОТВЕТОМ: вопрос клиента «Можно вернуть ковёр/);
-    assert.match(prompts.at(-1).contents.at(-1).parts[0].text, /АССОРТИМЕНТ ЦЕЛИКОМ/);
+    const followup = sent.filter(x => x.m === 'sendMessage' && String(x.body.chat_id) === '71').at(-1);
+    assert.ok(followup.body.text.includes(number));
+    assert.match(followup.body.text, /ещё открыто/);
     sent.length = 0;
     await hook({ message: { chat: { id: 999, type: 'private' }, from: { id: 999 }, text: 'Да, в течение 14 дней, если ковёр без следов использования.', reply_to_message: { text: note.body.text } } });
     const toBuyer = sent.find(x => x.m === 'sendMessage' && String(x.body.chat_id) === '71');
@@ -104,7 +105,7 @@ test('a promise is kept: the question is remembered, the owner answers by replyi
     assert.equal(lead.status, 'in_work'); assert.equal(lead.details.replies.length, 1);
     // after the manager answered, the promise is no longer in the facts
     prompts.length = 0;
-    await hook({ message: { chat: { id: 71, type: 'private' }, from: { id: 71 }, text: 'Понятно. А какой ковёр лучше выбрать для детской комнаты?' } });
+    await hook({ message: { chat: { id: 71, type: 'private' }, from: { id: 71 }, text: 'Понятно. Как ведёт себя вискоза при влажности воздуха?' } });
     assert.ok(prompts.length, 'the model was asked'); assert.doesNotMatch(prompts.at(-1).contents.at(-1).parts[0].text, /ТЫ ОБЕЩАЛ ВЕРНУТЬСЯ/);
     // a reply to an ordinary report that mentions the number is NOT forwarded to the buyer
     sent.length = 0; next = { answer: 'ок' };

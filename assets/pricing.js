@@ -6,11 +6,21 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const ALIASES = { BANCO: 'BANCO', NUANS: 'VALS', TUANA: 'BOYUT', PERSIA1500: 'PERSIALUX1500' };
+  // Бюджетный сегмент (эконом) — список владельца, 01.12.2026. Плашка «Недорогие» на витрине и подбор «недорого» у ИИ-менеджера.
+  const BUDGET = ['MONALIZA', 'FLORIDA', 'KOND', 'BIANCA', 'CROSS', 'CANNA', 'CASTOR', 'LUXEMBOURG', 'MINERVA', 'MISSHA', 'LOTUS', 'BODRUM'];
+  // Премиальный сегмент — список владельца, 01.12.2026. Плашка и метка «Премиум» на витрине, подбор «премиум / элитный» у ИИ.
+  const PREMIUM = ['BOSTON', 'CREANTE', 'JULIA', 'MILLENNIUM', 'MARRAKECH', 'SOHO', 'MOTION', 'OLIMPOS', 'SEVILLA', 'CROWN', 'VALENCIA', 'HARIR KERMAN', 'KASHAN LUX', 'VIVALDI',
+    'CLEOPATRA', 'FARSI 1200', 'PARIS', 'PERSIA LUX 1500', 'PLATINUM', 'QUM', 'VENICE', 'VERSAILLES', 'COSAN', 'HARMONY', 'NEW PYRAMID', 'RIO VISTA', 'ROVER'];
   // "VALS(NUANS)" -> "VALS", "Ban-Co" -> "BANCO", "VERSAILLES " -> "VERSAILLES"
   function key(name) {
     const k = String(name || '').toUpperCase().replace(/\(.*?\)/g, '').replace(/[^A-Z0-9]/g, '');
     return ALIASES[k] || k;
   }
+  const BUDGET_KEYS = new Set(BUDGET.map(key));
+  const isBudget = name => BUDGET_KEYS.has(key(name));
+  const PREMIUM_KEYS = new Set(PREMIUM.map(key));
+  const isPremium = name => PREMIUM_KEYS.has(key(name));
+  const segment = name => isPremium(name) ? 'premium' : isBudget(name) ? 'budget' : 'middle';
   function table(pricing) {
     const map = new Map();
     for (const [name, row] of Object.entries((pricing && pricing.collections) || {})) {
@@ -106,7 +116,7 @@
         const slug = SHAPE_SLUG[shape] || encodeURIComponent(shape || 'other');
         out.push({ ...p, category: { 'Турция': 'turkey', 'Иран': 'iran', 'Китай': 'china' }[p.country] || p.category, id: first ? p.id : `${p.id}-${slug}`, baseId: p.id, shape: shape || p.shape,
           name: groups.size > 1 && shape ? `${p.name} · ${shape}` : p.name,
-          sizes, pricePerM2: row.pricePerM2, sale: !!row.sale,
+          sizes, pricePerM2: row.pricePerM2, sale: !!row.sale, segment: segment(p.collection),
           specs: specs.get(key(p.collection)) || null, colors: colors(p.name), designs: designs((specs.get(key(p.collection)) || {}).design, row.design), pile: pile(specs.get(key(p.collection))), rooms: rooms(specs.get(key(p.collection)), shape),
           minPrice: Math.min(...sizes.map(s => s.retailPrice).filter(v => v !== null)) });
         first = false;
@@ -115,5 +125,5 @@
     for (const p of out) if (!Number.isFinite(p.minPrice)) p.minPrice = null;
     return out;
   }
-  return { key, table, area, sizePrice, perMeter, runnerWidth, prepare, colors, designs, pile, rooms, DESIGN_LIST };
+  return { key, BUDGET, isBudget, PREMIUM, isPremium, segment, table, area, sizePrice, perMeter, runnerWidth, prepare, colors, designs, pile, rooms, DESIGN_LIST };
 });

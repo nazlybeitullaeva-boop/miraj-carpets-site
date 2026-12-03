@@ -43,7 +43,7 @@ test('site chat without an AI key: answers by rules, hands the rest to the AI ma
   r = await request(api, { action: 'chat', text: 'Можно скидку 20% если возьму два?', visitorId: 'visitor-0001' });
   assert.equal(r.data.handoff, false); assert.match(r.data.reply, /сначала подберём ковёр/); assert.doesNotMatch(r.data.reply, /10%|скидк/i);
   r = await request(api, { action: 'chat', text: 'Можно вернуть ковёр, если не подойдёт?', visitorId: 'visitor-0001' });
-  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Уточню/); assert.doesNotMatch(r.data.reply, /Кемал/);
+  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Обращение/); assert.doesNotMatch(r.data.reply, /Кемал/);
   const asks = await leadsOf('ask'); assert.equal(asks.length, 1); assert.match(asks[0].details.comment, /вернуть/); assert.match(asks[0].details.comment, /Этап: /, 'the owner gets a brief with the stage');
   r = await request(api, { action: 'chat', text: 'Можно вернуть ковёр, если не подойдёт?', visitorId: 'visitor-0001' });
   assert.equal(r.data.reply, null, 'the same message twice is ignored');
@@ -70,7 +70,7 @@ test('AI consultant: short grounded request, cache for repeated first questions,
     assert.equal(calls.length, 1, 'same first question from another buyer comes from the cache'); assert.match(r.data.reply, /иранские/);
     answer = { answer: 'не знаю', handoff: true, handoffReason: 'product_data' };
     r = await request(api, { action: 'chat', text: 'Когда привезёте новую партию из Тебриза?', visitorId: 'visitor-0005', ip: '10.0.0.5' });
-    assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Уточню/); assert.doesNotMatch(r.data.reply, /не знаю/);
+    assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Обращение/); assert.doesNotMatch(r.data.reply, /не знаю/);
     // A handoff without a reason from the closed list is refused by the server: the manager answers himself.
     answer = { answer: 'Хороший вопрос, уточню у менеджера и вернусь с ответом.', handoff: true };
     r = await request(api, { action: 'chat', text: 'Чем отличаются турецкие ковры от иранских?', visitorId: 'visitor-0009' }, { ip: '10.0.9.29' });
@@ -78,7 +78,7 @@ test('AI consultant: short grounded request, cache for repeated first questions,
     assert.equal((await leadsOf('ask')).filter(l => l.details.visitorId === 'visitor-0009').length, 0, 'no request for the owner');
     answer = { answer: 'Ковра 6x10 м нет, самые большие — 4x6 м за 84 000 ₽ и 4x5 м за 40 000 ₽. Изготовление под ваш размер уточню у менеджера.', handoff: true };
     r = await request(api, { action: 'chat', text: 'Нужен ковёр 6 на 10 под заказ', visitorId: 'visitor-0007', ip: '10.0.0.7' });
-    assert.equal(r.data.handoff, true); assert.match(r.data.reply, /84 000 ₽/, 'prices from the facts survive a handoff'); assert.match(r.data.reply, /номер телефона/);
+    assert.equal(r.data.handoff, true); assert.match(r.data.reply, /84 000 ₽/, 'prices from the facts survive a handoff'); assert.doesNotMatch(r.data.reply, /номер телефона/);
     global.fetch = async () => ({ ok: false, status: 500, json: async () => ({}) });
     r = await request(api, { action: 'chat', text: 'Какой ворс у турецких ковров?', visitorId: 'visitor-0006', ip: '10.0.0.6' });
     assert.equal(r.data.handoff, false, 'model error: general know-how is answered without the model'); assert.match(r.data.reply, /Короткий ворс/);
@@ -135,7 +135,7 @@ test('Telegram: secret-checked webhook, Business replies in Kemal chats, owner r
     assert.equal(sent.filter(x => x.m === 'sendMessage').length, 0, 'Kemal answers himself — the bot stays silent');
     sent.length = 0; // a handed-over question does not silence the assistant for the buyer's next questions
     await hook({ business_message: { business_connection_id: 'bc1', chat: { id: 43, type: 'private' }, from: { id: 43 }, text: 'Можно вернуть ковёр, если не подойдёт?' } });
-    assert.match(sent.find(x => x.m === 'sendMessage').body.text, /Уточню/);
+    assert.match(sent.find(x => x.m === 'sendMessage' && x.body.chat_id === 43).body.text, /Обращение/);
     sent.length = 0;
     await hook({ business_message: { business_connection_id: 'bc1', chat: { id: 43, type: 'private' }, from: { id: 43 }, text: 'А доставка в Казань сколько стоит?' } });
     assert.match((sent.find(x => x.m === 'sendMessage') || { body: { text: '' } }).body.text, /СДЭК/, 'next question answered right away');
@@ -226,7 +226,7 @@ test('interiors: the real carpet photo goes to the image model; the result is sa
 
 test('one assistant: an unanswered site question waits in the chat; the owner answers from the cabinet and the buyer sees it there; Telegram answers go to the same chat', async () => {
   let r = await request(api, { action: 'chat', text: 'Можете обрезать ковёр под мой размер к субботе?', visitorId: 'visitor-0777', ip: '10.0.0.77' });
-  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /отвечу вам здесь же.*номер телефона/); assert.doesNotMatch(r.data.reply, /Кемал|менеджер/i);
+  assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Ответ появится здесь, в этом чате/); assert.doesNotMatch(r.data.reply, /Кемал|номер телефона/i);
   const ask = (await leadsOf('ask')).find(l => l.details.visitorId === 'visitor-0777'); assert.ok(ask, 'question stored with the visitor');
   r = await request(api, { action: 'chat-poll', visitorId: 'visitor-0777' }); assert.deepEqual(r.data.messages, []);
   r = await request(api, { action: 'lead-reply', id: ask.id, text: 'Да, в субботу с 10 до 18, адрес пришлю.' }); assert.equal(r.status, 401);
@@ -311,9 +311,9 @@ test('site chat: photos and voice messages are validated, transcribed and answer
   assert.throws(() => cm.parsePhotos(['data:image/svg+xml;base64,PHN2Zz4=']), /JPEG, PNG или WebP/);
   assert.equal(cm.parseVoice({ data: webm, duration: 9999 }).duration, 180);
 
-  // No AI key: a photo goes to the manager (handoff), a voice message asks to type instead.
+  // No AI key: keep consultation in the chat and ask for details.
   let r = await request(api, { action: 'chat', text: '', photos: [photo], visitorId: 'visitor-media1' }, { ip: '10.0.7.1' });
-  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.handoff, true);
+  assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.handoff, false); assert.match(r.data.reply, /разобрать фото/);
   r = await request(api, { action: 'chat', voice: { data: webm, duration: 3 }, visitorId: 'visitor-media1' }, { ip: '10.0.7.1' });
   assert.equal(r.status, 200); assert.match(r.data.reply, /текстом/); assert.equal(r.data.transcript, '');
   // The words the browser recognised while recording are enough, even with no AI key.

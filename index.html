@@ -504,6 +504,10 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 </section>
 <!-- Concise Luxury Mosque-Arch Footer -->
 <div class="mosque-arch-divider-top"></div>
+<section id="reviews" class="max-w-6xl mx-auto px-4 py-8">
+  <h2 class="text-2xl font-semibold mb-3">Отзывы покупателей</h2>
+  <a class="underline" href="https://www.avito.ru/brands/i209579255" target="_blank" rel="noopener noreferrer">Читать отзывы магазина на Авито</a>
+</section>
 <footer class="carpet-woven-strip text-gold-100/90 pt-8 pb-20">
 <div class="max-w-7xl mx-auto px-4" id="contacts"><div class="cx-panel cx-contacts"><div class="cx-lead"><div class="cx-title text-2xl">Свяжитесь с нами</div><div class="text-xs text-white/80 mt-0.5">Москва и вся Россия · менеджер подберёт ковёр по размеру и бюджету</div></div><a data-manager-tg hidden target="_blank" rel="noopener" class="cx-chip cx-tg cx-ico cx-i-tg">Telegram</a><a data-manager-wa hidden target="_blank" rel="noopener" class="cx-chip cx-wa cx-ico cx-i-wa">WhatsApp</a><a data-manager-phone hidden class="cx-chip cx-ghost cx-ico cx-i-phone"></a><button type="button" data-open-callback class="mgr-gold cx-ico cx-i-chat" style="padding:10px 16px;border-radius:999px;font-size:13px">Связаться с менеджером</button></div></div>
 <div class="max-w-7xl mx-auto px-4 sm:px-6">
@@ -1070,7 +1074,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
           const el = document.getElementById('filter-' + k); if (!el || typeof f[k] !== 'string') continue;
           el.value = f[k]; if (el.value === f[k]) state[k] = f[k]; else el.value = state[k];
         }
-        if (['hits', 'new', 'premium'].includes(f.pick)) { state.pick = f.pick; renderPicks(); }
+        if (PICKS.some(([key]) => key === f.pick)) { state.pick = f.pick; renderPicks(); }
         if (typeof f.search === 'string') { state.search = f.search.slice(0, 80); document.querySelectorAll('#header-search, #mobile-search').forEach(x => x.value = state.search); }
         state.saleOnly = f.saleOnly === true; document.getElementById('filter-sale').classList.toggle('gold-cta', state.saleOnly);
         state.inStockOnly = f.inStockOnly === true; document.getElementById('filter-instock').classList.toggle('gold-cta', state.inStockOnly);
@@ -1127,7 +1131,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     }
     // ===== Picks (hits / new / premium / sale), room tiles, similar carpets, collections =====
     let HITS = new Set(), NEW_IDS = null;
-    const PICKS = [['all', 'Все ковры'], ['hits', 'Хиты продаж'], ['new', 'Новинки'], ['premium', 'Премиум'], ['sale', 'Распродажа']];
+    const PICKS = [['all', 'Все ковры'], ['hits', 'Хиты продаж'], ['new', 'Новинки'], ['budget', 'Бюджетный'], ['middle', 'Средний'], ['premium', 'Премиум'], ['sale', 'Распродажа']];
     function newIds() {
       if (NEW_IDS) return NEW_IDS; NEW_IDS = new Set();
       const by = {}; for (const p of PRODUCTS) { const m = String(p.baseId || p.id).match(/^(.*?)-(\d+)/); if (!m) continue; (by[m[1]] = by[m[1]] || new Map()).set(p.baseId || p.id, Number(m[2])); }
@@ -1137,12 +1141,12 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     function hasPick(p, pick) {
       if (pick === 'hits') return HITS.has(p.baseId || p.id);
       if (pick === 'new') return newIds().has(p.baseId || p.id);
-      if (pick === 'premium') return (p.pricePerM2 || 0) >= 10000;
+      if (['budget', 'middle', 'premium'].includes(pick)) return p.segment === pick;
       if (pick === 'sale') return !!p.sale;
       return true;
     }
     function pickBadges(p) {
-      const b = []; if (HITS.has(p.baseId || p.id)) b.push(['Хит', 'badge-hit']); if (newIds().has(p.baseId || p.id)) b.push(['Новинка', 'badge-new']); if ((p.pricePerM2 || 0) >= 10000) b.push(['Премиум', 'badge-prem']);
+      const b = []; if (HITS.has(p.baseId || p.id)) b.push(['Хит', 'badge-hit']); if (newIds().has(p.baseId || p.id)) b.push(['Новинка', 'badge-new']); if (p.segment === 'premium') b.push(['Премиум', 'badge-prem']);
       return b.length ? `<span class="pick-badges">${b.map(([t, c]) => `<span class="${c}">${t}</span>`).join('')}</span>` : '';
     }
     function renderPicks() {
@@ -1372,23 +1376,9 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         ['Особенности', x.note]
       ].map(([k, v]) => [k, v || (TEMPLATE_SPECS.includes(k) ? 'уточните у менеджера' : null)]).filter(([, v]) => v).map(([k, v]) => [k, escapeHtml(v)]);
 
-      const tabHtml = true ? `
+      const tabHtml = `
         <div class="bg-white rounded-2xl border border-ivory-200 p-5 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5 text-xs sm:text-sm">
           ${specs.map(([k, v]) => `<div class="flex justify-between gap-3 border-b border-ivory-100 pb-2"><span class="text-ink-500">${k}</span><span class="font-medium text-ink-900 text-right">${v}</span></div>`).join('')}
-        </div>
-      ` : `
-        <div class="bg-white rounded-2xl border border-ivory-200 p-5 space-y-4">
-          ${p.reviews.length ? p.reviews.map(r => `
-            <div class="border-b border-ivory-100 pb-3 text-xs space-y-1">
-              <div class="font-semibold text-ink-900">${r.author} · <span class="text-ink-500 font-normal">${r.date}</span></div>
-              <p class="text-ink-700">${r.text}</p>
-            </div>`).join('') : '<p class="text-xs text-ink-500">Подтверждённых отзывов пока нет. Вымышленные отзывы на сайте не публикуются.</p>'}
-          <form id="add-rev-form" class="space-y-2.5 pt-2">
-            <div class="text-xs font-semibold text-ink-900">Оставить отзыв</div>
-            <input id="rev-author" type="text" required placeholder="Ваше имя" class="w-full text-xs bg-ivory-50 border border-ivory-300 rounded-xl px-3 py-2">
-            <textarea id="rev-text" rows="2" required placeholder="Ваш комментарий..." class="w-full text-xs bg-ivory-50 border border-ivory-300 rounded-xl px-3 py-2"></textarea>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-obsidian-900 text-gold-200 text-xs font-semibold">Опубликовать</button>
-          </form>
         </div>
       `;
 
@@ -1465,6 +1455,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         ${similarHtml(p)}
         <h3 class="font-display text-2xl text-ink-900 mb-3">Характеристики</h3>
         ${tabHtml}
+        <section id="pm-reviews" hidden><h3 class="font-semibold">Отзывы о ковре</h3></section>
         <div class="pm-sticky" aria-hidden="true">
           <div class="pm-sticky-price"><b>${fmtPrice(sz.retailPrice)}</b><small>${escapeHtml(sz.label || '')}</small></div>
           <button type="button" tabindex="-1" data-proxy="pm-add-cart" class="pm-sticky-cart">В корзину</button>
@@ -1522,13 +1513,22 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         closeProductModal();
         openCheckoutModal();
       });
-      const rf = document.getElementById('add-rev-form');
-      if (rf) rf.addEventListener('submit', e => {
-        e.preventDefault();
-        p.reviews.unshift({ author: escapeHtml(document.getElementById('rev-author').value), date: '26 ноября 2026', text: escapeHtml(document.getElementById('rev-text').value) });
-        renderProductModal();
-        showToast('Отзыв добавлен');
-      });
+      const reviewSection = document.getElementById('pm-reviews');
+      fetch('/api/catalog?reviews=' + encodeURIComponent(p.id))
+        .then(response => response.ok ? response.json() : null)
+        .then(data => {
+          if (!reviewSection.isConnected || !data?.reviews?.length) return;
+          for (const review of data.reviews) {
+            const item = document.createElement('article');
+            const title = document.createElement('strong');
+            title.textContent = review.display_name + (review.rating ? ' · ' + review.rating + '/5' : '');
+            const body = document.createElement('p');
+            body.textContent = review.original_text;
+            item.append(title, body);
+            reviewSection.append(item);
+          }
+          reviewSection.hidden = false;
+        }).catch(() => {});
     }
 
     // ==================== CART & CHECKOUT ====================
