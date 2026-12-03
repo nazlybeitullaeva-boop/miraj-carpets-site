@@ -153,3 +153,20 @@ test('history compaction preserves newest turns within the context budget and re
     if(previous===undefined)delete process.env.GEMINI_CONTEXT_CHARS;else process.env.GEMINI_CONTEXT_CHARS=previous;
   }
 });
+
+test('a follow-up about pile versus material answers the comparison even during a provider outage',async()=>{
+  const key='web:recommendations-then-advice';
+  const chat=await ai.loadChat(pool,key);
+  const first=await ai.answer('Ковер в гостиную 2 на 3 до 30 тыс',chat,ctx);
+  await ai.saveChat(pool,chat,[{role:'user',text:'Ковер в гостиную 2 на 3 до 30 тыс'},{role:'model',text:first.reply,products:first.products}]);
+  const resumed=await ai.loadChat(pool,key);
+  process.env.GEMINI_API_KEY='unit-test-key';
+  try {
+    const answer=await ai.answer('Что важнее для моей гостиной: длина ворса или материал?',resumed,{...ctx,fetch:async()=>({ok:false,status:503})});
+    assert.equal(answer.handoff,false);
+    assert.ok(!answer.products?.length);
+    assert.match(answer.reply,/высота ворса влияет на уборку/);
+    assert.match(answer.reply,/материал/);
+    assert.equal(resumed.state.prefs.budget,30000);
+  } finally {delete process.env.GEMINI_API_KEY;}
+});
