@@ -36,7 +36,8 @@ test('200 buyer utterances with durable conversation state and real catalogue da
   if(process.env.KILIM_AUDIT_OUTPUT)fs.writeFileSync(process.env.KILIM_AUDIT_OUTPUT,JSON.stringify(output,null,2)+'\n');
   assert.deepEqual(failures,[]);
   for (const [phrase, expected] of [
-    ['А в Пермь?', /СДЭК/],
+    ['Сколько будет стоить доставка в Казань?', /В Казань отправляем СДЭК/],
+    ['А в Пермь?', /В Пермь отправляем СДЭК/],
     ['А когда доставите ковёр 2 на 3?', /срок доставки в Пермь зависит/],
     ['Поняла, ещё подумаю.', /продолжим/],
     ['Вернёмся к первому', /₽/],
