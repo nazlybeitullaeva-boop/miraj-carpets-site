@@ -37,6 +37,8 @@ test('200 buyer utterances with durable conversation state and real catalogue da
   assert.deepEqual(failures,[]);
   for (const [phrase, expected] of [
     ['А в Пермь?', /СДЭК/],
+    ['А когда доставите ковёр 2 на 3?', /срок доставки в Пермь зависит/],
+    ['Поняла, ещё подумаю.', /продолжим/],
     ['Вернёмся к первому', /₽/],
     ['А если пролить сок?', /промокните/],
     ['Какой ракурс лучше снять?', /дневном свете/],
@@ -52,4 +54,5 @@ test('200 buyer utterances with durable conversation state and real catalogue da
   }
   assert.equal(ai.parseQuery('до тридцати тысяч').budget,30000);
   assert.equal(output.find(row=>row.text==='А видео есть?').handoff,null);
+  assert.doesNotMatch(output.find(row=>row.text==='А когда доставите ковёр 2 на 3?').reply,/Казан|\d+\s*(?:дней|дня)/i);
 });
