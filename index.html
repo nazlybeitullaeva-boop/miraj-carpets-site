@@ -257,11 +257,12 @@ body:has(#cart-drawer:not(.hidden)) .mc-dock>div:last-child,body:has(#checkout-m
 }
 /* The chat button never covers checkout: hidden while the cart, checkout, call-back form or room try-on is open
    (and on phones while a carpet card is open — the card has its own «Спросить в чате» button). The open chat window stays. */
-html:has(#cart-drawer:not(.hidden)) #btn-toggle-ai-chat,html:has(#checkout-modal:not(.hidden)) #btn-toggle-ai-chat,html:has(#callback-modal:not(.hidden)) #btn-toggle-ai-chat,html:has(#room-modal:not(.hidden)) #btn-toggle-ai-chat{display:none}
-@media (max-width:639px){html:has(#product-modal:not(.hidden)) #btn-toggle-ai-chat{display:none}}
+html:has(#cart-drawer:not(.hidden)) .ai-fab,html:has(#checkout-modal:not(.hidden)) .ai-fab,html:has(#callback-modal:not(.hidden)) .ai-fab,html:has(#room-modal:not(.hidden)) .ai-fab{display:none}
+@media (max-width:639px){html:has(#product-modal:not(.hidden)) .ai-fab{display:none}}
 @media (prefers-reduced-motion:reduce){.mc-typing i{animation:none}}
 </style>
 <style id="ai-fab-css">
+.ai-fab[hidden]{display:none}
 .ai-fab{position:relative;display:flex;align-items:center;gap:10px;padding:9px 18px 9px 10px;border-radius:999px;background:linear-gradient(135deg,#F6E3AE 0%,#E2BE72 38%,#BF953F 72%,#A07A2C 100%);color:#1c1410;border:2px solid #FFF6DE;box-shadow:0 10px 26px -6px rgba(160,122,44,.7),0 2px 6px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.6);cursor:pointer;transition:transform .2s,box-shadow .2s;min-height:52px}
 .ai-fab:hover{transform:translateY(-2px);box-shadow:0 14px 30px -6px rgba(160,122,44,.8),0 2px 6px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.6)}
 .ai-fab::before{content:"";position:absolute;inset:-2px;border-radius:inherit;box-shadow:0 0 0 0 rgba(212,175,95,.6);animation:aiFabPulse 2.4s ease-out infinite;pointer-events:none}
@@ -383,7 +384,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <a class="mobile-nav-link px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100" href="/#catalog">Каталог</a>
 <a class="mobile-nav-link px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100" href="/reviews">Отзывы</a>
 <button class="px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100 text-left" data-open-collections type="button">Коллекции</button>
-<button class="mgr-gold cx-ico cx-i-chat" style="border-radius:12px;justify-content:flex-start;padding:10px 14px;font-size:14px" data-open-callback type="button">Связаться с менеджером</button>
+<a class="mgr-gold cx-ico cx-i-chat" style="border-radius:12px;justify-content:flex-start;padding:10px 14px;font-size:14px" href="https://t.me/Kemal_Mark_X" data-manager-tg target="_blank" rel="noopener noreferrer">Написать Кемалу</a>
 <button class="open-page-btn px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100 text-left" data-open-page="delivery" type="button">Доставка и оплата</button>
 <button class="open-page-btn px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100 text-left" data-open-page="terms" type="button">Условия покупки</button>
 <button class="open-page-btn px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100 text-left" data-open-page="cooperation" type="button">Сотрудничество</button>
@@ -414,7 +415,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
             Смотреть каталог
             <svg class="lucide lucide-arrow-right w-4 h-4" data-lucide="arrow-right" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>
 </a>
-<button class="mgr-glass cx-ico cx-i-chat" style="padding:14px 24px;border-radius:14px;font-size:14px" data-open-callback type="button">Связаться с менеджером</button>
+<a class="mgr-glass cx-ico cx-i-chat" style="padding:14px 24px;border-radius:14px;font-size:14px" href="https://t.me/Kemal_Mark_X" data-manager-tg target="_blank" rel="noopener noreferrer">Написать Кемалу в Telegram</a>
 </div>
 </div>
 </div>
@@ -508,7 +509,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <div class="mosque-arch-divider-top"></div>
 <section id="home-reviews" class="reviews-home"><div class="reviews-home-top"><div><h2>Впечатления, которыми делятся</h2><p data-review-count>Отзывы покупателей</p></div><a href="/reviews">Все отзывы и фотографии</a></div><div class="review-grid"><p>Загружаем отзывы…</p></div><noscript><a href="/reviews">Читать отзывы покупателей</a></noscript></section>
 <footer class="carpet-woven-strip text-gold-100/90 pt-8 pb-20">
-<div class="max-w-7xl mx-auto px-4" id="contacts"><div class="cx-panel cx-contacts"><div class="cx-lead"><div class="cx-title text-2xl">Свяжитесь с нами</div><div class="text-xs text-white/80 mt-0.5">Москва и вся Россия · менеджер подберёт ковёр по размеру и бюджету</div></div><a data-manager-tg hidden target="_blank" rel="noopener" class="cx-chip cx-tg cx-ico cx-i-tg">Telegram</a><a data-manager-wa hidden target="_blank" rel="noopener" class="cx-chip cx-wa cx-ico cx-i-wa">WhatsApp</a><a data-manager-phone hidden class="cx-chip cx-ghost cx-ico cx-i-phone"></a><button type="button" data-open-callback class="mgr-gold cx-ico cx-i-chat" style="padding:10px 16px;border-radius:999px;font-size:13px">Связаться с менеджером</button></div></div>
+<div class="max-w-7xl mx-auto px-4" id="contacts"><div class="cx-panel cx-contacts"><div class="cx-lead"><div class="cx-title text-2xl">Свяжитесь с нами</div><div class="text-xs text-white/80 mt-0.5">Кемал, владелец магазина, поможет подобрать ковёр, проверить наличие и оформить заказ.</div></div><a href="https://t.me/Kemal_Mark_X" data-manager-tg target="_blank" rel="noopener noreferrer" class="cx-chip cx-tg cx-ico cx-i-tg">Telegram</a><a data-manager-wa href="https://wa.me/79787981305" target="_blank" rel="noopener noreferrer" class="cx-chip cx-wa cx-ico cx-i-wa">WhatsApp</a><a data-manager-phone href="tel:+79787981305" class="cx-chip cx-ghost cx-ico cx-i-phone">+7 978 798-13-05</a><button type="button" data-open-callback class="mgr-gold cx-ico cx-i-chat" style="padding:10px 16px;border-radius:999px;font-size:13px">Заказать звонок</button></div></div>
 <div class="max-w-7xl mx-auto px-4 sm:px-6">
 <div class="flex flex-col md:flex-row items-center justify-between gap-5 pb-6 border-b border-gold-400/20">
 <!-- Brand -->
@@ -744,7 +745,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <div class="bg-obsidian-900 text-white px-5 py-4 flex items-center justify-between"><h3 class="font-display text-2xl oriental-gold-text">Связаться с менеджером</h3><button type="button" class="p-1.5 rounded-lg hover:bg-white/10 text-gold-200" data-close-overlay aria-label="Закрыть">✕</button></div>
 <form class="p-5 space-y-3" id="callback-form">
 <p class="text-sm text-ink-700">Напишите менеджеру — поможет подобрать ковёр по размеру и бюджету, пришлёт фото и видео.</p>
-<div class="flex flex-wrap gap-2"><a data-manager-tg hidden target="_blank" rel="noopener" class="cx-chip cx-tg cx-ico cx-i-tg">Telegram</a><a data-manager-wa hidden target="_blank" rel="noopener" class="cx-chip cx-wa cx-ico cx-i-wa">WhatsApp</a><a data-manager-phone hidden class="mgr-gold cx-ico cx-i-phone" style="padding:10px 16px;border-radius:999px;font-size:13px"></a></div>
+<div class="flex flex-wrap gap-2"><a href="https://t.me/Kemal_Mark_X" data-manager-tg target="_blank" rel="noopener noreferrer" class="cx-chip cx-tg cx-ico cx-i-tg">Telegram</a><a data-manager-wa href="https://wa.me/79787981305" target="_blank" rel="noopener noreferrer" class="cx-chip cx-wa cx-ico cx-i-wa">WhatsApp</a><a data-manager-phone href="tel:+79787981305" class="mgr-gold cx-ico cx-i-phone" style="padding:10px 16px;border-radius:999px;font-size:13px">+7 978 798-13-05</a></div>
 <p class="text-xs text-ink-500 pt-1">Или оставьте номер — владелец магазина свяжется сам, удобным для вас способом.</p>
 <input class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-3" id="cb-phone" type="tel" required autocomplete="tel" placeholder="Телефон *">
 <input class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-3" id="cb-name" type="text" autocomplete="given-name" placeholder="Имя">
@@ -810,7 +811,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <textarea class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-2.5" id="coop-comment" placeholder="Комментарий..." rows="3"></textarea>
 <button class="cx-btn w-full" type="submit">Отправить заявку</button>
 <div class="hidden p-3 rounded-xl bg-emeraldDeep/10 text-emeraldDeep text-xs" id="coop-success"></div>
-<div class="text-xs text-ink-500">По вопросам сотрудничества звоните или пишите:<div class="flex flex-wrap gap-2 mt-2"><a data-manager-tg hidden target="_blank" rel="noopener" class="cx-chip cx-tg cx-ico cx-i-tg">Telegram</a><a data-manager-wa hidden target="_blank" rel="noopener" class="cx-chip cx-wa cx-ico cx-i-wa">WhatsApp</a><a data-manager-phone hidden class="cx-chip cx-ico cx-i-phone"></a></div></div>
+<div class="text-xs text-ink-500">По вопросам сотрудничества звоните или пишите:<div class="flex flex-wrap gap-2 mt-2"><a href="https://t.me/Kemal_Mark_X" data-manager-tg target="_blank" rel="noopener noreferrer" class="cx-chip cx-tg cx-ico cx-i-tg">Telegram</a><a data-manager-wa href="https://wa.me/79787981305" target="_blank" rel="noopener noreferrer" class="cx-chip cx-wa cx-ico cx-i-wa">WhatsApp</a><a data-manager-phone href="tel:+79787981305" class="cx-chip cx-ico cx-i-phone">+7 978 798-13-05</a></div></div>
 </form>
 </div>
 </div>
@@ -870,14 +871,14 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <div class="hidden mc" id="ai-chat-window" role="dialog" aria-label="Чат с менеджером «Kilim»"></div>
 <div class="flex items-center gap-2">
 <button class="px-4 py-2.5 text-xs text-[#F3E5C8] hover:text-white rounded-full shadow-xl border border-[#D5AC5A]/60 bg-obsidian-900/95 transition" id="btn-open-admin-fab" style="display:none" type="button">Кабинет</button>
-<button class="ai-fab" id="btn-toggle-ai-chat" type="button" aria-label="Открыть чат с менеджером"><span class="ai-fab-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8M8 13h5"></path></svg><i class="ai-fab-dot"></i></span><span class="ai-fab-text"><b>Менеджер</b><small>онлайн · задайте вопрос</small></span><span class="mc-badge" id="mc-badge" hidden>0</span></button>
+<a class="ai-fab" id="btn-contact-owner" href="https://t.me/Kemal_Mark_X" data-manager-tg target="_blank" rel="noopener noreferrer" aria-label="Написать Кемалу в Telegram"><span class="ai-fab-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8M8 13h5"></path></svg></span><span class="ai-fab-text"><b>Написать Кемалу</b><small>Telegram</small></span></a>
+<button class="ai-fab" id="btn-toggle-ai-chat" hidden type="button" aria-label="Открыть чат с менеджером"><span class="ai-fab-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8M8 13h5"></path></svg><i class="ai-fab-dot"></i></span><span class="ai-fab-text"><b>Менеджер</b><small>онлайн · задайте вопрос</small></span><span class="mc-badge" id="mc-badge" hidden>0</span></button>
 </div>
 </div>
 <!-- Toast -->
 <div class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[80] bg-obsidian-900 text-gold-100 border border-gold-400/40 px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm" id="toast">
 <span id="toast-msg"></span>
 </div>
-<script src="/assets/chat.js"></script>
 <script src="/assets/pricing.js"></script><script src="/assets/mobile-ux.js" defer></script>
 <script>
     // ==================== VERIFIED SUPPLIER CATALOG DATA ====================
@@ -936,7 +937,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       try { await navigator.clipboard.writeText(text); showToast('Сообщение скопировано — отправьте его менеджеру'); }
       catch { const box=document.createElement('textarea');box.value=text;document.body.append(box);box.select();const ok=document.execCommand('copy');box.remove();showToast(ok?'Сообщение скопировано':'Не удалось скопировать. Используйте кнопку Telegram.'); }
     }
-    const CONTACTS = { telegram: null, phone: null };
+    const CONTACTS = { telegram: 'Kemal_Mark_X', phone: '+7 978 798-13-05', assistantEnabled: false };
     // Every request from the site is stored for the owner's cabinet (prices are recalculated on the server).
     // Browsing history for the owner's customer card: a random id per browser, no personal data.
     const VISITOR = (() => { try { let v = localStorage.getItem('mirazh-visitor'); if (!/^[a-z0-9-]{8,40}$/.test(v || '')) { v = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); localStorage.setItem('mirazh-visitor', v); } return v; } catch { return null; } })();
@@ -950,8 +951,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       try {
         const r = await fetch('/api/catalog', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'lead', visitorId: VISITOR, website: document.getElementById('hp-website')?.value || '', page: location.href.slice(0, 300), ...payload }), signal: AbortSignal.timeout(8000) });
         const d = await r.json().catch(() => ({}));
-        // After an order the site chat listens for the manager's messages (status of the order) for 3 days.
-        if (r.ok && d.number && payload && payload.kind === 'order') { try { localStorage.setItem('mirazh-chat-wait', String(Date.now())); } catch {} }
+        if (CONTACTS.assistantEnabled && r.ok && d.number && payload?.kind === 'order') { try { localStorage.setItem('mirazh-chat-wait', String(Date.now())); } catch {} }
         return r.ok ? d : { error: d.error || 'Не удалось передать заявку' };
       } catch { return { error: 'Нет связи с сервером' }; }
     }
@@ -960,8 +960,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       return 'https://wa.me/' + (digits ? digits : '') + '?text=' + encodeURIComponent(text);
     }
     function telegramShare(text) {
-      if (CONTACTS.chat) return CONTACTS.chat+'?text='+encodeURIComponent(text);
-      return 'https://t.me/share/url?url='+encodeURIComponent(location.origin)+'&text='+encodeURIComponent(text);
+      return 'https://t.me/' + CONTACTS.telegram + '?text=' + encodeURIComponent(text);
     }
     function catalogAnswer(q) {
       const low=q.toLocaleLowerCase('ru').trim();
@@ -1418,7 +1417,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
               <div class="text-sm font-semibold text-ink-900">Этого размера сейчас нет в наличии</div>
               <div class="text-xs text-ink-500 mt-0.5 mb-2.5">Сообщим, как только появится. Или спросите менеджера — подскажет сроки и похожие ковры.</div>
               <form id="pm-wait-form" class="flex gap-2"><input id="pm-wait-phone" type="tel" required autocomplete="tel" placeholder="Ваш телефон" class="flex-1 min-w-0 text-sm bg-white border border-ivory-300 rounded-xl px-3 py-2.5"><button class="shrink-0 px-4 rounded-xl bg-obsidian-900 text-gold-200 text-sm font-semibold">Сообщить мне</button></form>
-              ${CONTACTS.bot?`<a href="https://t.me/${encodeURIComponent(CONTACTS.bot)}?start=w_${encodeURIComponent(p.id)}__${state.activeSizeIdx}" target="_blank" rel="noopener noreferrer" class="block text-center text-xs font-semibold text-[#1f6aa5] mt-2 underline">или получить уведомление в Telegram</a>`:''}
+              ${CONTACTS.assistantEnabled && CONTACTS.bot?`<a href="https://t.me/${encodeURIComponent(CONTACTS.bot)}?start=w_${encodeURIComponent(p.id)}__${state.activeSizeIdx}" target="_blank" rel="noopener noreferrer" class="block text-center text-xs font-semibold text-[#1f6aa5] mt-2 underline">или получить уведомление в Telegram</a>`:''}
               <div id="pm-wait-done" class="hidden text-xs text-emeraldDeep font-medium mt-2"></div>
             </div>`:''}
 
@@ -1440,9 +1439,9 @@ html.ux-overlay .ai-fab:not(.open){display:none}
               ${roomPreview.enabled && /^https:\/\/(kovry-opt\.ru|carpet\.msk\.ru)\//.test((CATALOG_SRC[p.baseId] || '')) ? `<button type="button" id="pm-room-preview" class="sm:col-span-2 py-3.5 rounded-xl border-2 border-gold-500 bg-gold-100 text-ink-900 font-semibold text-sm hover:bg-gold-200 transition">✨ Примерить в моей комнате</button>` : ''}
               <div class="sm:col-span-2 cx-panel p-3.5">
                 <div class="cx-title text-xl text-center mb-2.5">Спросить менеджера</div>
-                <button type="button" id="pm-ask-chat" class="cx-chip cx-ico cx-i-chat" style="width:100%;margin-bottom:8px;border-radius:12px;padding:12px;background:linear-gradient(135deg,#F6D98A,#E2B04A);color:#150F0D">Спросить в чате — ответ сразу</button>
+                ${window.openConsultant ? `<button type="button" id="pm-ask-chat" class="cx-chip cx-ico cx-i-chat" style="width:100%;margin-bottom:8px;border-radius:12px;padding:12px;background:linear-gradient(135deg,#F6D98A,#E2B04A);color:#150F0D">Открыть чат</button>` : ''}
                 <div class="grid grid-cols-2 gap-2">
-                  <a id="pm-share-telegram" target="_blank" rel="noopener noreferrer" class="cx-chip cx-tg cx-ico cx-i-tg" style="border-radius:12px;padding:12px">Telegram</a>
+                  <a id="pm-share-telegram" target="_blank" rel="noopener noreferrer" class="cx-chip cx-tg cx-ico cx-i-tg" style="border-radius:12px;padding:12px">Написать в Telegram</a>
                   <a id="pm-ask-wa" target="_blank" rel="noopener noreferrer" class="cx-chip cx-wa cx-ico cx-i-wa" style="border-radius:12px;padding:12px">WhatsApp</a>
                 </div>
               </div><button type="button" id="pm-add-cart" class="py-3.5 rounded-xl border border-obsidian-900 text-obsidian-900 bg-white font-semibold text-sm transition">В корзину</button>
@@ -1486,7 +1485,20 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         closeProductModal();
         document.getElementById('page-terms-modal').classList.remove('hidden');
       });
-            const tg=document.getElementById('pm-share-telegram'),wa=document.getElementById('pm-ask-wa'),inq=productInquiry(p,state.activeSizeIdx);tg.href=telegramShare(inq);wa.href=whatsappLink(inq);const ask=()=>{navigator.clipboard?.writeText(inq).catch(()=>{});track('consult',p.baseId||p.id,{size:p.sizes[state.activeSizeIdx]?.label});sendLead({kind:'consult',items:[{id:p.id,size:p.sizes[state.activeSizeIdx]?.label,qty:1}]});showToast('Сообщение скопировано и вставлено в чат — нажмите «Отправить»');};tg.onclick=ask;wa.onclick=ask;document.getElementById('pm-ask-chat').onclick=()=>{track('consult',p.baseId||p.id,{size:p.sizes[state.activeSizeIdx]?.label});window.openConsultant&&window.openConsultant({focus:{id:p.id,sizeIdx:state.activeSizeIdx}});};
+      const tg = document.getElementById('pm-share-telegram'), wa = document.getElementById('pm-ask-wa');
+      const inquiry = productInquiry(p, state.activeSizeIdx);
+      tg.href = telegramShare(inquiry);
+      wa.href = whatsappLink(inquiry);
+      const noteConsult = () => {
+        track('consult', p.baseId || p.id, {size:p.sizes[state.activeSizeIdx]?.label});
+        if (CONTACTS.assistantEnabled) sendLead({kind:'consult', items:[{id:p.id,size:p.sizes[state.activeSizeIdx]?.label,qty:1}]});
+      };
+      tg.onclick = noteConsult;
+      wa.onclick = () => { navigator.clipboard?.writeText(inquiry).catch(() => {}); noteConsult(); };
+      document.getElementById('pm-ask-chat')?.addEventListener('click', () => {
+        track('consult', p.baseId || p.id, {size:p.sizes[state.activeSizeIdx]?.label});
+        window.openConsultant({focus:{id:p.id,sizeIdx:state.activeSizeIdx}});
+      });
       document.getElementById('pm-wait-form')?.addEventListener('submit', async e => {
         e.preventDefault(); const btn = e.target.querySelector('button:not(.msel-btn)'); btn.disabled = true;
         const d = await sendLead({ kind: 'waitlist', phone: document.getElementById('pm-wait-phone').value, items: [{ id: p.id, size: p.sizes[state.activeSizeIdx]?.label, qty: 1 }] });
@@ -1944,7 +1956,18 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         const response=await fetch('/data/catalog.json'); if(!response.ok)throw Error();
         const catalog=await response.json(); let editorial={publications:[]},pricing=null;
         try { const edits=await fetch('/api/catalog',{signal:AbortSignal.timeout(4000)}); if(edits.ok){editorial=await edits.json();pricing=editorial.pricing||null;HITS=new Set(editorial.hits||[]);Object.assign(CONTACTS,editorial.contacts||{});roomPreview.enabled=editorial.roomPreview===true;} } catch {}
-        if(CONTACTS.chat)document.querySelectorAll('[data-manager-tg]').forEach(a=>{a.hidden=false;a.href=CONTACTS.chat;});
+        if (CONTACTS.telegram) document.querySelectorAll('[data-manager-tg]').forEach(a => { a.href = 'https://t.me/' + CONTACTS.telegram; });
+        if (CONTACTS.assistantEnabled) {
+          const chatScript = document.createElement('script');
+          chatScript.src = '/assets/chat.js';
+          chatScript.onload = () => {
+            if (!window.initMirazhChat) return;
+            window.initMirazhChat({visitor:VISITOR,escapeHtml,telegramShare,catalogAnswer,showToast});
+            document.getElementById('btn-toggle-ai-chat').hidden = false;
+            document.getElementById('btn-contact-owner').hidden = true;
+          };
+          document.head.append(chatScript);
+        }
         if(CONTACTS.phone)document.querySelectorAll('[data-manager-phone]').forEach(a=>{a.hidden=false;a.href='tel:'+CONTACTS.phone.replace(/[^+0-9]/g,'');a.textContent=CONTACTS.phone;});if(CONTACTS.phone)document.querySelectorAll('[data-manager-wa]').forEach(a=>{a.hidden=false;a.href='https://wa.me/'+CONTACTS.phone.replace(/\D/g,'').replace(/^8/,'7');});
         if(!pricing){const r=await fetch('/data/pricing.json');if(!r.ok)throw Error();pricing=await r.json();}
         for(const row of editorial.publications||[]){const p=catalog.find(p=>p.id===row.product_id);if(p&&row.content){if(row.content.title)p.name=row.content.title;if(row.content.description)p.editorialDescription=row.content.description;}}
@@ -2085,7 +2108,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         e.preventDefault();
         if(!e.target.reportValidity()||!state.cart.length)return;
         const total=state.cart.reduce((sum,item)=>{const p=PRODUCTS.find(p=>p.id===item.productId);const v=p?.sizes[item.sizeIdx]?.retailPrice;return v?sum+v*item.qty:sum;},0);
-        document.getElementById('co-receipt-text').textContent=`Сумма заказа: ${fmtPrice(total||null)}. Больше ничего делать не нужно: владелец магазина сам свяжется с вами по телефону ${document.getElementById('co-phone').value}, подтвердит наличие, доставку и итоговую сумму и пришлёт реквизиты. Хотите быстрее — напишите в Telegram или WhatsApp, сообщение с заказом уже готово.`;
+        document.getElementById('co-receipt-text').textContent=`Сумма по каталогу: ${fmtPrice(total||null)}. Напишите Кемалу в Telegram, чтобы подтвердить наличие, доставку и оплату.`;
         const lines=state.cart.map(item=>{const p=PRODUCTS.find(p=>p.id===item.productId);return p?productInquiry(p,item.sizeIdx,item.qty):null;}).filter(Boolean);
         // One complete message for the manager: every carpet, size, price, total and the buyer's contacts.
         const fv=id=>document.getElementById(id)?.value||'';
@@ -2096,8 +2119,8 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         download.onclick=()=>{const blob=new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='mirazh-selection.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};box.append(download);
         const copy=document.createElement('button');copy.type='button';copy.textContent='Скопировать сообщение';copy.className=download.className;copy.onclick=()=>copyInquiry(msg());box.append(copy);
         const wa=document.createElement('a');wa.textContent='Написать менеджеру в WhatsApp';wa.className='px-4 py-3 rounded-xl mt-3 font-semibold inline-block';wa.style.cssText='background:#16703c;color:#fff;margin-right:8px';wa.href=whatsappLink(msg());wa.target='_blank';wa.rel='noopener noreferrer';wa.onclick=()=>navigator.clipboard?.writeText(msg()).catch(()=>{});box.append(wa);
-        const share=document.createElement('a');share.textContent=CONTACTS.chat?'Написать менеджеру в Telegram':'Отправить в Telegram';share.className='px-4 py-3 rounded-xl mt-3 bg-obsidian-900 text-gold-200 font-semibold inline-block';share.href=telegramShare(msg());share.onclick=()=>navigator.clipboard?.writeText(msg()).catch(()=>{});share.target='_blank';share.rel='noopener noreferrer';box.append(share);box.insertBefore(share,wa);share.style.marginRight='8px';wa.style.marginRight='0';
-        const hint=document.createElement('p');hint.textContent=CONTACTS.chat?'Откроется чат с менеджером. Текст сообщения уже скопирован: если он не вставился сам, вставьте его и нажмите «Отправить».':'В Telegram выберите получателя и подтвердите отправку.';box.append(hint);
+        const share=document.createElement('a');share.textContent='Написать Кемалу в Telegram';share.className='px-4 py-3 rounded-xl mt-3 bg-obsidian-900 text-gold-200 font-semibold inline-block';share.href=telegramShare(msg());share.target='_blank';share.rel='noopener noreferrer';box.append(share);box.insertBefore(share,wa);share.style.marginRight='8px';wa.style.marginRight='0';
+        const hint=document.createElement('p');hint.textContent='Проверьте черновик в Telegram и нажмите «Отправить». Если текст не появился, нажмите «Скопировать сообщение» и вставьте его в чат.';box.append(hint);
         document.getElementById('checkout-form').classList.add('hidden');document.getElementById('checkout-success').classList.remove('hidden');
         try { sessionStorage.removeItem('mirazh-checkout-open'); const saved = JSON.parse(localStorage.getItem('mirazh-checkout-v1') || '{}'); delete saved['co-comment']; localStorage.setItem('mirazh-checkout-v1', JSON.stringify(saved)); } catch {}
         const v=id=>document.getElementById(id)?.value||'';
@@ -2105,7 +2128,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
           items:state.cart.map(item=>{const p=PRODUCTS.find(p=>p.id===item.productId);return p?{id:p.id,size:p.sizes[item.sizeIdx]?.label,qty:item.qty}:null;}).filter(Boolean)}).then(d=>{
           const t=document.getElementById('co-receipt-text');
           if(d.number){const orderUrl=d.token?location.origin+'/order.html#'+d.token:'';t.textContent=`Заказ ${d.number} принят. `+t.textContent;if(orderUrl){const a=document.createElement('a');a.href=orderUrl;a.target='_blank';a.className='block mt-2 underline font-semibold';a.textContent='Ваш заказ '+d.number+': сумма и статус — сохраните эту ссылку';t.after(a);try{localStorage.setItem('mirazh-last-order',orderUrl);}catch{}}share.href=telegramShare(msg(d.number,orderUrl));wa.href=whatsappLink(msg(d.number,orderUrl));copy.onclick=()=>copyInquiry(msg(d.number,orderUrl));}
-          else t.textContent='Заказ не удалось сохранить на сайте ('+d.error+'). Отправьте его менеджеру кнопкой WhatsApp или Telegram ниже — он увидит весь список. '+t.textContent;
+          else t.textContent='Заказ не удалось сохранить на сайте. Отправьте список Кемалу кнопкой Telegram или WhatsApp ниже.';
         });
       });
 
@@ -2152,9 +2175,6 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       });
       document.getElementById('admin-close').addEventListener('click', () => document.getElementById('admin-modal').classList.add('hidden'));
       document.getElementById('supplier-import-file').disabled = true;
-
-      // Consultant chat (Telegram-style: text, photos, voice messages) — assets/chat.js
-      window.initMirazhChat && initMirazhChat({ visitor: VISITOR, escapeHtml, telegramShare, catalogAnswer, showToast });
 
       // Global Escape & Lightbox arrows
       document.addEventListener('keydown', e => {

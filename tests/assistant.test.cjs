@@ -1,3 +1,4 @@
+process.env.CUSTOMER_ASSISTANT = '1';
 const test = require('node:test'), assert = require('node:assert/strict'); const { newDb } = require('pg-mem');
 process.env.NODE_ENV = 'test'; process.env.DATABASE_URL = 'postgres://unit-test'; process.env.OWNER_API_TOKEN = 'unit-owner';
 process.env.MANAGER_PHONE = '+7 978 798-13-05'; process.env.MANAGER_TELEGRAM = 'Kemal_Mark_X';

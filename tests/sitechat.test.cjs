@@ -1,3 +1,4 @@
+process.env.CUSTOMER_ASSISTANT = '1';
 const test = require('node:test'), assert = require('node:assert/strict'); const { newDb } = require('pg-mem');
 process.env.NODE_ENV = 'test'; process.env.DATABASE_URL = 'postgres://unit-test'; process.env.OWNER_API_TOKEN = 'unit-owner';
 delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_MODEL; delete process.env.GEMINI_CHAT_MODEL;

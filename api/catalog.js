@@ -27,15 +27,17 @@ const clientIp=req=>String(req.headers['x-forwarded-for']||req.socket?.remoteAdd
 
 // Supplier photo hosts the site can show: kovry-opt.ru serves photos only after the server logs in.
 function photoAccess(){return {'kovry-opt.ru':!!(process.env.SUPPLIER_LOGIN&&process.env.SUPPLIER_PASSWORD),'carpet.msk.ru':true};}
+const customerAssistantEnabled=()=>process.env.CUSTOMER_ASSISTANT==='1';
 function contacts(){
+  const assistantEnabled=customerAssistantEnabled();
   const tg=String(process.env.MANAGER_TELEGRAM||'').replace(/^@/,'');
   const mg=String(process.env.AI_MANAGER_TELEGRAM||'').replace(/^@/,'');
   // AI manager's Telegram by phone number (business account without a public username): t.me/+79780000000.
   const mp=String(process.env.AI_MANAGER_PHONE||'').replace(/[^0-9]/g,'').replace(/^8(?=\d{10}$)/,'7');
-  const manager=/^[A-Za-z0-9_]{5,32}$/.test(mg)?mg:null,telegram=/^[A-Za-z0-9_]{5,32}$/.test(tg)?tg:null,managerPhone=/^\d{10,15}$/.test(mp)?mp:null;
+  const manager=assistantEnabled&&/^[A-Za-z0-9_]{5,32}$/.test(mg)?mg:null,telegram=/^[A-Za-z0-9_]{5,32}$/.test(tg)?tg:'Kemal_Mark_X',managerPhone=assistantEnabled&&/^\d{10,15}$/.test(mp)?mp:null;
   // One ready link to the chat where buyers write: AI manager by username, then by phone, then the shop's own Telegram.
   const chat=manager?'https://t.me/'+manager:managerPhone?'https://t.me/+'+managerPhone:telegram?'https://t.me/'+telegram:null;
-  return {manager,managerPhone,telegram,chat,phone:/^\+?[0-9 ()-]{10,20}$/.test(process.env.MANAGER_PHONE||'')?process.env.MANAGER_PHONE:null};
+  return {manager,managerPhone,telegram,chat,assistantEnabled,phone:/^\+?[0-9 ()-]{10,20}$/.test(process.env.MANAGER_PHONE||'')?process.env.MANAGER_PHONE:'+7 978 798-13-05'};
 }
 async function botName(p){try{return (await p.query("SELECT value FROM mirazh_settings WHERE key='tg-bot'")).rows[0]?.value?.username||null;}catch{return null;}}
 // Everything the consultant, the bot and the back-in-stock check need, for one request.
@@ -72,7 +74,7 @@ module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   if(req.query&&req.query.hook==='telegram'){// Telegram webhook: verified by the secret header; retry failures so the durable inbox can resume.
     if(req.method!=='POST'||!telegram.verify(req))return res.status(401).json({ok:false});
-    try{if(configured()){const p=await db();await telegram.handle(req.body||{},{...await context(p),oidc:String(req.headers['x-vercel-oidc-token']||'')});}}catch(e){console.error('telegram',e&&e.retryable?'retryable':'request-failed');return res.status(503).json({ok:false});}
+    try{if(configured()){const p=await db();await telegram.handle(req.body||{},{...await context(p),customerAssistant:customerAssistantEnabled(),oidc:String(req.headers['x-vercel-oidc-token']||'')});}}catch(e){console.error('telegram',e&&e.retryable?'retryable':'request-failed');return res.status(503).json({ok:false});}
     return res.json({ok:true});
   }
   try{
@@ -90,10 +92,10 @@ module.exports=async(req,res)=>{
       }
       if(!configured())return res.json({publications:[],pricing:await effectivePricing(null),contacts:contacts(),photoAccess:photoAccess(),stock:{},manual:[],photos:{},roomPreview:room.enabled()});
       const p=await db();
-      await telegram.ensure(p,SITE);
+      if(customerAssistantEnabled())await telegram.ensure(p,SITE);
       const r=await p.query('SELECT product_id,content FROM mirazh_publications');
       let hits=[];try{hits=await crm.hits(p);}catch{}
-      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:{...contacts(),bot:await botName(p)},hits,photoAccess:photoAccess(),...await stock.publicData(p),roomPreview:room.enabled()});
+      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:{...contacts(),bot:customerAssistantEnabled()?await botName(p):null},hits,photoAccess:photoAccess(),...await stock.publicData(p),roomPreview:room.enabled()});
     }
     if(req.method!=='POST')throw a.fail(405,'Метод не поддерживается');
     a.safeRequest(req);const body=req.body||{};
@@ -121,7 +123,8 @@ module.exports=async(req,res)=>{
       try{return res.json({image:await room.generate(body,fetch,String(req.headers['x-vercel-oidc-token']||''))});}
       catch(e){if(e.name==='TimeoutError')throw a.fail(504,'Нейросеть отвечает слишком долго. Повторите попытку.');if(!e.status)console.error('room-preview',e&&e.message);throw e.status?e:a.fail(502,'Не удалось создать примерку. Повторите позже.');}
     }
-    if(body.action==='chat'){// public: AI consultant on the site (knows the open carpet; phone → request; order → CRM)
+    if(body.action==='chat'){// public AI consultation is available only in explicitly enabled releases
+      if(!customerAssistantEnabled())return res.status(503).json({error:'Напишите Кемалу в Telegram, он поможет с подбором и заказом.',contacts:contacts()});
       if(!configured())throw a.fail(503,'Чат временно недоступен — напишите нам в Telegram или WhatsApp');
       const visitor=/^[a-z0-9-]{8,40}$/.test(String(body.visitorId||''))?body.visitorId:null;
       if(!visitor)throw a.fail(400,'Обновите страницу');
