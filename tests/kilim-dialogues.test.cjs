@@ -40,8 +40,16 @@ test('200 buyer utterances with durable conversation state and real catalogue da
     ['Вернёмся к первому', /₽/],
     ['А если пролить сок?', /промокните/],
     ['Какой ракурс лучше снять?', /дневном свете/],
+    ['до тридцати тысяч', /₽/],
+    ['А видео есть?', /Готового видео.*нет/],
+    ['Мне понравился первый', /Модель:/],
+    ['Какая у него цена?', /₽/],
+    ['А полипропилен чем хорош?', /легко чистить/],
+    ['Для офиса', /проходная зона/],
     ['Я подумаю', /продолжим/]
   ]) {
     assert.match(output.find(row=>row.text===phrase).reply,expected,phrase);
   }
+  assert.equal(ai.parseQuery('до тридцати тысяч').budget,30000);
+  assert.equal(output.find(row=>row.text==='А видео есть?').handoff,null);
 });
