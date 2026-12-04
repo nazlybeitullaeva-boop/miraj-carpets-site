@@ -2,6 +2,7 @@ const auth=require('../lib/auth.cjs');
 const {admin}=require('../lib/commerce.cjs');
 const catalog=require('../data/catalog.json');
 module.exports=async(req,res)=>{
+ if(req.query?.module==='reviews')return require('../lib/reviews-handler.cjs')(req,res);
  res.setHeader('Cache-Control','no-store');
  if(req.method!=='GET')return res.status(405).json({error:'GET required'});
  try{auth.safeRequest(req);auth.permit(await auth.actor(req),["owner", "editor", "viewer"]);}catch(e){return auth.respondError(res,e);}

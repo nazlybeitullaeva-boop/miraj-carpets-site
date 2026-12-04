@@ -15,6 +15,9 @@ function createServer({ port = Number(process.env.PORT) || 3000, host = process.
     const u = new URL(req.url, 'http://localhost');
     try {
       let route = u.pathname, query = Object.fromEntries(u.searchParams);
+      if (route === '/reviews' || route === '/reviews/') { route='/api/workspace';query.module='reviews';query.view='page'; }
+      if (route === '/api/reviews') { route='/api/workspace';query.module='reviews'; }
+      if (route === '/api/review-media') { route='/api/workspace';query.module='reviews';query.view='media'; }
       const product = route.match(/^\/catalog\/([\w-]+)\/?$/);
       if (product) { route = '/api/product'; query.id = product[1]; }
       const landing = route.match(/^\/kovry\/([\w-]+)\/?$/);
@@ -25,7 +28,7 @@ function createServer({ port = Number(process.env.PORT) || 3000, host = process.
       if (route.startsWith('/api/')) {
         if (!/^\/api\/[a-z-]+$/.test(route) || !fs.existsSync(path.join(root, route + '.js'))) { res.statusCode = 404; return res.end(); }
         let text = '';
-        for await (const chunk of req) { text += chunk; if (text.length > (route === "/api/catalog" ? 4000000 : 200000)) { res.statusCode = 413; return res.end(); } }
+        for await (const chunk of req) { text += chunk; if (text.length > ((route === "/api/catalog" || query.module === "reviews") ? 4000000 : 200000)) { res.statusCode = 413; return res.end(); } }
         try { req.body = text ? JSON.parse(text) : {}; } catch { res.statusCode = 400; return res.end('Bad JSON'); }
         req.query = query;
         res.status = c => { res.statusCode = c; return res; };

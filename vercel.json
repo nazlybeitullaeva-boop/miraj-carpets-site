@@ -127,6 +127,22 @@
   ],
   "rewrites": [
     {
+      "source": "/api/reviews",
+      "destination": "/api/workspace?module=reviews"
+    },
+    {
+      "source": "/api/review-media",
+      "destination": "/api/workspace?module=reviews&view=media"
+    },
+    {
+      "source": "/reviews",
+      "destination": "/api/workspace?module=reviews&view=page"
+    },
+    {
+      "source": "/reviews/",
+      "destination": "/api/workspace?module=reviews&view=page"
+    },
+    {
       "source": "/api/telegram-webhook",
       "destination": "/api/catalog?hook=telegram"
     },
@@ -177,6 +193,11 @@
       "source": "/kovry/kovry-krym/",
       "destination": "/kovry/kovry-rossiya/",
       "permanent": true
+    },
+    {
+      "source": "/data/reviews.json",
+      "destination": "/api/reviews",
+      "permanent": false
     }
   ]
 }

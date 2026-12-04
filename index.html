@@ -313,7 +313,7 @@ body:has(.lux-filters.open) .ai-fab:not(.open){display:none}
 }
 html.ux-overlay .ai-fab:not(.open){display:none}
 </style>
-</head>
+<link rel="stylesheet" href="/assets/reviews.css"><script src="/assets/review-view.js" defer></script><script src="/assets/reviews.js" defer></script></head>
 <body class="selection:bg-obsidian-900 selection:text-gold-200">
 <!-- Shared Pearlescent SVG Gradient -->
 <svg aria-hidden="true" class="absolute pointer-events-none" height="0" width="0">
@@ -346,6 +346,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <!-- Desktop Nav -->
 <nav class="hidden lg:flex items-center gap-7 text-sm text-gold-100/90">
 <a class="hover:text-gold-400 transition" href="/#catalog">Каталог</a>
+<a class="hover:text-gold-400 transition" href="/reviews">Отзывы</a>
 <button class="hover:text-gold-400 transition" data-open-collections type="button">Коллекции</button>
 <button class="open-page-btn hover:text-gold-400 transition" data-open-page="delivery" type="button">Доставка и оплата</button>
 <button class="open-page-btn hover:text-gold-400 transition" data-open-page="terms" type="button">Условия покупки</button>
@@ -380,6 +381,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 </div>
 <div class="grid grid-cols-2 gap-2 text-sm">
 <a class="mobile-nav-link px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100" href="/#catalog">Каталог</a>
+<a class="mobile-nav-link px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100" href="/reviews">Отзывы</a>
 <button class="px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100 text-left" data-open-collections type="button">Коллекции</button>
 <button class="mgr-gold cx-ico cx-i-chat" style="border-radius:12px;justify-content:flex-start;padding:10px 14px;font-size:14px" data-open-callback type="button">Связаться с менеджером</button>
 <button class="open-page-btn px-3.5 py-2.5 rounded-xl bg-white/[0.06] text-gold-100 text-left" data-open-page="delivery" type="button">Доставка и оплата</button>
@@ -504,10 +506,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 </section>
 <!-- Concise Luxury Mosque-Arch Footer -->
 <div class="mosque-arch-divider-top"></div>
-<section id="reviews" class="max-w-6xl mx-auto px-4 py-8">
-  <h2 class="text-2xl font-semibold mb-3">Отзывы покупателей</h2>
-  <a class="underline" href="https://www.avito.ru/brands/i209579255" target="_blank" rel="noopener noreferrer">Читать отзывы магазина на Авито</a>
-</section>
+<section id="home-reviews" class="reviews-home"><div class="reviews-home-top"><div><h2>Впечатления, которыми делятся</h2><p data-review-count>Отзывы покупателей</p></div><a href="/reviews">Все отзывы и фотографии</a></div><div class="review-grid"><p>Загружаем отзывы…</p></div><noscript><a href="/reviews">Читать отзывы покупателей</a></noscript></section>
 <footer class="carpet-woven-strip text-gold-100/90 pt-8 pb-20">
 <div class="max-w-7xl mx-auto px-4" id="contacts"><div class="cx-panel cx-contacts"><div class="cx-lead"><div class="cx-title text-2xl">Свяжитесь с нами</div><div class="text-xs text-white/80 mt-0.5">Москва и вся Россия · менеджер подберёт ковёр по размеру и бюджету</div></div><a data-manager-tg hidden target="_blank" rel="noopener" class="cx-chip cx-tg cx-ico cx-i-tg">Telegram</a><a data-manager-wa hidden target="_blank" rel="noopener" class="cx-chip cx-wa cx-ico cx-i-wa">WhatsApp</a><a data-manager-phone hidden class="cx-chip cx-ghost cx-ico cx-i-phone"></a><button type="button" data-open-callback class="mgr-gold cx-ico cx-i-chat" style="padding:10px 16px;border-radius:999px;font-size:13px">Связаться с менеджером</button></div></div>
 <div class="max-w-7xl mx-auto px-4 sm:px-6">
@@ -1514,19 +1513,11 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         openCheckoutModal();
       });
       const reviewSection = document.getElementById('pm-reviews');
-      fetch('/api/catalog?reviews=' + encodeURIComponent(p.id))
+      fetch('/api/reviews?productId=' + encodeURIComponent(p.id))
         .then(response => response.ok ? response.json() : null)
         .then(data => {
           if (!reviewSection.isConnected || !data?.reviews?.length) return;
-          for (const review of data.reviews) {
-            const item = document.createElement('article');
-            const title = document.createElement('strong');
-            title.textContent = review.display_name + (review.rating ? ' · ' + review.rating + '/5' : '');
-            const body = document.createElement('p');
-            body.textContent = review.original_text;
-            item.append(title, body);
-            reviewSection.append(item);
-          }
+          reviewSection.insertAdjacentHTML('beforeend',data.reviews.map(ReviewView.card).join(''));
           reviewSection.hidden = false;
         }).catch(() => {});
     }

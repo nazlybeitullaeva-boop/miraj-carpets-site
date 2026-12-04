@@ -1,0 +1,29 @@
+{
+  "source": "Личный кабинет - Рейтинг - Авито.pdf",
+  "sha256": "f9fe3a062a6d5124f268d319ace4c5f59d7706496c72e0c1040844f4de127ffd",
+  "pages": 20,
+  "extracted": 137,
+  "imported": 137,
+  "duplicates": 0,
+  "incomplete": 27,
+  "photos": 126,
+  "individualRatingsUnavailable": 131,
+  "unrated": 6,
+  "sourceAggregate": {
+    "count": 131,
+    "counts": {
+      "5": 128,
+      "4": 2,
+      "3": 0,
+      "2": 0,
+      "1": 1
+    },
+    "average": 4.9541984732824424
+  },
+  "notes": [
+    "All individual stars have identical black vector fills in the print export; individual ratings cannot be recovered reliably.",
+    "Full text behind collapsed controls is not included in the PDF.",
+    "No public per-review links or verified catalog product identifiers in source.",
+    "Dates without year resolved against PDF print timestamp 2026-12-03."
+  ]
+}
