@@ -28,7 +28,7 @@ for page_index,page in enumerate(pdf.pages):
             records.append(current);positions.append((page_index,y,current));continue
         if not current:continue
         if abs(x-234.8)<1:continue # date line
-        if text.startswith(('Сделка состоялась','Сделка сорвалась','Не договорились')):
+        if text.startswith(('Сделка состоялась','Сделка сорвалась','Не договорились')) and x>250:
             current['sourceTitle']=text.split(' · ',1)[-1] if ' · ' in text else '';continue
         if text.startswith('Показать целиком'):current['incomplete']=True;continue
         if text.startswith(('Вы обжаловали','Заказано с Авито','Ковры от дилера','5.0 131','Кошелёк','Помощь','Авито —','вы принимаете')):continue
