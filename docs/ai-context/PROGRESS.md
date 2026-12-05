@@ -1,0 +1,43 @@
+# Kilim — Completed Work & Project Progress
+
+> Verified against `origin/main` (`5ce3685`), `kilim-ai-recovery`, and test suites as of **2026-12-05**.
+
+## 1. Completed & Deployed on `origin/main` (`5ce3685`)
+- **Storefront & Discovery (`index.html`, `assets/*`):**
+  - Full Kilim rebrand (replaced «Мираж» / «Узор дома» in user-facing UI while preserving `mirazh_*` internals).
+  - Catalog of 1,256 base supplier products / 7,029 size variants (Turkey, Iran, China), oval/rectangle card split (~1,600+ cards), runners priced per linear meter.
+  - Natural-language search (`parseSearch`/`matchesQuery`: understands size, color, budget, shape, stop-words), multi-facet filters, selected filter chips, «Новинки» / «Премиум» / «Хиты» picks, persistent UI state (`localStorage`/`sessionStorage`).
+  - Mobile-first UX (tested at iPhone 13 viewport), custom accessible selects (`assets/select.js`), compiled Tailwind 3 CSS (`assets/site.css`) with strict CSP (no CDNs).
+  - Simplified no-payment checkout (Name + Phone, optional Email, delivery estimates, instant lead number `З-…`, 1-click order, callback, back-in-stock waitlist).
+- **SEO & Image Performance (`api/product.js`, `lib/seo.cjs`):**
+  - Dynamic SSR product pages (`/catalog/:id/`), regional/category/collection landing pages (`/kovry/:slug/`), `/sitemap.xml`, compressed `assets/og-cover.jpg` (170 KB).
+  - Authenticated Sharp WebP image proxy (`api/product.js?img=`) for `kovry-opt.ru` and `carpet.msk.ru` with 30-day CDN caching.
+- **Reviews & Verified Feedback (`lib/reviews*.cjs`, `lib/feedback.cjs`, `scripts/import-avito-pdf.py`):**
+  - Imported 137 Avito reviews (126 photos) into `data/reviews.json`; curated 130 positive reviews (125 photos) with full source text and 7 hidden negative reviews (`22af917`).
+  - Public `/reviews` page + `/api/reviews` + `/api/review-media` multiplexed through `api/workspace.js?module=reviews` (staying within 12-function Vercel Hobby cap), lightbox, zero technical/PDF notes, owner moderation in cabinet.
+  - Post-order verified customer feedback & CX events (`mirazh_feedback`, `mirazh_cx_events`).
+- **Owner Cabinet, Auth & CRM (`owner.html`, `api/auth.js`, `api/passkeys.js`, `api/catalog.js`, `lib/crm.cjs`, `lib/leads.cjs`):**
+  - Multi-user RBAC (`owner`, `editor`, `viewer`), scrypt passwords, HttpOnly sessions (14d), WebAuthn passkeys/Face ID, `ACCESS_RESET_AT` global revocation, owner password change.
+  - Leads management (statuses, buyer chat notifications `tellBuyer`, manual payment confirmation `lead-paid`, reply-to-buyer `lead-reply` with KB auto-learning, delete canceled leads).
+  - Customer CRM (phone/visitor stitching, browsing event history, private buyer order link `/order.html`, notes).
+  - Live per-m² collection pricing editor, stock overrides, manual products, owner photos/videos, editorial copy drafts + Gemini copy assistant + audit/rollback.
+  - Notification center (DB + Telegram + Web Push VAPID) & integrations health dashboard (`action: 'integrations'`, `action: 'ai-check'`).
+- **Suppliers & Payments (`scripts/import_suppliers.py`, `.github/workflows/sync-stock.yml`, `lib/payments/*`):**
+  - Dual-supplier Bitrix scraper (`kovry-opt.ru`, `carpet.msk.ru`) with 60% drop safety guard and sold-out status preservation; daily GitHub Actions workflow (`06:23 MSK`).
+  - Complete YooKassa payment/refund/54-FZ receipt/reconciliation/analytics module (`api/finance.js`, `api/payment.js`, `payment.html`) — tested and intentionally disabled per business rules.
+- **AI Manager & Telegram (`lib/ai.cjs`, `lib/manager.cjs`, `lib/telegram.cjs`, `lib/owner-agent.cjs`, `lib/sales.cjs`, `lib/escalation.cjs`, `lib/knowledge.cjs`, `lib/memory.cjs`):**
+  - Unified manager persona across site chat (Telegram-style UI with voice + up to 4 photos + IndexedDB history), Telegram Bot, and Telegram Business (12h owner auto-pause).
+  - 10-stage sales state machine, owner-editable sales rules, self-learning KB, built-in carpet expertise, offline rule/catalog fallback, server-enforced escalation, AI analytics (`mirazh_ai_log`) & token tracking (`mirazh_ai_usage`).
+  - Durable Telegram inbox (`mirazh_tg_inbox`) with `update_id` deduplication, burst grouping, per-chat lock (`mirazh_tg_chat_lock`), room photo analysis + try-on in Telegram (`lib/telegram-interior.cjs`).
+  - Owner business-analyst bot mode (`lib/owner-agent.cjs`) + developer relay (`DEVELOPER_TELEGRAM_IDS`).
+- **Seasonal Launch Guard (`5ce3685`, 2026-12-04):**
+  - Added `CUSTOMER_ASSISTANT=0` default gate routing all customer consultations directly to Кемаль (`@Kemal_Mark_X` / `+7 978 798-13-05`), verified with `tests/customer-contact.test.cjs` (**167/167 tests passing**).
+
+## 2. Implemented Locally by Codex — NOT Yet Committed/Merged (`kilim-ai-recovery`, 2026-12-04/05)
+- **`AI_PIPELINE=semantic-v1` refactor** (`lib/dialogue.cjs`, `lib/semantic-consult.cjs`, `docs/KILIM-SEMANTIC-REFACTOR.md`, `scripts/evaluate-semantic.cjs`, `scripts/score-semantic.cjs`, `tests/semantic-*.cjs`): structured semantic parsing, quote-verified slot updates, pre-ranking hard filters, multi-intent coverage. Passes **327/327** unit tests locally; heavy live benchmark (`semantic-heavy-dec05.json`) hit 100% primary intent & 100% context retention with 0% fallback.
+- **Room Preview («Примерить в моей комнате») hardening** (`lib/room-preview.cjs`, `index.html`, `tests/room-audit.test.cjs`, `tests/e2e/room-audit.cjs`): strict image/base64/Sharp validation, 50s `AbortSignal` deadline, accurate availability check for text-only reseller keys, desktop & mobile unconfigured UX explanation.
+
+## 3. Agent Memory & Onboarding Setup (2026-12-05, Antigravity)
+- Audited all 4 local git worktrees, remote branches, live code, DB schema, supplier data, and recent Codex audit outputs.
+- Created clean permanent worktree `C:\Users\h4lhar\Documents\miraj-carpets-site` on branch `kilim/ai-context` from `origin/main` (`5ce3685`).
+- Established persistent memory under `docs/ai-context/` + `AGENTS.md` + `GEMINI.md` + `.agents/rules/kilim-session-context.md`.
