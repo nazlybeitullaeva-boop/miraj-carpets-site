@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 process.env.NODE_ENV = 'test'; for (const k of ['DATABASE_URL', 'POSTGRES_URL', 'GEMINI_API_KEY', 'AI_GATEWAY_API_KEY', 'ROOM_PREVIEW', 'SITE_URL']) delete process.env[k];
 const room = require('../lib/room-preview.cjs'), api = require('../api/catalog.js'), catalog = require('../data/catalog.json');
-const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
+const jpeg = require('fs').readFileSync(require('path').join(__dirname, '../assets/gemini/photo-002.jpg'));
 const png = require('sharp')({ create: { width: 8, height: 8, channels: 3, background: '#933' } }).png().toBuffer();
 const roomUrl = 'data:image/jpeg;base64,' + jpeg.toString('base64');
 const carpet = catalog.find(p => (p.photos || []).some(x => /^https:\/\/(kovry-opt\.ru|carpet\.msk\.ru)\//.test(x.src)));

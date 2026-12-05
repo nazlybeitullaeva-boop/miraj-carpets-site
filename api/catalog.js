@@ -37,7 +37,7 @@ function contacts(){
   const manager=assistantEnabled&&/^[A-Za-z0-9_]{5,32}$/.test(mg)?mg:null,telegram=/^[A-Za-z0-9_]{5,32}$/.test(tg)?tg:'Kemal_Mark_X',managerPhone=assistantEnabled&&/^\d{10,15}$/.test(mp)?mp:null;
   // One ready link to the chat where buyers write: AI manager by username, then by phone, then the shop's own Telegram.
   const chat=manager?'https://t.me/'+manager:managerPhone?'https://t.me/+'+managerPhone:telegram?'https://t.me/'+telegram:null;
-  return {manager,managerPhone,telegram,chat,assistantEnabled,phone:/^\+?[0-9 ()-]{10,20}$/.test(process.env.MANAGER_PHONE||'')?process.env.MANAGER_PHONE:'+7 978 798-13-05'};
+  return {manager,managerPhone,telegram,ownerTelegram:telegram,chat,assistantEnabled,phone:/^\+?[0-9 ()-]{10,20}$/.test(process.env.MANAGER_PHONE||'')?process.env.MANAGER_PHONE:'+7 978 798-13-05'};
 }
 async function botName(p){try{return (await p.query("SELECT value FROM mirazh_settings WHERE key='tg-bot'")).rows[0]?.value?.username||null;}catch{return null;}}
 // Everything the consultant, the bot and the back-in-stock check need, for one request.
@@ -118,10 +118,11 @@ module.exports=async(req,res)=>{
     }
     if(body.action==='room-preview'){// public: «Примерить в моей комнате» — the buyer's room photo with the chosen carpet (photo is not stored)
       if(!room.enabled())throw a.fail(503,'Примерка в комнате скоро будет доступна.');
-      room.parseRoomImage(body.image);// validate before spending a limit slot
+      room.product(body.productId);
+      await room.validateImage(room.parseRoomImage(body.image));// validate before spending a limit slot
       const L=room.limits();await roomLimit('room-ip:'+clientIp(req),L.perIp);await roomLimit('room-total',L.total);
       try{return res.json({image:await room.generate(body,fetch,String(req.headers['x-vercel-oidc-token']||''))});}
-      catch(e){if(e.name==='TimeoutError')throw a.fail(504,'Нейросеть отвечает слишком долго. Повторите попытку.');if(!e.status)console.error('room-preview',e&&e.message);throw e.status?e:a.fail(502,'Не удалось создать примерку. Повторите позже.');}
+      catch(e){if(e.name==='TimeoutError')throw a.fail(504,'Нейросеть отвечает слишком долго. Повторите попытку.');if(e.status===502)throw a.fail(502,'Сервис примерки временно недоступен. Повторите позже.');if(!e.status)console.error('room-preview',e&&e.message);throw e.status?e:a.fail(502,'Не удалось создать примерку. Повторите позже.');}
     }
     if(body.action==='chat'){// public AI consultation is available only in explicitly enabled releases
       if(!customerAssistantEnabled())return res.status(503).json({error:'Напишите Кемалу в Telegram, он поможет с подбором и заказом.',contacts:contacts()});
@@ -132,8 +133,10 @@ module.exports=async(req,res)=>{
       await a.limit('chat-ip:'+clientIp(req),40,60);await a.limit('chat-v:'+visitor,25,60);
       if(media){await a.limit('chat-media-ip:'+clientIp(req),30,60);await a.limit('chat-media-v:'+visitor,20,60);}
       const p=await db(),ctx=await context(p),page=String(body.page||'').slice(0,300);
-      const fragments=!voice&&Array.isArray(body.fragments)?body.fragments.slice(0,6).filter(t=>typeof t==='string').map(t=>t.slice(0,600).trim()).filter(Boolean):[];
-      let text=fragments.length>1?fragments.join('\n'):String(body.text||'').slice(0,600),transcript=null;
+      const semantic=require('../lib/semantic-consult.cjs').enabled();
+      const textLimit=semantic?12000:600;
+      const fragments=!voice&&Array.isArray(body.fragments)?body.fragments.slice(0,6).filter(t=>typeof t==='string').map(t=>t.slice(0,textLimit).trim()).filter(Boolean):[];
+      let text=fragments.length>1?fragments.join('\n').slice(-12000):String(body.text||'').slice(-textLimit),transcript=null;
       if(voice){// a voice message: transcribed, then handled like typed text
         transcript=await cm.transcribe(voice);
         if(transcript)text=(text?text+'\n':'')+transcript.slice(0,600);

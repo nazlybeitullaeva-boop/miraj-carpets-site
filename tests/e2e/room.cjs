@@ -29,9 +29,10 @@ const B = 'http://localhost:4180';
     await p.keyboard.press('Escape'); console.log(name, 'escape closes only the try-on:', await p.isHidden('#room-modal') && await p.isVisible('#product-modal') ? 'OK' : 'FAIL');
     await p.unroute('**/api/catalog');
   }
-  // Without a configured model the button is not shown.
+  // The entry stays visible; an unconfigured service is explained inside the dialog.
   const p = await (await b.newContext()).newPage(); await p.goto(B + '/'); await p.waitForSelector('.rug-card');
   await p.locator('.rug-card').first().click(); await p.waitForSelector('#product-modal:not(.hidden)');
-  console.log('hidden when not configured:', await p.locator('#pm-room-preview').count() === 0 ? 'OK' : 'FAIL');
+  await p.click('#pm-room-preview');
+  console.log('unconfigured service explained:', await p.isVisible('#room-error') && await p.isDisabled('#room-generate') ? 'OK' : 'FAIL');
   console.log('errors', errs.length ? errs : 'none'); await b.close();
 })();

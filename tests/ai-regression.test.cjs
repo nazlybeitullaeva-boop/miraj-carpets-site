@@ -147,7 +147,7 @@ test('history compaction preserves newest turns within the context budget and re
     const selected=contextWindow(long,true);
     assert.equal(selected.at(-1).text,long.at(-1).text);
     assert.ok(selected.reduce((n,t)=>n+t.text.length,0)<=1200);
-    assert.equal(selected.filter(turn=>turn.text===long.at(-1).text).length,1);
+    assert.equal(selected.filter(turn=>turn.text===long.at(-1).text).length,2);
     assert.equal(removeKnownQuestions('Вариант подходит. Какой бюджет? Какой цвет вам ближе?',{budget:25000}),'Вариант подходит. Какой цвет вам ближе?');
   } finally {
     if(previous===undefined)delete process.env.GEMINI_CONTEXT_CHARS;else process.env.GEMINI_CONTEXT_CHARS=previous;

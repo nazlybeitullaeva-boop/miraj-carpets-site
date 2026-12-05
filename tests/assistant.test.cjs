@@ -15,7 +15,7 @@ const realFetch = global.fetch;
 const leadsOf = async kind => (await global.__mirazhTestPool.query('SELECT * FROM mirazh_leads ORDER BY created_at')).rows.filter(l => (l.details.sub || l.kind) === kind);
 
 test('rules answer greetings, contacts and exact articles without the model', async () => {
-  const c = { phone: '+7 978 798-13-05', telegram: 'Kemal_Mark_X' };
+  const c = { phone: '+7 978 798-13-05', ownerTelegram: 'Kemal_Mark_X' };
   assert.match(ai.rules('здравствуйте', c, [], {}), /консультант.*размер/);
   assert.match(ai.rules('какой у вас номер телефона', c, [], {}), /Kemal_Mark_X.*978 798-13-05/);
   const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);

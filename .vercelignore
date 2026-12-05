@@ -15,3 +15,6 @@ catalog
 AGENTS.md
 GEMINI.md
 .agents
+
+*.log
+output
