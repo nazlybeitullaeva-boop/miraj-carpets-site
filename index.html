@@ -1392,7 +1392,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       state.activeSizeIdx = sizeIdx;
       { const pv = PRODUCTS.find(x => x.id === id); if (pv) track('view', pv.baseId || id); }
       state.activePhotoIdx = 0;
-      state.galleryMode = 'carpet';
+      state.galleryMode = 'all';
       state.activeTab = 'specs';
       renderProductModal();
       document.getElementById('product-modal').classList.remove('hidden');
@@ -1416,13 +1416,20 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       if (!p) return;
       const sz = p.sizes[state.activeSizeIdx] || p.sizes[0];
       const allGallery = getProductGallery(p);
-      const carpetGallery = (p.carpetPhotos && p.carpetPhotos.length ? p.carpetPhotos : allGallery.filter(g => !/интерьер/i.test(g.label || '') && !/detail-[12]\.webp/i.test(g.src || ''))).map(ph => ({ ...ph, cls: ph.cls || 'scale-100 object-center' }));
-      const interiorGallery = (p.interiorPhotos && p.interiorPhotos.length ? p.interiorPhotos : allGallery.filter(g => /интерьер/i.test(g.label || ''))).map(ph => ({ ...ph, cls: ph.cls || 'scale-100 object-center' }));
-      if (state.galleryMode === 'interior' && !interiorGallery.length) state.galleryMode = 'carpet';
+      const carpetGallery = (p.carpetPhotos && p.carpetPhotos.length ? p.carpetPhotos : allGallery.filter(g => !/интерьер|ai-визуализац/i.test(g.label || '') && !/detail-[12]\.webp/i.test(g.src || ''))).map(ph => ({ ...ph, isAi: false, cls: ph.cls || 'scale-100 object-center' }));
+      const interiorGallery = (p.interiorPhotos && p.interiorPhotos.length ? p.interiorPhotos : allGallery.filter(g => /интерьер|ai-визуализац/i.test(g.label || ''))).map(ph => ({ ...ph, isAi: Boolean(ph.ai || /ai-визуализац|интерьер/i.test(ph.label || '')), cls: ph.cls || 'scale-100 object-center' }));
+      // Altyn-style unified order: #1 original top-down, #2 AI interior hero, #3..N remaining authentic supplier shots + remaining AI angles
+      const unifiedGallery = [];
+      if (carpetGallery[0]) unifiedGallery.push(carpetGallery[0]);
+      if (interiorGallery[0]) unifiedGallery.push(interiorGallery[0]);
+      unifiedGallery.push(...carpetGallery.slice(1), ...interiorGallery.slice(1));
+      if (state.galleryMode === 'interior' && !interiorGallery.length) state.galleryMode = 'all';
       const isInterior = state.galleryMode === 'interior';
-      const gallery = isInterior ? interiorGallery : (carpetGallery.length ? carpetGallery : allGallery);
+      const isAll = state.galleryMode === 'all';
+      const gallery = isInterior ? interiorGallery : (isAll ? (unifiedGallery.length ? unifiedGallery : allGallery) : (carpetGallery.length ? carpetGallery : allGallery));
       if (state.activePhotoIdx >= gallery.length) state.activePhotoIdx = 0;
       const curPh = gallery[state.activePhotoIdx] || gallery[0];
+      const curIsAi = Boolean(curPh && (curPh.isAi || curPh.ai || /ai-визуализац|интерьер/i.test(curPh.label || '')));
       document.getElementById('pm-breadcrumb').textContent = `${escapeHtml(p.country)} / ${escapeHtml(p.collection)} / ${escapeHtml(p.name)}`;
       document.getElementById('pm-sku-text').textContent = `Артикул ${escapeHtml(p.sku)}`;
 
@@ -1461,24 +1468,27 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 
       document.getElementById('pm-body').innerHTML = `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-7">
-          <!-- Split Gallery: «Фото ковра» vs «В интерьере» with single-row horizontal thumbs & tap-to-zoom -->
+          <!-- Unified Altyn-Style Gallery: #1 original top-down, #2 AI interior hero, #3..N supplier details + AI angles -->
           <div class="lg:col-span-6 space-y-2.5 lg:sticky lg:top-2 lg:self-start">
-            ${interiorGallery.length ? `<div class="flex items-center gap-1.5 p-1 rounded-xl bg-ivory-100 border border-ivory-200" role="tablist" aria-label="Режим галереи">
-              <button type="button" role="tab" aria-selected="${!isInterior}" data-gmode="carpet" class="pm-gmode flex-1 py-2 px-3 rounded-lg text-xs font-medium transition ${!isInterior ? 'bg-white text-ink-900 shadow-sm border border-ivory-200' : 'text-ink-500'}">Фото ковра <span class="opacity-60">(${carpetGallery.length})</span></button>
-              <button type="button" role="tab" aria-selected="${isInterior}" data-gmode="interior" class="pm-gmode flex-1 py-2 px-3 rounded-lg text-xs font-medium transition ${isInterior ? 'gold-cta text-obsidian-900 font-semibold' : 'text-ink-600'}">В интерьере <span class="opacity-70">(${interiorGallery.length})</span></button>
+            ${interiorGallery.length ? `<div class="flex items-center gap-1 p-1 rounded-xl bg-ivory-100 border border-ivory-200" role="tablist" aria-label="Режим галереи">
+              <button type="button" role="tab" aria-selected="${isAll}" data-gmode="all" class="pm-gmode flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium transition ${isAll ? 'bg-white text-ink-900 shadow-sm border border-ivory-200' : 'text-ink-500'}">Все <span class="opacity-60">(${unifiedGallery.length})</span></button>
+              <button type="button" role="tab" aria-selected="${state.galleryMode === 'carpet'}" data-gmode="carpet" class="pm-gmode flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium transition ${state.galleryMode === 'carpet' ? 'bg-white text-ink-900 shadow-sm border border-ivory-200' : 'text-ink-500'}">Фото <span class="opacity-60">(${carpetGallery.length})</span></button>
+              <button type="button" role="tab" aria-selected="${isInterior}" data-gmode="interior" class="pm-gmode flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium transition ${isInterior ? 'gold-cta text-obsidian-900 font-semibold' : 'text-ink-600'}">Интерьер <span class="opacity-70">(${interiorGallery.length})</span></button>
             </div>` : ''}
-            <div id="pm-swipe-area" style="touch-action:pan-y" class="relative aspect-[4/3] lg:aspect-[4/5] lg:max-h-[72vh] lg:mx-auto w-full rounded-xl overflow-hidden bg-ivory-100 border ${isInterior ? 'border-gold-400/60' : 'border-ivory-200'} cursor-zoom-in">
+            <div id="pm-swipe-area" style="touch-action:pan-y" class="relative aspect-[4/3] lg:aspect-[4/5] lg:max-h-[72vh] lg:mx-auto w-full rounded-xl overflow-hidden bg-ivory-100 border ${curIsAi ? 'border-gold-400/60' : 'border-ivory-200'} cursor-zoom-in">
               <div class="photo-fill" style="background-image:url('${imgSrc(curPh.src,640)}')"></div>
-              <img src="${imgSrc(curPh.src,1080)}" data-orig="${curPh.src}" alt="${escapeHtml(p.name)} — ${escapeHtml(curPh.label || '')}" class="relative w-full h-full object-contain transition duration-200">
-              ${gallery.length > 1 ? `<button type="button" id="pm-prev-ph" aria-label="Предыдущее фото" class="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/35 text-white/90 text-base leading-none flex items-center justify-center">‹</button>
-              <button type="button" id="pm-next-ph" aria-label="Следующее фото" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/35 text-white/90 text-base leading-none flex items-center justify-center">›</button>` : ''}
-              ${gallery.length > 1 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/45 text-white/90 text-[11px] pointer-events-none">${state.activePhotoIdx + 1} / ${gallery.length}</span>` : ''}
+              <img src="${imgSrc(curPh.src,1080)}" data-orig="${curPh.src}" alt="${escapeHtml(p.name)} — ${escapeHtml(curPh.label || '')}" class="relative w-full h-full ${curIsAi ? 'object-cover' : 'object-contain'} transition duration-200">
+              ${gallery.length > 1 ? `<button type="button" id="pm-prev-ph" aria-label="Предыдущее фото" class="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white text-lg leading-none flex items-center justify-center backdrop-blur-sm transition">‹</button>
+              <button type="button" id="pm-next-ph" aria-label="Следующее фото" class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white text-lg leading-none flex items-center justify-center backdrop-blur-sm transition">›</button>` : ''}
+              ${curIsAi ? `<span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-black/55 text-[#EFE1BE] text-[10px] tracking-wide backdrop-blur-sm pointer-events-none">AI-визуализация</span>` : ''}
+              ${gallery.length > 1 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/50 text-white/95 text-[11px] backdrop-blur-sm pointer-events-none">${state.activePhotoIdx + 1} / ${gallery.length}</span>` : ''}
             </div>
-            ${isInterior ? `<div class="flex items-center justify-between text-[11px] text-ink-500 px-0.5"><span>Визуализация в интерьере · ${escapeHtml(String(curPh.label || '').replace(/^Интерьер:\s*/i, ''))}</span><span>Нажмите на фото для увеличения</span></div>` : ''}
+            <div class="flex items-center justify-between text-[11px] text-ink-500 px-0.5"><span>${escapeHtml(curPh.label || 'Оригинальное фото поставщика')}</span><span>Нажмите на фото для увеличения</span></div>
             <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 ${gallery.length > 1 ? '' : 'hidden'}">
               ${gallery.map((ph, idx) => `
-                <button type="button" data-ph-idx="${idx}" class="pm-thumb shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition ${state.activePhotoIdx === idx ? 'border-gold-500' : 'border-ivory-200 opacity-70'}">
+                <button type="button" data-ph-idx="${idx}" class="pm-thumb relative shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition ${state.activePhotoIdx === idx ? 'border-gold-500 ring-1 ring-gold-400/50' : 'border-ivory-200 opacity-75 hover:opacity-100'}">
                   <img src="${imgSrc(ph.src,320)}" data-orig="${ph.src}" loading="lazy" alt="${escapeHtml(ph.label || '')}" class="w-full h-full object-cover">
+                  ${(ph.isAi || ph.ai) ? '<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/65 text-[#EFE1BE] text-[8px] leading-tight">AI</span>' : ''}
                 </button>`).join('')}
             </div>
           </div>
