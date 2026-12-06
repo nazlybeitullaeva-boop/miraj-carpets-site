@@ -1416,13 +1416,18 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       if (!p) return;
       const sz = p.sizes[state.activeSizeIdx] || p.sizes[0];
       const allGallery = getProductGallery(p);
-      const carpetGallery = (p.carpetPhotos && p.carpetPhotos.length ? p.carpetPhotos : allGallery.filter(g => !/интерьер|ai-визуализац/i.test(g.label || '') && !/detail-[12]\.webp/i.test(g.src || ''))).map(ph => ({ ...ph, isAi: false, cls: ph.cls || 'scale-100 object-center' }));
-      const interiorGallery = (p.interiorPhotos && p.interiorPhotos.length ? p.interiorPhotos : allGallery.filter(g => /интерьер|ai-визуализац/i.test(g.label || ''))).map(ph => ({ ...ph, isAi: Boolean(ph.ai || /ai-визуализац|интерьер/i.test(ph.label || '')), cls: ph.cls || 'scale-100 object-center' }));
-      // Altyn-style unified order: #1 original top-down, #2 AI interior hero, #3..N remaining authentic supplier shots + remaining AI angles
-      const unifiedGallery = [];
-      if (carpetGallery[0]) unifiedGallery.push(carpetGallery[0]);
-      if (interiorGallery[0]) unifiedGallery.push(interiorGallery[0]);
-      unifiedGallery.push(...carpetGallery.slice(1), ...interiorGallery.slice(1));
+      const curatedRaw = (window.KILIM_GEN_MANIFEST && window.KILIM_GEN_MANIFEST[p.baseId || p.id] && window.KILIM_GEN_MANIFEST[p.baseId || p.id].orderedGallery) || p.orderedGallery;
+      const curated = Array.isArray(curatedRaw) && curatedRaw.length ? curatedRaw.map(ph => ({ ...ph, isAi: Boolean(ph.ai), cls: 'scale-100 object-center' })) : null;
+      const carpetGallery = curated ? curated.filter(g => !g.isAi) : (p.carpetPhotos && p.carpetPhotos.length ? p.carpetPhotos : allGallery.filter(g => !/интерьер|ai-визуализац/i.test(g.label || '') && !/detail-[12]\.webp/i.test(g.src || ''))).map(ph => ({ ...ph, isAi: false, cls: ph.cls || 'scale-100 object-center' }));
+      const interiorGallery = curated ? curated.filter(g => g.isAi) : (p.interiorPhotos && p.interiorPhotos.length ? p.interiorPhotos : allGallery.filter(g => /интерьер|ai-визуализац/i.test(g.label || ''))).map(ph => ({ ...ph, isAi: Boolean(ph.ai || /ai-визуализац|интерьер/i.test(ph.label || '')), cls: ph.cls || 'scale-100 object-center' }));
+      // Strict Altyn order when curated orderedGallery exists; otherwise #1 original top-down, #2 AI interior, #3..N remaining
+      const unifiedGallery = curated || (() => {
+        const u = [];
+        if (carpetGallery[0]) u.push(carpetGallery[0]);
+        if (interiorGallery[0]) u.push(interiorGallery[0]);
+        u.push(...carpetGallery.slice(1), ...interiorGallery.slice(1));
+        return u;
+      })();
       if (state.galleryMode === 'interior' && !interiorGallery.length) state.galleryMode = 'all';
       const isInterior = state.galleryMode === 'interior';
       const isAll = state.galleryMode === 'all';
@@ -1966,7 +1971,8 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         if(!pricing){const r=await fetch('/data/pricing.json');if(!r.ok)throw Error();pricing=await r.json();}
         for(const row of editorial.publications||[]){const p=catalog.find(p=>p.id===row.product_id);if(p&&row.content){if(row.content.title)p.name=row.content.title;if(row.content.description)p.editorialDescription=row.content.description;}}
         let specs=null;try{const r=await fetch('/data/collections.json');if(r.ok)specs=await r.json();}catch{}
-        let genManifest={};try{const r=await fetch('/assets/interiors/manifest.json',{signal:AbortSignal.timeout(4000)});if(r.ok)genManifest=await r.json();}catch{}
+        let genManifest={};try{const r=await fetch('/assets/interiors/manifest.json?v=20261207',{signal:AbortSignal.timeout(4000)});if(r.ok)genManifest=await r.json();}catch{}
+        window.KILIM_GEN_MANIFEST=genManifest;
         window.KILIM_AI_TRYON=Boolean(editorial.roomPreview);
         // Owner's own products and photos, then generated 5-scene interiors & details, then stock statuses set in the cabinet.
         for(const p of catalog){const src=(p.photos||[]).map(x=>x&&x.src).find(x=>/^https:\/\/(kovry-opt\.ru|carpet\.msk\.ru)\//.test(x||''));if(src)CATALOG_SRC[p.id]=src;}
