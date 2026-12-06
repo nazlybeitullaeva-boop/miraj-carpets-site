@@ -1,14 +1,21 @@
 /* Kilim Virtual Carpet Try-On — Pure Photorealistic AI Room Editing via Image API (gpt-image-2).
-   Zero primitive Canvas texture overlay. Placement presets via AI re-generation, Before/After slider, Quiet Luxury mobile UX. */
+   Zero primitive Canvas texture overlay. Strict scale, optional calibration, client cache, Quiet Luxury UI. */
 (function (root) {
   'use strict';
 
-  const LOADING_STEPS = [
-    [0, 'Анализируем перспективу и мебель'],
-    [8, 'Калибруем масштаб и пропорции ковра'],
-    [18, 'Прорисовываем фактуру ворса и рисунок'],
-    [30, 'Подбираем свет и контактные тени']
+  const LOADING_STAGES = [
+    [0, 'Анализируем интерьер и ориентиры…', 'Определяем перспективу пола и мебель'],
+    [10, 'Калибруем масштаб и форму ковра…', 'Сохраняем точные пропорции выбранного размера'],
+    [22, 'Вписываем рисунок и фактуру ворса…', 'Подбираем освещение и баланс белого'],
+    [35, 'Прорисовываем контактные тени…', 'Финальная интеграция с мебелью']
   ];
+  const CAL_LABELS = {
+    sofa: 'диван',
+    bed: 'кровать',
+    table: 'стол',
+    floor: 'участок пола',
+    door: 'дверной проём'
+  };
 
   function createTryOn(opts = {}) {
     const $ = id => document.getElementById(id);
@@ -19,15 +26,18 @@
       product: null,
       sizeIdx: 0,
       placement: 'auto',
+      calibration: null,
       roomImg: null,
       roomDataUrl: '',
+      roomKey: '',
       aiImg: null,
       aiDataUrl: '',
       split: 100,
       busy: false,
       reqId: 0,
       timer: 0,
-      startedAt: 0
+      startedAt: 0,
+      cache: new Map()
     };
 
     function fmtPrice(n) {
@@ -41,38 +51,30 @@
       el.classList.toggle('hidden', !msg);
     }
 
-    function setStatus(msg) {
-      const sp = $('room-floor-status');
-      if (sp) sp.textContent = msg || '';
-    }
-
     function stopTimer() {
       if (st.timer) { clearInterval(st.timer); st.timer = 0; }
     }
 
-    function updateProgress() {
+    function updateLoadingStage() {
       const sec = Math.max(0, Math.floor((Date.now() - st.startedAt) / 1000));
-      const pct = Math.min(92, Math.round(12 + (1 - Math.exp(-sec / 24)) * 82));
-      const bar = $('room-progress-bar');
-      if (bar) bar.style.width = pct + '%';
-      let label = LOADING_STEPS[0][1];
-      for (const [at, txt] of LOADING_STEPS) if (sec >= at) label = txt;
-      const sub = $('room-loading-sub');
-      if (sub) sub.innerHTML = label + ' · <span id="room-loading-sec">' + sec + '</span> сек';
+      let stage = LOADING_STAGES[0];
+      for (const s of LOADING_STAGES) if (sec >= s[0]) stage = s;
+      if ($('room-loading-title')) $('room-loading-title').textContent = stage[1];
+      if ($('room-loading-sub')) $('room-loading-sub').innerHTML = stage[2] + ' · <span id="room-loading-sec">' + sec + '</span> сек';
     }
 
     function setLoading(on) {
       st.busy = on;
-      const ov = $('room-loading');
-      if (ov) ov.classList.toggle('hidden', !on);
+      $('room-loading')?.classList.toggle('hidden', !on);
       const szSel = $('room-size');
       if (szSel) szSel.disabled = on;
       document.querySelectorAll('[data-room-place]').forEach(b => { b.disabled = on; });
+      if ($('room-cal-apply')) $('room-cal-apply').disabled = on;
       stopTimer();
       if (on) {
         st.startedAt = Date.now();
-        updateProgress();
-        st.timer = setInterval(updateProgress, 1000);
+        updateLoadingStage();
+        st.timer = setInterval(updateLoadingStage, 1000);
       }
     }
 
@@ -88,7 +90,6 @@
         ctx.drawImage(st.roomImg, 0, 0, w, h);
         return;
       }
-
       if (forExport) {
         ctx.drawImage(st.aiImg, 0, 0, w, h);
         return;
@@ -106,7 +107,7 @@
         ctx.restore();
       }
       if (splitPct > 2 && splitPct < 98) {
-        ctx.fillStyle = 'rgba(212, 182, 120, 0.95)';
+        ctx.fillStyle = 'rgba(201, 166, 96, 0.95)';
         ctx.fillRect(sx - 1, 0, 2, h);
       }
     }
@@ -119,17 +120,25 @@
       $('room-compare')?.classList.toggle('hidden', !hasAi);
       $('room-split-wrap')?.classList.toggle('hidden', !hasAi);
       $('room-placement-wrap')?.classList.toggle('hidden', !hasRoom);
+      $('room-scale-row')?.classList.toggle('hidden', !hasRoom);
       $('room-actions')?.classList.toggle('hidden', !hasAi);
       $('room-retry-wrap')?.classList.toggle('hidden', !(hasRoom && !hasAi && !st.busy));
 
       const sz = st.product && st.product.sizes[st.sizeIdx];
       if ($('room-price-info')) $('room-price-info').textContent = sz ? fmtPrice(sz.retailPrice) : '';
-      const badge = $('room-size-badge');
-      if (badge) {
-        const lbl = sz ? String(sz.label || '').trim() : '';
-        badge.textContent = lbl ? 'Размер: ' + lbl : '';
-        badge.classList.toggle('hidden', !(hasRoom && lbl));
+
+      const note = $('room-scale-note');
+      const toggle = $('room-cal-toggle');
+      if (note && toggle) {
+        if (st.calibration) {
+          note.textContent = 'Масштаб откалиброван: ' + (CAL_LABELS[st.calibration.ref] || 'ориентир') + ' ' + st.calibration.cm + ' см';
+          toggle.textContent = 'Изменить';
+        } else {
+          note.textContent = 'Масштаб ориентировочный';
+          toggle.textContent = 'Уточнить по мебели';
+        }
       }
+      $('room-cal-clear')?.classList.toggle('hidden', !st.calibration);
 
       document.querySelectorAll('[data-room-view]').forEach(x => {
         const on = x.dataset.roomView === (st.split > 0 ? 'after' : 'before');
@@ -137,11 +146,7 @@
       });
 
       document.querySelectorAll('[data-room-place]').forEach(b => {
-        const on = b.dataset.roomPlace === st.placement;
-        b.className = 'px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs border transition disabled:opacity-50 ' +
-          (on
-            ? 'bg-[#1C1614] text-[#EFE1BE] border-[#1C1614] font-medium'
-            : 'bg-white text-ink-700 border-[#E2D9C7] hover:border-[#B9934C]');
+        b.classList.toggle('on', b.dataset.roomPlace === st.placement);
       });
 
       render(false);
@@ -152,48 +157,70 @@
       try {
         const img = new Image();
         await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error('Не удалось прочитать фото')); img.src = url; });
-        const maxSide = 1280;
+        const maxSide = 1440;
         const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
         const w = Math.max(64, Math.round(img.naturalWidth * k));
         const h = Math.max(64, Math.round(img.naturalHeight * k));
         const tmp = document.createElement('canvas');
         tmp.width = w; tmp.height = h;
         tmp.getContext('2d').drawImage(img, 0, 0, w, h);
-        const dataUrl = tmp.toDataURL('image/jpeg', 0.86);
+        const dataUrl = tmp.toDataURL('image/jpeg', 0.88);
         const readyImg = new Image();
         await new Promise((res, rej) => { readyImg.onload = res; readyImg.onerror = rej; readyImg.src = dataUrl; });
-        return { img: readyImg, dataUrl };
+        const roomKey = String(dataUrl.length) + ':' + dataUrl.slice(32, 96) + ':' + dataUrl.slice(-48);
+        return { img: readyImg, dataUrl, roomKey };
       } finally {
         URL.revokeObjectURL(url);
       }
     }
 
+    function currentCacheKey(szLabel) {
+      const calKey = st.calibration ? st.calibration.ref + ':' + st.calibration.cm : '';
+      return [st.product ? st.product.id : '', szLabel, st.placement, calKey, st.roomKey].join('|');
+    }
+
     async function runAiPreview() {
       if (!st.roomDataUrl || !st.product) return;
+      const sz = st.product.sizes[st.sizeIdx] || st.product.sizes[0];
+      const szLabel = sz ? String(sz.label || '').trim() : '';
+      const ck = currentCacheKey(szLabel);
+
+      // Instant zero-cost return for identical parameters already generated in this session.
+      const cached = st.cache.get(ck);
+      if (cached) {
+        st.reqId++;
+        setLoading(false);
+        setError('');
+        st.aiImg = cached.img;
+        st.aiDataUrl = cached.dataUrl;
+        st.split = 100;
+        if ($('room-split')) $('room-split').value = '100';
+        updateUi();
+        return;
+      }
+
       const myReq = ++st.reqId;
       st.aiImg = null;
       st.aiDataUrl = '';
       st.split = 100;
       if ($('room-split')) $('room-split').value = '100';
       setError('');
-      setStatus('');
       setLoading(true);
       updateUi();
 
       try {
-        const sz = st.product.sizes[st.sizeIdx] || st.product.sizes[0];
-        const szLabel = sz ? String(sz.label || '').trim() : '';
-        if ($('room-loading-title')) $('room-loading-title').textContent = szLabel ? 'Примеряем размер ' + szLabel + '…' : 'Создаём фотореалистичную примерку…';
+        const payload = {
+          action: 'room-preview',
+          productId: st.product.id,
+          size: szLabel,
+          placement: st.placement,
+          image: st.roomDataUrl
+        };
+        if (st.calibration) payload.calibration = st.calibration;
         const r = await fetch('/api/catalog', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' },
-          body: JSON.stringify({
-            action: 'room-preview',
-            productId: st.product.id,
-            size: szLabel,
-            placement: st.placement,
-            image: st.roomDataUrl
-          }),
+          body: JSON.stringify(payload),
           signal: AbortSignal.timeout(92000)
         });
         const d = await r.json().catch(() => ({}));
@@ -202,13 +229,13 @@
         const aiImg = new Image();
         await new Promise((res, rej) => { aiImg.onload = res; aiImg.onerror = () => rej(new Error('Не удалось загрузить результат примерки')); aiImg.src = d.image; });
         if (myReq !== st.reqId) return;
+        if (st.cache.size >= 24) st.cache.delete(st.cache.keys().next().value);
+        st.cache.set(ck, { img: aiImg, dataUrl: d.image });
         st.aiImg = aiImg;
         st.aiDataUrl = d.image;
-        setStatus(szLabel ? 'Размер ' + szLabel : 'Готово');
       } catch (e) {
         if (myReq !== st.reqId) return;
         setError(e.name === 'TimeoutError' ? 'Генерация заняла слишком много времени. Нажмите «Повторить».' : (e.message || 'Ошибка нейросетевой примерки'));
-        setStatus('');
       } finally {
         if (myReq === st.reqId) {
           setLoading(false);
@@ -221,9 +248,10 @@
       if (!file) return;
       setError('');
       try {
-        const { img, dataUrl } = await compressRoomFile(file);
+        const { img, dataUrl, roomKey } = await compressRoomFile(file);
         st.roomImg = img;
         st.roomDataUrl = dataUrl;
+        st.roomKey = roomKey;
         st.placement = 'auto';
         await runAiPreview();
       } catch (e) {
@@ -244,6 +272,30 @@
       st.placement = next;
       runAiPreview();
     }));
+    $('room-cal-toggle')?.addEventListener('click', () => {
+      $('room-cal-panel')?.classList.toggle('hidden');
+    });
+    $('room-cal-apply')?.addEventListener('click', () => {
+      if (st.busy || !st.roomDataUrl) return;
+      const ref = $('room-cal-ref')?.value || 'sofa';
+      const cm = Math.round(Number($('room-cal-cm')?.value));
+      if (!Number.isFinite(cm) || cm < 40 || cm > 800) {
+        setError('Укажите размер ориентира от 40 до 800 см.');
+        return;
+      }
+      setError('');
+      st.calibration = { ref, cm };
+      $('room-cal-panel')?.classList.add('hidden');
+      runAiPreview();
+    });
+    $('room-cal-clear')?.addEventListener('click', () => {
+      if (st.busy) return;
+      st.calibration = null;
+      if ($('room-cal-cm')) $('room-cal-cm').value = '';
+      $('room-cal-panel')?.classList.add('hidden');
+      if (st.roomDataUrl) runAiPreview();
+      else updateUi();
+    });
     $('room-retry-btn')?.addEventListener('click', () => runAiPreview());
     $('room-download-btn')?.addEventListener('click', () => {
       if (!st.aiDataUrl) return;
@@ -260,8 +312,8 @@
     });
     $('room-size')?.addEventListener('change', e => {
       st.sizeIdx = Number(e.target.value) || 0;
+      updateUi();
       if (st.roomDataUrl) runAiPreview();
-      else updateUi();
     });
 
     $('room-file')?.addEventListener('change', e => { handleFile(e.target.files[0]); e.target.value = ''; });
@@ -283,8 +335,8 @@
         st.split = 100;
         st.reqId++;
         setError('');
-        setStatus('');
         setLoading(false);
+        $('room-cal-panel')?.classList.add('hidden');
         if ($('room-carpet-name')) $('room-carpet-name').textContent = product.name;
         const thumb = (product.photos || []).find(ph => ph && ph.src && !ph.src.includes('photo-unavailable') && !/интерьер/i.test(ph.label || ''));
         if ($('room-carpet-img')) $('room-carpet-img').src = thumb ? thumb.src : '';

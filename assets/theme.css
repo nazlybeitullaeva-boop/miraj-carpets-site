@@ -442,3 +442,121 @@ html[data-theme="dark"] ul.grid li img {
   opacity: 1 !important;
   mix-blend-mode: normal !important;
 }
+
+/* ==================== AI ROOM TRY-ON QUIET LUXURY ==================== */
+.room-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #D9CEB8 0%, #B9934C 100%);
+  outline: none;
+  cursor: pointer;
+}
+.room-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #1C1614;
+  border: 2px solid #C9A660;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+.room-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #1C1614;
+  border: 2px solid #C9A660;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+.room-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #D9CEB8 0%, #B9934C 100%);
+}
+.room-place-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid #E2D9C7;
+  background: #FFFFFF;
+  color: #3D342E;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 0 auto;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.room-place-btn:hover:not(:disabled) { border-color: #B9934C; }
+.room-place-btn.on {
+  background: #1C1614;
+  border-color: #1C1614;
+  color: #EFE1BE;
+  font-weight: 500;
+}
+.room-place-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+#room-placement-wrap { scrollbar-width: none; }
+#room-placement-wrap::-webkit-scrollbar { display: none; }
+
+html[data-theme="dark"] #room-stage {
+  background: #12100E !important;
+}
+html[data-theme="dark"] #room-panel {
+  border-color: var(--k-border) !important;
+}
+html[data-theme="dark"] #room-title,
+html[data-theme="dark"] #room-carpet-name,
+html[data-theme="dark"] #room-price-info {
+  color: var(--k-text) !important;
+}
+html[data-theme="dark"] #room-scale-note,
+html[data-theme="dark"] #room-split-wrap {
+  color: var(--k-text-muted) !important;
+}
+html[data-theme="dark"] #room-cal-toggle {
+  color: var(--k-gold-bright) !important;
+}
+html[data-theme="dark"] .room-range {
+  background: linear-gradient(90deg, #3A332C 0%, #C9A660 100%) !important;
+}
+html[data-theme="dark"] .room-range::-webkit-slider-thumb {
+  background: #E5C98E;
+  border-color: #1A1715;
+}
+html[data-theme="dark"] .room-range::-moz-range-thumb {
+  background: #E5C98E;
+  border-color: #1A1715;
+}
+html[data-theme="dark"] .room-place-btn {
+  background: var(--k-surface-2) !important;
+  border-color: var(--k-border) !important;
+  color: var(--k-text) !important;
+}
+html[data-theme="dark"] .room-place-btn.on {
+  background: #C9A660 !important;
+  border-color: #C9A660 !important;
+  color: #151210 !important;
+}
+html[data-theme="dark"] #room-other-photo,
+html[data-theme="dark"] #room-download-btn,
+html[data-theme="dark"] #room-cal-clear {
+  background: var(--k-surface-2) !important;
+  border-color: var(--k-border) !important;
+  color: var(--k-text) !important;
+}
+html[data-theme="dark"] #room-order-btn,
+html[data-theme="dark"] #room-cal-apply,
+html[data-theme="dark"] #room-drop {
+  background: #C9A660 !important;
+  color: #151210 !important;
+}
+html[data-theme="dark"] #room-carpet-img {
+  background: var(--k-photo-bg) !important;
+}

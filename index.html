@@ -22,7 +22,7 @@
 <link crossorigin="" href="https://fonts.gstatic.com/" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Forum&amp;family=Inter:wght@400;500;600&amp;family=Pattaya&amp;display=swap" rel="stylesheet"/>
 <script>(function(){try{var s=localStorage.getItem('kilim-theme');var t=(s==='dark'||s==='light')?s:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;}catch(e){}})();</script>
-<link rel="stylesheet" href="/assets/site.css?v=20261206"/><link rel="stylesheet" href="/assets/chat.css?v=20261206"/><link rel="stylesheet" href="/assets/theme.css?v=20261206"/>
+<link rel="stylesheet" href="/assets/site.css?v=20261206f"/><link rel="stylesheet" href="/assets/chat.css?v=20261206"/><link rel="stylesheet" href="/assets/theme.css?v=20261206f"/>
 <script src="/assets/theme.js?v=20261206" defer></script>
 <script src="/assets/vendor/lucide.min.js" defer></script><script src="/assets/select.js" defer></script><script>document.addEventListener("DOMContentLoaded",()=>{if(window.lucide)lucide.createIcons();});</script>
 <style>
@@ -335,7 +335,7 @@ body:has(.lux-filters.open) .ai-fab:not(.open){display:none}
 }
 html.ux-overlay .ai-fab:not(.open){display:none}
 </style>
-<link rel="stylesheet" href="/assets/reviews.css"><script src="/assets/review-view.js" defer></script><script src="/assets/reviews.js" defer></script><script src="/assets/room-tryon.js?v=20261206e" defer></script></head>
+<link rel="stylesheet" href="/assets/reviews.css"><script src="/assets/review-view.js" defer></script><script src="/assets/reviews.js" defer></script><script src="/assets/room-tryon.js?v=20261206f" defer></script></head>
 <body class="selection:bg-obsidian-900 selection:text-gold-200">
 <!-- Shared Pearlescent SVG Gradient -->
 <svg aria-hidden="true" class="absolute pointer-events-none" height="0" width="0">
@@ -588,8 +588,8 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 </div>
 <!-- ==================== AI ROOM PREVIEW MODAL ==================== -->
 <div class="hidden fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm overflow-y-auto p-0 sm:p-4" id="room-modal" role="dialog" aria-modal="true" aria-labelledby="room-title" style="-webkit-overflow-scrolling:touch;overscroll-behavior:contain">
-<div class="max-w-3xl mx-auto bg-[#FAF7F2] sm:rounded-2xl border-0 sm:border border-[#E5DBC8] shadow-2xl overflow-hidden min-h-[100dvh] sm:min-h-0 sm:my-3 flex flex-col">
-<div class="sticky top-0 z-10 bg-[#FAF7F2]/95 backdrop-blur border-b border-[#EAE2D3] px-3.5 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2" style="padding-top:max(10px,env(safe-area-inset-top))">
+<div class="max-w-3xl mx-auto bg-[#FAF7F2] sm:rounded-2xl border-0 sm:border border-[#E5DBC8] shadow-2xl overflow-hidden min-h-[100dvh] sm:min-h-0 sm:my-2.5 flex flex-col">
+<div class="sticky top-0 z-10 bg-[#FAF7F2]/95 backdrop-blur border-b border-[#EAE2D3] px-3.5 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between gap-2" style="padding-top:max(8px,env(safe-area-inset-top))">
 <div class="flex items-center gap-2 min-w-0">
 <span class="w-1.5 h-1.5 rounded-full bg-[#B9934C] shrink-0"></span>
 <div class="font-display text-base sm:text-lg text-ink-900 leading-tight" id="room-title">Примерка в комнате</div>
@@ -597,8 +597,8 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <button aria-label="Закрыть" class="p-1.5 -mr-1 rounded-lg hover:bg-ivory-200 text-ink-700 shrink-0" id="room-close" type="button"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8" viewBox="0 0 24 24"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
 </div>
 <div class="p-2.5 sm:p-4 space-y-2.5 flex-1 flex flex-col" id="room-body">
-<div class="relative w-full min-h-[220px] sm:min-h-[300px] max-h-[54dvh] sm:max-h-[60vh] mx-auto rounded-xl overflow-hidden bg-[#F2EDE4] border border-[#E6DEC9] flex items-center justify-center select-none" id="room-stage">
-<div class="text-center px-5 py-7 sm:py-10 space-y-3" id="room-placeholder">
+<div class="relative w-full min-h-[240px] sm:min-h-[340px] max-h-[60dvh] sm:max-h-[66vh] mx-auto rounded-xl overflow-hidden bg-[#F2EDE4] flex items-center justify-center select-none" id="room-stage">
+<div class="text-center px-5 py-8 sm:py-12 space-y-3" id="room-placeholder">
 <div class="text-sm sm:text-base font-medium text-ink-900">Загрузите фотографию вашей комнаты</div>
 <div class="text-xs text-ink-500 max-w-xs mx-auto leading-relaxed">Нейросеть впишет ковёр с учётом мебели, перспективы, масштаба и освещения</div>
 <div class="flex flex-wrap justify-center gap-2 pt-1">
@@ -606,47 +606,57 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <label class="sm:hidden inline-flex items-center px-4 py-2.5 rounded-xl border border-[#DCD2BF] bg-white text-ink-900 text-xs font-medium cursor-pointer" for="room-camera">Камера<input accept="image/*" capture="environment" class="sr-only" id="room-camera" type="file"/></label>
 </div>
 </div>
-<canvas class="hidden max-w-full max-h-[54dvh] sm:max-h-[60vh] w-auto h-auto object-contain block" id="room-canvas"></canvas>
-<div class="hidden absolute inset-0 bg-[#171210]/70 backdrop-blur-[4px] flex flex-col items-center justify-center gap-2.5 text-white px-5 text-center" id="room-loading">
-<div class="relative w-10 h-10 flex items-center justify-center">
-<span class="absolute inset-0 rounded-full border border-[#D4B678]/30 animate-ping" style="animation-duration:2.2s"></span>
-<span class="w-8 h-8 rounded-full border-2 border-[#D4B678]/25 border-t-[#E5C98E] animate-spin"></span>
+<canvas class="hidden max-w-full max-h-[60dvh] sm:max-h-[66vh] w-auto h-auto object-contain block" id="room-canvas"></canvas>
+<div class="hidden absolute inset-0 bg-[#171210]/72 backdrop-blur-[4px] flex flex-col items-center justify-center gap-2.5 text-white px-5 text-center" id="room-loading">
+<div class="relative w-9 h-9 flex items-center justify-center">
+<span class="absolute inset-0 rounded-full border border-[#D4B678]/35 animate-ping" style="animation-duration:2.2s"></span>
+<span class="w-7 h-7 rounded-full border-[1.5px] border-[#D4B678]/25 border-t-[#E5C98E] animate-spin"></span>
 </div>
-<div class="text-xs sm:text-sm font-medium tracking-wide text-[#F7F1E5]" id="room-loading-title">Создаём фотореалистичную примерку…</div>
-<div class="w-44 sm:w-52 h-1 rounded-full bg-white/15 overflow-hidden"><div class="h-full bg-gradient-to-r from-[#C59F58] to-[#EFE1BE] transition-all duration-700 rounded-full" id="room-progress-bar" style="width:12%"></div></div>
-<div class="text-[11px] text-[#E8DFCE]/80" id="room-loading-sub">Анализируем перспективу и мебель · <span id="room-loading-sec">0</span> сек</div>
+<div class="text-xs sm:text-sm font-medium tracking-wide text-[#F7F1E5]" id="room-loading-title">Анализируем интерьер и ориентиры…</div>
+<div class="text-[11px] text-[#E8DFCE]/80" id="room-loading-sub">Подготовка · <span id="room-loading-sec">0</span> сек</div>
 </div>
-<div class="hidden absolute top-2 left-2 flex rounded-full overflow-hidden text-[11px] sm:text-xs border border-[#D4B678]/60 shadow-sm backdrop-blur" id="room-compare"><button class="px-2.5 py-1 bg-[#1C1614] text-[#EFE1BE]" data-room-view="after" type="button">После</button><button class="px-2.5 py-1 bg-white/90 text-ink-700" data-room-view="before" type="button">До</button></div>
-<div class="hidden absolute top-2 right-2 px-2.5 py-1 rounded-full bg-[#1C1614]/85 text-[#EFE1BE] border border-[#D4B678]/50 text-[11px] sm:text-xs font-medium backdrop-blur shadow-sm" id="room-size-badge"></div>
+<div class="hidden absolute top-2.5 left-2.5 flex rounded-full overflow-hidden text-[11px] border border-[#D4B678]/50 shadow-sm backdrop-blur" id="room-compare"><button class="px-2.5 py-1" data-room-view="after" type="button">После</button><button class="px-2.5 py-1" data-room-view="before" type="button">До</button></div>
 </div>
-<div class="hidden flex items-center gap-2.5 text-[11px] sm:text-xs text-ink-600 px-0.5" id="room-split-wrap"><span>До</span><input aria-label="Сравнение До и После" class="flex-1 accent-[#1C1614]" id="room-split" max="100" min="0" type="range" value="100"/><span>После</span></div>
-<div class="hidden space-y-1.5" id="room-placement-wrap">
-<div class="flex items-center justify-between px-0.5"><span class="text-[11px] uppercase tracking-[0.12em] text-ink-500">Расположение ковра (AI)</span><span class="text-[11px] text-ink-400" id="room-floor-status"></span></div>
-<div class="flex flex-wrap gap-1.5" id="room-placements" role="group" aria-label="Расположение ковра">
-<button class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs border transition" data-room-place="auto" type="button">Авто</button>
-<button class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs border transition" data-room-place="under_furniture" type="button">Под мебель</button>
-<button class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs border transition" data-room-place="center" type="button">По центру</button>
-<button class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs border transition" data-room-place="rotate" type="button">Повернуть 90°</button>
-<button class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs border transition" data-room-place="closer" type="button">Ближе</button>
+<div class="hidden flex items-center gap-2.5 text-[11px] text-ink-500 px-0.5" id="room-split-wrap"><span>До</span><input aria-label="Сравнение До и После" class="room-range flex-1" id="room-split" max="100" min="0" type="range" value="100"/><span>После</span></div>
+<div class="hidden flex items-center gap-1.5 overflow-x-auto pb-0.5" id="room-placement-wrap" role="group" aria-label="Расположение ковра">
+<button class="room-place-btn" data-room-place="auto" type="button">Авто</button>
+<button class="room-place-btn" data-room-place="under_furniture" type="button">Под мебель</button>
+<button class="room-place-btn" data-room-place="center" type="button">По центру</button>
+<button class="room-place-btn" data-room-place="rotate" type="button">Повернуть 90°</button>
+<button class="room-place-btn" data-room-place="closer" type="button">Ближе</button>
 </div>
-</div>
-<div class="bg-white rounded-xl border border-[#EAE2D3] p-2.5 sm:p-3 space-y-2">
+<div class="pt-2 border-t border-[#EAE2D3] space-y-2" id="room-panel">
 <div class="flex items-start gap-2.5">
-<img alt="" class="w-11 h-11 sm:w-12 sm:h-12 rounded-lg object-contain bg-[#F7F4EE] border border-[#EFE9DC] shrink-0" id="room-carpet-img" src=""/>
+<img alt="" class="w-10 h-10 sm:w-11 sm:h-11 rounded-lg object-contain bg-[#F7F4EE] shrink-0" id="room-carpet-img" src=""/>
 <div class="min-w-0 flex-1">
 <div class="text-xs sm:text-sm font-medium text-ink-900 leading-snug break-words" id="room-carpet-name"></div>
-<div class="text-xs sm:text-sm font-semibold text-ink-900 mt-0.5" id="room-price-info"></div>
+<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-1.5">
+<select aria-label="Размер ковра" class="min-w-0 max-w-full bg-white border border-[#E2D9C7] rounded-lg px-2.5 py-1 text-xs text-ink-900 focus:outline-none focus:border-[#B9934C]" id="room-size"></select>
+<span class="text-xs sm:text-sm font-semibold text-ink-900 whitespace-nowrap" id="room-price-info"></span>
 </div>
-<label class="px-2.5 py-1.5 rounded-lg border border-[#DCD2BF] bg-[#FAF7F0] hover:bg-ivory-100 text-[11px] sm:text-xs font-medium text-ink-800 cursor-pointer shrink-0 whitespace-nowrap" for="room-file">Другое фото</label>
 </div>
-<div class="flex items-center gap-2 pt-1.5 border-t border-[#F2ECE0]">
-<label class="text-[11px] text-ink-500 shrink-0" for="room-size">Размер:</label>
-<select aria-label="Размер ковра" class="flex-1 min-w-0 bg-[#FAF7F2] border border-[#E2D9C7] rounded-lg px-2.5 py-1.5 text-xs text-ink-900 focus:outline-none focus:border-[#B9934C]" id="room-size"></select>
+<label class="px-2.5 h-8 inline-flex items-center rounded-lg border border-[#DCD2BF] bg-white hover:bg-ivory-100 text-[11px] sm:text-xs font-medium text-ink-800 cursor-pointer shrink-0 whitespace-nowrap" for="room-file" id="room-other-photo">Другое фото</label>
+</div>
+<div class="hidden flex items-center justify-between gap-2 text-[11px] text-ink-500" id="room-scale-row">
+<span id="room-scale-note">Масштаб ориентировочный</span>
+<button class="text-[#9A7835] hover:underline whitespace-nowrap" id="room-cal-toggle" type="button">Уточнить по мебели</button>
+</div>
+<div class="hidden flex flex-wrap items-center gap-1.5 pt-1" id="room-cal-panel">
+<select aria-label="Ориентир в комнате" class="h-8 bg-white border border-[#E2D9C7] rounded-lg px-2 text-xs text-ink-900" id="room-cal-ref">
+<option value="sofa">Диван</option>
+<option value="bed">Кровать</option>
+<option value="table">Стол</option>
+<option value="floor">Участок пола</option>
+<option value="door">Дверной проём</option>
+</select>
+<input aria-label="Размер ориентира в сантиметрах" class="h-8 w-24 bg-white border border-[#E2D9C7] rounded-lg px-2 text-xs text-ink-900" id="room-cal-cm" max="800" min="40" placeholder="см (напр. 220)" type="number"/>
+<button class="h-8 px-3 rounded-lg bg-[#1C1614] text-[#EFE1BE] text-xs font-medium" id="room-cal-apply" type="button">Применить</button>
+<button class="hidden h-8 px-2.5 rounded-lg border border-[#DCD2BF] text-ink-600 text-xs" id="room-cal-clear" type="button">Сбросить</button>
 </div>
 </div>
 <p class="hidden text-xs text-oxblood-700 px-0.5" id="room-error" role="alert"></p>
 <div class="hidden flex justify-center pt-0.5" id="room-retry-wrap"><button class="px-5 py-2.5 rounded-xl bg-[#1C1614] text-[#EFE1BE] text-xs font-medium" id="room-retry-btn" type="button">Повторить AI-примерку</button></div>
-<div class="hidden grid grid-cols-2 gap-2 pt-0.5 mt-auto" id="room-actions" style="padding-bottom:max(2px,env(safe-area-inset-bottom))">
+<div class="hidden grid grid-cols-2 gap-2 pt-1 mt-auto" id="room-actions" style="padding-bottom:max(2px,env(safe-area-inset-bottom))">
 <button class="py-2.5 sm:py-3 rounded-xl border border-[#DCD2BF] bg-white hover:bg-ivory-100 text-ink-900 font-medium text-xs sm:text-sm transition" id="room-download-btn" type="button">Сохранить фото</button>
 <button class="py-2.5 sm:py-3 rounded-xl bg-[#1C1614] hover:bg-[#2F2420] text-[#EFE1BE] font-semibold text-xs sm:text-sm transition" id="room-order-btn" type="button">Оформить заказ</button>
 </div>
