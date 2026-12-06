@@ -1,7 +1,14 @@
 /* Kilim Virtual Carpet Try-On — Pure Photorealistic AI Room Editing via Image API (gpt-image-2).
-   Zero primitive Canvas texture overlay. Before/After split slider, Save, Order, honest error handling. */
+   Zero primitive Canvas texture overlay. Placement presets via AI re-generation, Before/After slider, Quiet Luxury mobile UX. */
 (function (root) {
   'use strict';
+
+  const LOADING_STEPS = [
+    [0, 'Анализируем перспективу и мебель'],
+    [8, 'Калибруем масштаб и пропорции ковра'],
+    [18, 'Прорисовываем фактуру ворса и рисунок'],
+    [30, 'Подбираем свет и контактные тени']
+  ];
 
   function createTryOn(opts = {}) {
     const $ = id => document.getElementById(id);
@@ -11,13 +18,16 @@
     const st = {
       product: null,
       sizeIdx: 0,
+      placement: 'auto',
       roomImg: null,
       roomDataUrl: '',
       aiImg: null,
       aiDataUrl: '',
       split: 100,
       busy: false,
-      reqId: 0
+      reqId: 0,
+      timer: 0,
+      startedAt: 0
     };
 
     function fmtPrice(n) {
@@ -32,10 +42,23 @@
     }
 
     function setStatus(msg) {
-      const bar = $('room-bar');
       const sp = $('room-floor-status');
       if (sp) sp.textContent = msg || '';
-      if (bar) bar.classList.toggle('hidden', !msg);
+    }
+
+    function stopTimer() {
+      if (st.timer) { clearInterval(st.timer); st.timer = 0; }
+    }
+
+    function updateProgress() {
+      const sec = Math.max(0, Math.floor((Date.now() - st.startedAt) / 1000));
+      const pct = Math.min(92, Math.round(12 + (1 - Math.exp(-sec / 24)) * 82));
+      const bar = $('room-progress-bar');
+      if (bar) bar.style.width = pct + '%';
+      let label = LOADING_STEPS[0][1];
+      for (const [at, txt] of LOADING_STEPS) if (sec >= at) label = txt;
+      const sub = $('room-loading-sub');
+      if (sub) sub.innerHTML = label + ' · <span id="room-loading-sec">' + sec + '</span> сек';
     }
 
     function setLoading(on) {
@@ -44,6 +67,13 @@
       if (ov) ov.classList.toggle('hidden', !on);
       const szSel = $('room-size');
       if (szSel) szSel.disabled = on;
+      document.querySelectorAll('[data-room-place]').forEach(b => { b.disabled = on; });
+      stopTimer();
+      if (on) {
+        st.startedAt = Date.now();
+        updateProgress();
+        st.timer = setInterval(updateProgress, 1000);
+      }
     }
 
     function render(forExport = false) {
@@ -88,6 +118,7 @@
       canvas?.classList.toggle('hidden', !hasRoom);
       $('room-compare')?.classList.toggle('hidden', !hasAi);
       $('room-split-wrap')?.classList.toggle('hidden', !hasAi);
+      $('room-placement-wrap')?.classList.toggle('hidden', !hasRoom);
       $('room-actions')?.classList.toggle('hidden', !hasAi);
       $('room-retry-wrap')?.classList.toggle('hidden', !(hasRoom && !hasAi && !st.busy));
 
@@ -96,7 +127,15 @@
 
       document.querySelectorAll('[data-room-view]').forEach(x => {
         const on = x.dataset.roomView === (st.split > 0 ? 'after' : 'before');
-        x.className = 'px-3 py-1 ' + (on ? 'bg-obsidian-900 text-gold-200' : 'bg-white/90 text-ink-700');
+        x.className = 'px-2.5 py-1 ' + (on ? 'bg-[#1C1614] text-[#EFE1BE]' : 'bg-white/90 text-ink-700');
+      });
+
+      document.querySelectorAll('[data-room-place]').forEach(b => {
+        const on = b.dataset.roomPlace === st.placement;
+        b.className = 'px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs border transition disabled:opacity-50 ' +
+          (on
+            ? 'bg-[#1C1614] text-[#EFE1BE] border-[#1C1614] font-medium'
+            : 'bg-white text-ink-700 border-[#E2D9C7] hover:border-[#B9934C]');
       });
 
       render(false);
@@ -131,7 +170,7 @@
       st.split = 100;
       if ($('room-split')) $('room-split').value = '100';
       setError('');
-      setStatus('Нейросеть вписывает ковёр в вашу комнату с учётом света и перспективы (обычно 30–45 сек)…');
+      setStatus('');
       setLoading(true);
       updateUi();
 
@@ -144,6 +183,7 @@
             action: 'room-preview',
             productId: st.product.id,
             size: sz ? sz.label : '',
+            placement: st.placement,
             image: st.roomDataUrl
           }),
           signal: AbortSignal.timeout(92000)
@@ -156,7 +196,7 @@
         if (myReq !== st.reqId) return;
         st.aiImg = aiImg;
         st.aiDataUrl = d.image;
-        setStatus('Готово · сравните «До» и «После» ползунком');
+        setStatus('Готово');
       } catch (e) {
         if (myReq !== st.reqId) return;
         setError(e.name === 'TimeoutError' ? 'Генерация заняла слишком много времени. Нажмите «Повторить».' : (e.message || 'Ошибка нейросетевой примерки'));
@@ -176,6 +216,7 @@
         const { img, dataUrl } = await compressRoomFile(file);
         st.roomImg = img;
         st.roomDataUrl = dataUrl;
+        st.placement = 'auto';
         await runAiPreview();
       } catch (e) {
         setError(e.message || 'Не удалось открыть файл');
@@ -187,6 +228,13 @@
       st.split = b.dataset.roomView === 'before' ? 0 : 100;
       if ($('room-split')) $('room-split').value = String(st.split);
       updateUi();
+    }));
+    document.querySelectorAll('[data-room-place]').forEach(b => b.addEventListener('click', () => {
+      if (st.busy || !st.roomDataUrl) return;
+      const next = b.dataset.roomPlace || 'auto';
+      if (next === st.placement && st.aiImg) return;
+      st.placement = next;
+      runAiPreview();
     }));
     $('room-retry-btn')?.addEventListener('click', () => runAiPreview());
     $('room-download-btn')?.addEventListener('click', () => {
@@ -219,6 +267,7 @@
       async open(product, sizeIdx = 0) {
         st.product = product;
         st.sizeIdx = sizeIdx;
+        st.placement = 'auto';
         st.aiImg = null;
         st.aiDataUrl = '';
         st.split = 100;
@@ -226,7 +275,6 @@
         setError('');
         setStatus('');
         setLoading(false);
-        if ($('room-product-name')) $('room-product-name').textContent = product.name;
         if ($('room-carpet-name')) $('room-carpet-name').textContent = product.name;
         const thumb = (product.photos || []).find(ph => ph && ph.src && !ph.src.includes('photo-unavailable') && !/интерьер/i.test(ph.label || ''));
         if ($('room-carpet-img')) $('room-carpet-img').src = thumb ? thumb.src : '';
