@@ -20,6 +20,8 @@
     try {
       const k = sessionStorage.getItem('mirazh-owner-key');
       if (k) headers['x-mirazh-key'] = k;
+      const ses = localStorage.getItem('mirazh-session');
+      if (ses) headers['X-Mirazh-Session'] = ses;
     } catch {}
     const r = await fetch(path, {
       method: body ? 'POST' : 'GET',
@@ -29,10 +31,24 @@
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'Ошибка запроса (' + r.status + ')');
+    if (d && typeof d.session === 'string') { try { localStorage.setItem('mirazh-session', d.session); } catch {} }
     return d;
   }
 
-  // 2. One-Time Password Setup Flow (?setup=<token>)
+  // 2A. Instant 1-Click Magic Sign-In (?enter=<token>)
+  const enterToken = new URLSearchParams(location.search).get('enter');
+  if (enterToken) {
+    if ($('login')) $('login').hidden = true;
+    if ($('status')) $('status').textContent = 'Выполняем защищённый вход в CRM…';
+    api('/api/auth', { action: 'magic-login', token: enterToken })
+      .then(() => { history.replaceState(null, '', '/owner.html'); location.reload(); })
+      .catch(err => {
+        if ($('login')) $('login').hidden = false;
+        if ($('status')) $('status').textContent = err.message || 'Ссылка входа недействительна или уже использована.';
+      });
+  }
+
+  // 2B. One-Time Password Setup Flow (?setup=<token>)
   const setupToken = new URLSearchParams(location.search).get('setup');
   if (setupToken) {
     const box = $('setup-box'), loginBox = $('login');

@@ -17,6 +17,24 @@ module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');try{
   let user=null;try{user=await a.actor(req);}catch(e){if(e.status!==401)throw e;}
   return res.json({database:true,user});
  }
+ if(b.action==='magic-login'){
+  const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
+  await a.limit('setup-ip:'+ip,15);
+  const raw=String(b.token||'').trim();
+  if(!/^[a-f0-9]{48,128}$/.test(raw))throw a.fail(400,'Недействительная ссылка входа');
+  const p=await db();await ensureSetupTable(p);
+  let target=null;
+  await tx(async c=>{
+   const r=await c.query('SELECT t.token_hash,t.user_id,t.expires_at,t.used_at,u.username,u.role,u.active FROM mirazh_setup_tokens t JOIN mirazh_users u ON u.id=t.user_id WHERE t.token_hash=$1 FOR UPDATE',[a.digest(raw)]);
+   const row=r.rows[0];
+   if(!row||row.used_at||!row.active||new Date(row.expires_at).getTime()<Date.now())throw a.fail(410,'Ссылка устарела или уже использована');
+   await c.query('UPDATE mirazh_setup_tokens SET used_at=now() WHERE token_hash=$1',[row.token_hash]);
+   await c.query('INSERT INTO mirazh_audit(id,actor,action,after_content) VALUES($1,$2,$3,$4)',[randomUUID(),row.user_id,'magic-login',JSON.stringify({username:row.username,role:row.role})]);
+   target={id:row.user_id,username:row.username,role:row.role};
+  });
+  const session=await a.newSession(res,target.id);
+  return res.json({ok:true,user:target,session});
+ }
  if(b.action==='setup-password'){
   const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
   await a.limit('setup-ip:'+ip,15);
