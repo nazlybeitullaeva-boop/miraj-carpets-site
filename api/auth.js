@@ -1,8 +1,43 @@
-const {randomUUID}=require('node:crypto');const {db,tx,configured}=require('../lib/db.cjs');const a=require('../lib/auth.cjs');
+const {randomUUID,randomBytes}=require('node:crypto');const {db,tx,configured}=require('../lib/db.cjs');const a=require('../lib/auth.cjs');
+async function ensureSetupTable(p){await p.query('CREATE TABLE IF NOT EXISTS mirazh_setup_tokens(token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_by TEXT, expires_at TIMESTAMPTZ NOT NULL, used_at TIMESTAMPTZ, created_at TIMESTAMPTZ DEFAULT now())');}
 module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');try{
  if(!['GET','POST'].includes(req.method))throw a.fail(405,'Метод не поддерживается');
- a.safeRequest(req);const b=req.body||{};
- if(req.method==='GET'){if(!configured())return res.json({database:false,user:null});let user=null;try{user=await a.actor(req);}catch(e){if(e.status!==401)throw e;}return res.json({database:true,user});}
+ a.safeRequest(req);const b=req.body||{};const q=req.query||{};
+ if(req.method==='GET'){
+  if(!configured())return res.json({database:false,user:null});
+  if(q.setup){
+   const raw=String(q.setup||'').trim();
+   if(!/^[a-f0-9]{48,128}$/.test(raw))return res.json({valid:false,error:'Недействительная ссылка активации'});
+   const p=await db();await ensureSetupTable(p);
+   const r=await p.query('SELECT t.expires_at,t.used_at,u.username,u.role FROM mirazh_setup_tokens t JOIN mirazh_users u ON u.id=t.user_id WHERE t.token_hash=$1',[a.digest(raw)]);
+   const row=r.rows[0];
+   if(!row||row.used_at||new Date(row.expires_at).getTime()<Date.now())return res.json({valid:false,error:'Ссылка устарела или уже использована'});
+   return res.json({valid:true,username:row.username,role:row.role,expiresAt:row.expires_at});
+  }
+  let user=null;try{user=await a.actor(req);}catch(e){if(e.status!==401)throw e;}
+  return res.json({database:true,user});
+ }
+ if(b.action==='setup-password'){
+  const ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
+  await a.limit('setup-ip:'+ip,15);
+  const raw=String(b.token||'').trim();
+  if(!/^[a-f0-9]{48,128}$/.test(raw))throw a.fail(400,'Недействительная ссылка активации');
+  const hash=await a.passwordHash(b.newPassword);
+  const p=await db();await ensureSetupTable(p);
+  let target=null;
+  await tx(async c=>{
+   const r=await c.query('SELECT t.token_hash,t.user_id,t.expires_at,t.used_at,u.username,u.role FROM mirazh_setup_tokens t JOIN mirazh_users u ON u.id=t.user_id WHERE t.token_hash=$1 FOR UPDATE',[a.digest(raw)]);
+   const row=r.rows[0];
+   if(!row||row.used_at||new Date(row.expires_at).getTime()<Date.now())throw a.fail(410,'Ссылка устарела или уже использована');
+   await c.query('UPDATE mirazh_setup_tokens SET used_at=now() WHERE token_hash=$1',[row.token_hash]);
+   await c.query('UPDATE mirazh_users SET password_hash=$1, active=true WHERE id=$2',[hash,row.user_id]);
+   await c.query('DELETE FROM mirazh_sessions WHERE user_id=$1',[row.user_id]);
+   await c.query('INSERT INTO mirazh_audit(id,actor,action,after_content) VALUES($1,$2,$3,$4)',[randomUUID(),row.user_id,'setup-password',JSON.stringify({username:row.username,role:row.role})]);
+   target={id:row.user_id,username:row.username,role:row.role};
+  });
+  const session=await a.newSession(res,target.id);
+  return res.json({ok:true,user:target,session});
+ }
  if(b.action==='login'){
   const username=String(b.username||'').trim().toLowerCase();if(!/^[a-z0-9._@+-]{3,64}$/.test(username))throw a.fail(401,'Неверный логин или пароль');await a.limit('login-ip:'+String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0],50);await a.limit('login:'+username);const p=await db();let r=await p.query('SELECT * FROM mirazh_users WHERE username=$1',[username]);let user=r.rows[0];
   // First owner account from OWNER_LOGIN + OWNER_PASSWORD_HASH (scrypt): created on first successful login, ignored once the account exists.
@@ -19,8 +54,18 @@ module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');try{
  }
  a.permit(user,['owner']);
  if(b.action==='users'){const r=await(await db()).query('SELECT id,username,role,active,created_at FROM mirazh_users ORDER BY created_at');return res.json({users:r.rows.filter(u=>!a.retired(u))});}
+ if(b.action==='create-setup-link'){
+  const p=await db();await ensureSetupTable(p);
+  const u=(await p.query('SELECT id,username,role FROM mirazh_users WHERE id=$1',[String(b.id||'')])).rows[0];
+  if(!u)throw a.fail(404,'Пользователь не найден');
+  const token=randomBytes(32).toString('hex');
+  const exp=new Date(Date.now()+48*3600000);
+  await p.query('INSERT INTO mirazh_setup_tokens(token_hash,user_id,created_by,expires_at) VALUES($1,$2,$3,$4)',[a.digest(token),u.id,user.id,exp]);
+  await p.query('INSERT INTO mirazh_audit(id,actor,action,after_content) VALUES($1,$2,$3,$4)',[randomUUID(),user.id,'create-setup-link',JSON.stringify({target:u.username,role:u.role})]);
+  return res.json({ok:true,username:u.username,url:a.origin()+'/owner.html?setup='+token,expiresAt:exp.toISOString()});
+ }
  if(b.action==='create-user'){
-  const username=String(b.username||'').trim().toLowerCase();if(!/^[a-z0-9._@+-]{3,64}$/.test(username)||!['owner','editor','viewer'].includes(b.role))throw a.fail(400,'Логин: 3–64 латинских символа, цифры, точка, дефис или подчёркивание. Выберите роль.');
+  const username=String(b.username||'').trim().toLowerCase();if(!/^[a-z0-9._@+-]{3,64}$/.test(username)||!['owner','developer','editor','viewer'].includes(b.role))throw a.fail(400,'Логин: 3–64 латинских символа, цифры, точка, дефис или подчёркивание. Выберите роль.');
   const hash=await a.passwordHash(b.password);const id=randomUUID();await tx(async c=>{const old=(await c.query('SELECT id,created_at FROM mirazh_users WHERE username=$1',[username])).rows[0];if(old&&!a.retired(old))throw a.fail(409,'Этот логин уже занят');if(old){await c.query('DELETE FROM mirazh_passkeys WHERE user_id=$1',[old.id]);await c.query('DELETE FROM mirazh_sessions WHERE user_id=$1',[old.id]);await c.query('DELETE FROM mirazh_users WHERE id=$1',[old.id]);}await c.query('INSERT INTO mirazh_users(id,username,password_hash,role) VALUES($1,$2,$3,$4)',[id,username,hash,b.role]);await c.query('INSERT INTO mirazh_audit(id,actor,action,after_content) VALUES($1,$2,$3,$4)',[randomUUID(),user.id,'create-user',JSON.stringify({id,username,role:b.role})]);});return res.json({id,username,role:b.role});
  }
  if(b.action==='reset-password'){

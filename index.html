@@ -1074,7 +1074,11 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       return idx;
     }
     // Every filter except the size/shape/price of a variant can be skipped: the size chips count with all the OTHER filters (like altyn-kovri.ru).
+    function hasRealPhoto(p) {
+      return (p.photos || []).some(ph => ph && ph.src && !ph.src.includes('photo-unavailable') && !/интерьер/i.test(ph.label || ''));
+    }
     function passesFilters(p, skipVariant = false) {
+      if (!hasRealPhoto(p)) return false;
       if (state.category !== 'all' && p.category !== state.category) return false;
       if (state.collection !== 'all' && p.collection !== state.collection) return false;
       if (state.material !== 'all' && p.material !== state.material) return false;
