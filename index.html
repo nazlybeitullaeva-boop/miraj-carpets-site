@@ -335,7 +335,7 @@ body:has(.lux-filters.open) .ai-fab:not(.open){display:none}
 }
 html.ux-overlay .ai-fab:not(.open){display:none}
 </style>
-<link rel="stylesheet" href="/assets/reviews.css"><script src="/assets/review-view.js" defer></script><script src="/assets/reviews.js" defer></script><script src="/assets/room-tryon.js" defer></script></head>
+<link rel="stylesheet" href="/assets/reviews.css"><script src="/assets/review-view.js" defer></script><script src="/assets/reviews.js" defer></script><script src="/assets/room-tryon.js?v=20261206c" defer></script></head>
 <body class="selection:bg-obsidian-900 selection:text-gold-200">
 <!-- Shared Pearlescent SVG Gradient -->
 <svg aria-hidden="true" class="absolute pointer-events-none" height="0" width="0">
@@ -603,7 +603,12 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <label class="sm:hidden inline-flex items-center px-4 py-2.5 rounded-xl border border-[#DCD2BF] bg-white text-ink-900 text-xs font-medium cursor-pointer" for="room-camera">Камера<input accept="image/*" capture="environment" class="sr-only" id="room-camera" type="file"/></label>
 </div>
 </div>
-<canvas class="hidden w-full h-full object-contain cursor-grab active:cursor-grabbing" id="room-canvas" style="touch-action:none"></canvas>
+<canvas class="hidden w-full h-full object-contain" id="room-canvas"></canvas>
+<div class="hidden absolute inset-0 bg-black/55 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3 text-white px-6 text-center" id="room-loading">
+<div class="w-8 h-8 rounded-full border-2 border-gold-300/30 border-t-gold-300 animate-spin"></div>
+<div class="text-xs sm:text-sm font-medium text-[#F5EFE4]">Нейросеть создаёт фотореалистичную примерку…</div>
+<div class="text-[11px] text-white/70">Учитываем перспективу, свет, тени и масштаб (30–45 сек)</div>
+</div>
 <div class="hidden absolute top-2.5 left-2.5 flex rounded-full overflow-hidden text-xs border border-gold-400/60 shadow-sm" id="room-compare"><button class="px-3 py-1 bg-obsidian-900 text-gold-200" data-room-view="after" type="button">После</button><button class="px-3 py-1 bg-white/90 text-ink-700" data-room-view="before" type="button">До</button></div>
 </div>
 <div class="hidden flex items-center gap-3 text-xs text-ink-600 px-1" id="room-split-wrap"><span>До</span><input aria-label="Сравнение До и После" class="flex-1 accent-obsidian-900" id="room-split" max="100" min="0" type="range" value="100"/><span>После</span></div>
@@ -620,22 +625,11 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 </div>
 <p class="hidden text-xs text-oxblood-700" id="room-error" role="alert"></p>
 <div class="hidden text-[11px] text-ink-500 px-1" id="room-bar"><span id="room-floor-status"></span></div>
+<div class="hidden flex justify-center" id="room-retry-wrap"><button class="px-5 py-2.5 rounded-xl bg-[#1C1614] text-[#EFE1BE] text-xs font-medium" id="room-retry-btn" type="button">Повторить AI-примерку</button></div>
 <div class="hidden grid grid-cols-2 gap-2.5" id="room-actions">
 <button class="py-3 rounded-xl border border-[#DCD2BF] bg-white hover:bg-ivory-100 text-ink-900 font-medium text-xs sm:text-sm transition" id="room-download-btn" type="button">Сохранить фото</button>
 <button class="py-3 rounded-xl bg-[#1C1614] hover:bg-[#2F2420] text-[#EFE1BE] font-semibold text-xs sm:text-sm transition" id="room-order-btn" type="button">Оформить заказ</button>
 </div>
-<details class="hidden bg-white rounded-xl border border-[#ECE5D8] p-3 text-xs" id="room-advanced">
-<summary class="cursor-pointer font-medium text-ink-700 select-none">Дополнительные настройки (поворот, масштаб, пол)</summary>
-<div class="pt-3 space-y-3">
-<div><div class="flex justify-between text-ink-700 mb-1"><span>Поворот</span><span class="font-medium" id="room-angle-val">0°</span></div><div class="flex items-center gap-2"><input class="flex-1 accent-obsidian-900" id="room-angle" max="180" min="-180" type="range" value="0"/><button class="px-2.5 py-1 rounded-lg border border-ivory-300 text-ink-800 hover:bg-ivory-100 shrink-0" id="room-rot90" type="button">+90°</button></div></div>
-<div><div class="flex justify-between text-ink-700 mb-1"><span>Масштаб</span><span class="font-medium" id="room-scale-val">72%</span></div><input class="w-full accent-obsidian-900" id="room-scale" max="115" min="28" type="range" value="72"/></div>
-<label class="flex items-center gap-2 text-ink-700 cursor-pointer"><input class="accent-obsidian-900" id="room-occlusion" type="checkbox"/><span>Авто-маска мебели</span></label>
-<div class="grid grid-cols-2 gap-2">
-<button class="py-2 px-2.5 rounded-lg border border-[#DCD2BF] text-ink-800 hover:bg-ivory-100 font-medium transition" id="room-edit-floor" type="button">Уточнить пол вручную</button>
-<button class="py-2 px-2.5 rounded-lg border border-[#DCD2BF] text-ink-700 hover:bg-ivory-100 transition" id="room-reset" type="button">Сбросить</button>
-</div>
-</div>
-</details>
 </div>
 </div>
 </div>
