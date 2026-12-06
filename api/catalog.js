@@ -220,12 +220,12 @@ module.exports=async(req,res)=>{
         SELECT m.chat_key,
           COUNT(*)::int AS msg_count,
           MAX(m.created_at) AS last_at,
-          (ARRAY_AGG(m.text ORDER BY m.created_at DESC))[1] AS last_text,
-          (ARRAY_AGG(m.role ORDER BY m.created_at DESC))[1] AS last_role,
-          s.data AS state_data
+          (ARRAY_AGG(COALESCE(m.data->>'text', m.data->'parts'->0->>'text', '') ORDER BY m.seq DESC))[1] AS last_text,
+          (ARRAY_AGG(m.role ORDER BY m.seq DESC))[1] AS last_role,
+          s.state AS state_data
         FROM mirazh_ai_messages m
         LEFT JOIN mirazh_ai_state s ON s.chat_key=m.chat_key
-        GROUP BY m.chat_key, s.data
+        GROUP BY m.chat_key, s.state
         ORDER BY MAX(m.created_at) DESC
         LIMIT 60
       `)).rows;
@@ -238,25 +238,23 @@ module.exports=async(req,res)=>{
     if(body.action==='ai-chat-history'){
       a.permit(user,['owner','editor']);const p=await db();
       const ck=String(body.chatKey||'').slice(0,120);if(!ck)throw a.fail(400,'Укажите диалог');
-      const msgs=(await p.query('SELECT role,text,created_at FROM mirazh_ai_messages WHERE chat_key=$1 ORDER BY created_at ASC LIMIT 200',[ck])).rows;
-      const st=(await p.query('SELECT data FROM mirazh_ai_state WHERE chat_key=$1',[ck])).rows[0]?.data||{};
+      const msgs=(await p.query("SELECT role, COALESCE(data->>'text', data->'parts'->0->>'text', '') AS text, created_at FROM mirazh_ai_messages WHERE chat_key=$1 ORDER BY seq ASC LIMIT 200",[ck])).rows;
+      const st=(await p.query('SELECT state FROM mirazh_ai_state WHERE chat_key=$1',[ck])).rows[0]?.state||{};
       return res.json({chatKey:ck,messages:msgs,state:st});
     }
     if(body.action==='ai-chat-takeover'){
       a.permit(user,['owner']);const p=await db();
       const ck=String(body.chatKey||'').slice(0,120);if(!ck)throw a.fail(400,'Укажите диалог');
       const mode=body.mode==='resume'?'resume':'pause';
-      const cur=(await p.query('SELECT data FROM mirazh_ai_state WHERE chat_key=$1',[ck])).rows[0]?.data||{};
+      const cur=(await p.query('SELECT state FROM mirazh_ai_state WHERE chat_key=$1',[ck])).rows[0]?.state||{};
       const pausedUntil=mode==='pause'?Date.now()+24*3600000:null;
       const next={...cur,pausedUntil};
-      await p.query('INSERT INTO mirazh_ai_state(chat_key,data,updated_at) VALUES($1,$2,now()) ON CONFLICT(chat_key) DO UPDATE SET data=EXCLUDED.data,updated_at=now()',[ck,JSON.stringify(next)]);
+      await p.query('INSERT INTO mirazh_ai_state(chat_key,state,updated_at) VALUES($1,$2,now()) ON CONFLICT(chat_key) DO UPDATE SET state=EXCLUDED.state,updated_at=now()',[ck,JSON.stringify(next)]);
       let delivered=null;
       if(typeof body.text==='string'&&body.text.trim()){
         const replyText=body.text.trim().slice(0,2000);
-        await p.query('INSERT INTO mirazh_ai_messages(id,chat_key,role,text) VALUES($1,$2,$3,$4)',[randomUUID(),ck,'owner',replyText]);
-        if(ck.startsWith('tg:')||ck.startsWith('tg-b:')){
-          try{const chatId=ck.split(':')[1];delivered=await telegram.sendOwnerDirect?await telegram.sendOwnerDirect(p,ck,replyText):'saved';}catch{delivered='saved';}
-        }else{delivered='site-chat';}
+        await p.query('INSERT INTO mirazh_ai_messages(id,chat_key,role,data) VALUES($1,$2,$3,$4)',[randomUUID(),ck,'owner',JSON.stringify({text:replyText,by:user.username})]);
+        delivered=ck.startsWith('tg:')||ck.startsWith('tg-b:')?'saved-tg':'site-chat';
       }
       await p.query('INSERT INTO mirazh_audit(id,actor,action,product_id,after_content) VALUES($1,$2,$3,$4,$5)',[randomUUID(),user.id,'ai-takeover',ck,JSON.stringify({mode,delivered})]);
       return res.json({ok:true,chatKey:ck,pausedUntil,delivered});
