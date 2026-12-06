@@ -1,354 +1,349 @@
 {
- "note": "Рекомендованная розничная цена за 1 м² по прайсам заказчика (фото от 27.11.2026). Цена размера = площадь × цена за м². Коллекции, которых здесь нет, на витрине не показываются. Владелец меняет цены в кабинете.",
- "collections": {
-  "MONALIZA": {
-   "country": "Турция",
-   "pricePerM2": 2300
-  },
-  "FLORIDA": {
-   "country": "Турция",
-   "pricePerM2": 2400,
-   "hidden": true
-  },
-  "ETERNAL": {
-   "country": "Турция",
-   "pricePerM2": 4000
-  },
-  "BIANCA": {
-   "country": "Турция",
-   "pricePerM2": 2500
-  },
-  "CROWN": {
-   "country": "Турция",
-   "pricePerM2": 14000
-  },
-  "TEMPO": {
-   "country": "Турция",
-   "pricePerM2": 3000
-  },
-  "VELVET": {
-   "country": "Турция",
-   "pricePerM2": 4600
-  },
-  "FLORANCE": {
-   "country": "Турция",
-   "pricePerM2": 3500
-  },
-  "VIERE": {
-   "country": "Турция",
-   "pricePerM2": 4600
-  },
-  "ANTIK": {
-   "country": "Турция",
-   "pricePerM2": 3200
-  },
-  "ALVITA": {
-   "country": "Турция",
-   "pricePerM2": 3200
-  },
-  "VALENCIA": {
-   "country": "Турция",
-   "pricePerM2": 12000
-  },
-  "KOND": {
-   "country": "Турция",
-   "pricePerM2": 2500,
-   "hidden": true
-  },
-  "SIENA": {
-   "country": "Турция",
-   "pricePerM2": 3500
-  },
-  "VESTIGE": {
-   "country": "Турция",
-   "pricePerM2": 2200
-  },
-  "HISTORIA": {
-   "country": "Турция",
-   "pricePerM2": 5500
-  },
-  "ART": {
-   "country": "Турция",
-   "pricePerM2": 3300
-  },
-  "VALS": {
-   "country": "Турция",
-   "pricePerM2": 3200,
-   "hidden": true
-  },
-  "BOYUT": {
-   "country": "Турция",
-   "pricePerM2": 3200,
-   "hidden": true
-  },
-  "VIA LIFE": {
-   "country": "Турция",
-   "pricePerM2": 2600
-  },
-  "ILLUSION": {
-   "country": "Турция",
-   "pricePerM2": 2000,
-   "hidden": true
-  },
-  "OLIVIA": {
-   "country": "Турция",
-   "pricePerM2": 1600,
-   "hidden": true
-  },
-  "VEGAS": {
-   "country": "Турция",
-   "pricePerM2": 1800,
-   "hidden": true
-  },
-  "OPTIMA": {
-   "country": "Турция",
-   "pricePerM2": 2100,
-   "hidden": true
-  },
-  "SAHARA": {
-   "country": "Турция",
-   "pricePerM2": 5700
-  },
-  "AMANA": {
-   "country": "Турция",
-   "pricePerM2": 3600
-  },
-  "AMIRAL": {
-   "country": "Турция",
-   "pricePerM2": 3000
-  },
-  "BAN-CO": {
-   "country": "Турция",
-   "pricePerM2": 2500
-  },
-  "BOSTON": {
-   "country": "Турция",
-   "pricePerM2": 5000
-  },
-  "CANNA": {
-   "country": "Турция",
-   "pricePerM2": 2000
-  },
-  "CASTOR": {
-   "country": "Турция",
-   "pricePerM2": 2300
-  },
-  "CREANTE": {
-   "country": "Турция",
-   "pricePerM2": 11000
-  },
-  "COMFORT": {
-   "country": "Турция",
-   "pricePerM2": 3500
-  },
-  "DECO": {
-   "country": "Турция",
-   "pricePerM2": 3300
-  },
-  "GABARDINE": {
-   "country": "Турция",
-   "pricePerM2": 2300
-  },
-  "GRAZIA": {
-   "country": "Турция",
-   "pricePerM2": 3300
-  },
-  "ISFAHAN": {
-   "country": "Турция",
-   "pricePerM2": 3500
-  },
-  "JULIA": {
-   "country": "Турция",
-   "pricePerM2": 6000
-  },
-  "LINE": {
-   "country": "Турция",
-   "pricePerM2": 2700
-  },
-  "LOCCA": {
-   "country": "Турция",
-   "pricePerM2": 2200
-  },
-  "LUXEMBOURG": {
-   "country": "Турция",
-   "pricePerM2": 2000
-  },
-  "MARRAKECH": {
-   "country": "Турция",
-   "pricePerM2": 4200
-  },
-  "MILLENNIUM": {
-   "country": "Турция",
-   "pricePerM2": 4800
-  },
-  "MINERVA": {
-   "country": "Турция",
-   "pricePerM2": 3200
-  },
-  "MISSHA": {
-   "country": "Турция",
-   "pricePerM2": 1800
-  },
-  "MONTANA": {
-   "country": "Турция",
-   "pricePerM2": 5800
-  },
-  "MOROCCO": {
-   "country": "Турция",
-   "pricePerM2": 3200
-  },
-  "MOTION": {
-   "country": "Турция",
-   "pricePerM2": 12000
-  },
-  "MYSTIC": {
-   "country": "Турция",
-   "pricePerM2": 3300
-  },
-  "MYSTIC LUX": {
-   "country": "Турция",
-   "pricePerM2": 3600
-  },
-  "OLIMPOS": {
-   "country": "Турция",
-   "pricePerM2": 10000
-  },
-  "ORLAND": {
-   "country": "Турция",
-   "pricePerM2": 3000
-  },
-  "QUEST": {
-   "country": "Турция",
-   "pricePerM2": 3300
-  },
-  "REGNUM": {
-   "country": "Турция",
-   "pricePerM2": 3000
-  },
-  "SOHO": {
-   "country": "Турция",
-   "pricePerM2": 4200
-  },
-  "VELAR": {
-   "country": "Турция",
-   "pricePerM2": 3500
-  },
-  "ZENITH": {
-   "country": "Турция",
-   "pricePerM2": 3900
-  },
-  "PARIS": {
-   "country": "Иран",
-   "pricePerM2": 7500
-  },
-  "VENICE": {
-   "country": "Иран",
-   "pricePerM2": 7000
-  },
-  "CLEOPATRA": {
-   "country": "Иран",
-   "pricePerM2": 12000
-  },
-  "ASHRAFI": {
-   "country": "Иран",
-   "pricePerM2": 6800
-  },
-  "TEANA": {
-   "country": "Иран",
-   "pricePerM2": 7000
-  },
-  "VERSAILLES": {
-   "country": "Иран",
-   "pricePerM2": 7500
-  },
-  "FARSI 1200": {
-   "country": "Иран",
-   "pricePerM2": 5500
-  },
-  "PERSIA LUX 1500": {
-   "country": "Иран",
-   "pricePerM2": 6000
-  },
-  "PLATINUM": {
-   "country": "Иран",
-   "pricePerM2": 7000
-  },
-  "KASHAN LUX": {
-   "country": "Иран",
-   "pricePerM2": 7800
-  },
-  "VIVALDI": {
-   "country": "Иран",
-   "pricePerM2": 14000
-  },
-  "QUM": {
-   "country": "Иран",
-   "pricePerM2": 11000
-  },
-  "RIO VISTA": {
-   "country": "Китай",
-   "pricePerM2": 20000
-  },
-  "HARMONY": {
-   "country": "Китай",
-   "pricePerM2": 24200
-  },
-  "COSAN": {
-   "country": "Китай",
-   "pricePerM2": 24200
-  },
-  "NEW PYRAMID": {
-   "country": "Китай",
-   "pricePerM2": 23700
-  },
-  "ROVER": {
-   "country": "Китай",
-   "pricePerM2": 22000
-  },
-  "COW": {
-   "country": "Китай",
-   "pricePerM2": 2500
-  },
-  "KIDS": {
-   "country": "Китай",
-   "pricePerM2": 2800
-  },
-  "MALDIVES": {
-   "country": "Китай",
-   "pricePerM2": 2700
-  },
-  "RABBIT": {
-   "country": "Китай",
-   "pricePerM2": 3000
-  },
-  "LOW RABBIT": {
-   "country": "Китай",
-   "pricePerM2": 2250
-  },
-  "MILANO": {
-   "country": "Турция",
-   "pricePerM2": 3000,
-   "sale": true
-  },
-  "LOTUS": {
-   "country": "Турция",
-   "pricePerM2": 2500,
-   "sale": true
-  },
-  "HAMEDAN": {
-   "country": "Турция",
-   "pricePerM2": 2000,
-   "sale": true
-  },
-  "ALMIRA": {
-   "country": "Турция",
-   "pricePerM2": 1000,
-   "sale": true
-  },
-  "CRISTAL": {
-   "country": "Турция",
-   "pricePerM2": 2000,
-   "sale": true
+  "note": "Рекомендованная розничная цена за 1 м² по прайсам заказчика (фото от 27.11.2026). Цена размера = площадь × цена за м². Коллекции, которых здесь нет, на витрине не показываются. Владелец меняет цены в кабинете.",
+  "collections": {
+    "MONALIZA": {
+      "country": "Турция",
+      "pricePerM2": 2300
+    },
+    "FLORIDA": {
+      "country": "Турция",
+      "pricePerM2": 2400,
+      "hidden": true
+    },
+    "ETERNAL": {
+      "country": "Турция",
+      "pricePerM2": 4000
+    },
+    "BIANCA": {
+      "country": "Турция",
+      "pricePerM2": 2500
+    },
+    "CROWN": {
+      "country": "Турция",
+      "pricePerM2": 14000
+    },
+    "TEMPO": {
+      "country": "Турция",
+      "pricePerM2": 3000
+    },
+    "VELVET": {
+      "country": "Турция",
+      "pricePerM2": 4600
+    },
+    "FLORANCE": {
+      "country": "Турция",
+      "pricePerM2": 3500
+    },
+    "VIERE": {
+      "country": "Турция",
+      "pricePerM2": 4600
+    },
+    "ANTIK": {
+      "country": "Турция",
+      "pricePerM2": 3200
+    },
+    "ALVITA": {
+      "country": "Турция",
+      "pricePerM2": 3200
+    },
+    "VALENCIA": {
+      "country": "Турция",
+      "pricePerM2": 12000
+    },
+    "KOND": {
+      "country": "Турция",
+      "pricePerM2": 2500,
+      "hidden": true
+    },
+    "SIENA": {
+      "country": "Турция",
+      "pricePerM2": 3500
+    },
+    "VESTIGE": {
+      "country": "Турция",
+      "pricePerM2": 2200
+    },
+    "HISTORIA": {
+      "country": "Турция",
+      "pricePerM2": 5500
+    },
+    "ART": {
+      "country": "Турция",
+      "pricePerM2": 3300
+    },
+    "VALS": {
+      "country": "Турция",
+      "pricePerM2": 3200,
+      "hidden": true
+    },
+    "BOYUT": {
+      "country": "Турция",
+      "pricePerM2": 3200,
+      "hidden": true
+    },
+    "VIA LIFE": {
+      "country": "Турция",
+      "pricePerM2": 2600
+    },
+    "ILLUSION": {
+      "country": "Турция",
+      "pricePerM2": 2000,
+      "hidden": true
+    },
+    "OLIVIA": {
+      "country": "Турция",
+      "pricePerM2": 1600,
+      "hidden": true
+    },
+    "VEGAS": {
+      "country": "Турция",
+      "pricePerM2": 1800,
+      "hidden": true
+    },
+    "OPTIMA": {
+      "country": "Турция",
+      "pricePerM2": 2100,
+      "hidden": true
+    },
+    "SAHARA": {
+      "country": "Турция",
+      "pricePerM2": 5700
+    },
+    "AMANA": {
+      "country": "Турция",
+      "pricePerM2": 3600
+    },
+    "AMIRAL": {
+      "country": "Турция",
+      "pricePerM2": 3000
+    },
+    "BAN-CO": {
+      "country": "Турция",
+      "pricePerM2": 2500
+    },
+    "BOSTON": {
+      "country": "Турция",
+      "pricePerM2": 5000
+    },
+    "CANNA": {
+      "country": "Турция",
+      "pricePerM2": 2000
+    },
+    "CASTOR": {
+      "country": "Турция",
+      "pricePerM2": 2300
+    },
+    "CREANTE": {
+      "country": "Турция",
+      "pricePerM2": 11000
+    },
+    "COMFORT": {
+      "country": "Турция",
+      "pricePerM2": 3500
+    },
+    "DECO": {
+      "country": "Турция",
+      "pricePerM2": 3300
+    },
+    "GABARDINE": {
+      "country": "Турция",
+      "pricePerM2": 2300
+    },
+    "GRAZIA": {
+      "country": "Турция",
+      "pricePerM2": 3300
+    },
+    "ISFAHAN": {
+      "country": "Турция",
+      "pricePerM2": 3500
+    },
+    "JULIA": {
+      "country": "Турция",
+      "pricePerM2": 6000
+    },
+    "LINE": {
+      "country": "Турция",
+      "pricePerM2": 2700
+    },
+    "LOCCA": {
+      "country": "Турция",
+      "pricePerM2": 2200
+    },
+    "LUXEMBOURG": {
+      "country": "Турция",
+      "pricePerM2": 2000
+    },
+    "MARRAKECH": {
+      "country": "Турция",
+      "pricePerM2": 4200
+    },
+    "MILLENNIUM": {
+      "country": "Турция",
+      "pricePerM2": 4800
+    },
+    "MINERVA": {
+      "country": "Турция",
+      "pricePerM2": 3200
+    },
+    "MISSHA": {
+      "country": "Турция",
+      "pricePerM2": 1800
+    },
+    "MONTANA": {
+      "country": "Турция",
+      "pricePerM2": 5800
+    },
+    "MOROCCO": {
+      "country": "Турция",
+      "pricePerM2": 3200
+    },
+    "MOTION": {
+      "country": "Турция",
+      "pricePerM2": 12000
+    },
+    "MYSTIC": {
+      "country": "Турция",
+      "pricePerM2": 3300
+    },
+    "MYSTIC LUX": {
+      "country": "Турция",
+      "pricePerM2": 3600
+    },
+    "OLIMPOS": {
+      "country": "Турция",
+      "pricePerM2": 10000
+    },
+    "ORLAND": {
+      "country": "Турция",
+      "pricePerM2": 3000
+    },
+    "QUEST": {
+      "country": "Турция",
+      "pricePerM2": 3300
+    },
+    "REGNUM": {
+      "country": "Турция",
+      "pricePerM2": 3000
+    },
+    "SOHO": {
+      "country": "Турция",
+      "pricePerM2": 4200
+    },
+    "VELAR": {
+      "country": "Турция",
+      "pricePerM2": 3500
+    },
+    "ZENITH": {
+      "country": "Турция",
+      "pricePerM2": 3900
+    },
+    "PARIS": {
+      "country": "Иран",
+      "pricePerM2": 7500
+    },
+    "VENICE": {
+      "country": "Иран",
+      "pricePerM2": 7000
+    },
+    "CLEOPATRA": {
+      "country": "Иран",
+      "pricePerM2": 12000
+    },
+    "ASHRAFI": {
+      "country": "Иран",
+      "pricePerM2": 6800
+    },
+    "TEANA": {
+      "country": "Иран",
+      "pricePerM2": 7000
+    },
+    "VERSAILLES": {
+      "country": "Иран",
+      "pricePerM2": 7500
+    },
+    "FARSI 1200": {
+      "country": "Иран",
+      "pricePerM2": 5500
+    },
+    "PERSIA LUX 1500": {
+      "country": "Иран",
+      "pricePerM2": 6000
+    },
+    "PLATINUM": {
+      "country": "Иран",
+      "pricePerM2": 7000
+    },
+    "KASHAN LUX": {
+      "country": "Иран",
+      "pricePerM2": 7800
+    },
+    "VIVALDI": {
+      "country": "Иран",
+      "pricePerM2": 14000
+    },
+    "QUM": {
+      "country": "Иран",
+      "pricePerM2": 11000
+    },
+    "RIO VISTA": {
+      "country": "Китай",
+      "pricePerM2": 20000
+    },
+    "HARMONY": {
+      "country": "Китай",
+      "pricePerM2": 24200
+    },
+    "COSAN": {
+      "country": "Китай",
+      "pricePerM2": 24200
+    },
+    "NEW PYRAMID": {
+      "country": "Китай",
+      "pricePerM2": 23700
+    },
+    "ROVER": {
+      "country": "Китай",
+      "pricePerM2": 22000
+    },
+    "COW": {
+      "country": "Китай",
+      "pricePerM2": 2500
+    },
+    "KIDS": {
+      "country": "Китай",
+      "pricePerM2": 2800
+    },
+    "MALDIVES": {
+      "country": "Китай",
+      "pricePerM2": 2700
+    },
+    "RABBIT": {
+      "country": "Китай",
+      "pricePerM2": 3000
+    },
+    "LOW RABBIT": {
+      "country": "Китай",
+      "pricePerM2": 2250
+    },
+    "LOTUS": {
+      "country": "Турция",
+      "pricePerM2": 2500,
+      "sale": true
+    },
+    "HAMEDAN": {
+      "country": "Турция",
+      "pricePerM2": 2000,
+      "sale": true
+    },
+    "ALMIRA": {
+      "country": "Турция",
+      "pricePerM2": 1000,
+      "sale": true
+    },
+    "CRISTAL": {
+      "country": "Турция",
+      "pricePerM2": 2000,
+      "sale": true
+    }
   }
- }
 }
