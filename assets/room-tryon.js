@@ -124,6 +124,12 @@
 
       const sz = st.product && st.product.sizes[st.sizeIdx];
       if ($('room-price-info')) $('room-price-info').textContent = sz ? fmtPrice(sz.retailPrice) : '';
+      const badge = $('room-size-badge');
+      if (badge) {
+        const lbl = sz ? String(sz.label || '').trim() : '';
+        badge.textContent = lbl ? 'Размер: ' + lbl : '';
+        badge.classList.toggle('hidden', !(hasRoom && lbl));
+      }
 
       document.querySelectorAll('[data-room-view]').forEach(x => {
         const on = x.dataset.roomView === (st.split > 0 ? 'after' : 'before');
@@ -176,13 +182,15 @@
 
       try {
         const sz = st.product.sizes[st.sizeIdx] || st.product.sizes[0];
+        const szLabel = sz ? String(sz.label || '').trim() : '';
+        if ($('room-loading-title')) $('room-loading-title').textContent = szLabel ? 'Примеряем размер ' + szLabel + '…' : 'Создаём фотореалистичную примерку…';
         const r = await fetch('/api/catalog', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' },
           body: JSON.stringify({
             action: 'room-preview',
             productId: st.product.id,
-            size: sz ? sz.label : '',
+            size: szLabel,
             placement: st.placement,
             image: st.roomDataUrl
           }),
@@ -196,7 +204,7 @@
         if (myReq !== st.reqId) return;
         st.aiImg = aiImg;
         st.aiDataUrl = d.image;
-        setStatus('Готово');
+        setStatus(szLabel ? 'Размер ' + szLabel : 'Готово');
       } catch (e) {
         if (myReq !== st.reqId) return;
         setError(e.name === 'TimeoutError' ? 'Генерация заняла слишком много времени. Нажмите «Повторить».' : (e.message || 'Ошибка нейросетевой примерки'));
@@ -241,7 +249,9 @@
       if (!st.aiDataUrl) return;
       const a = document.createElement('a');
       a.href = st.aiDataUrl;
-      a.download = 'kilim-primerka-' + String((st.product && st.product.sku) || 'carpet').replace(/[^a-zA-Z0-9_-]/g, '') + '.jpg';
+      const sz = st.product && st.product.sizes[st.sizeIdx];
+      const szSlug = sz ? '-' + String(sz.label || '').replace(/[^\d.,xх×]/gi, '').replace(/[х×]/gi, 'x').replace(/,/g, '.') : '';
+      a.download = 'kilim-primerka-' + String((st.product && st.product.sku) || 'carpet').replace(/[^a-zA-Z0-9_-]/g, '') + szSlug + '.jpg';
       a.click();
     });
     $('room-order-btn')?.addEventListener('click', () => {
