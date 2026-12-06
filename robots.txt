@@ -9,4 +9,32 @@ Disallow: /data/
 Disallow: /order.html
 Disallow: /sw.js
 Disallow: /*?product=
-Sitemap: https://uzor-doma.vercel.app/sitemap.xml
+
+User-agent: Yandex
+Allow: /
+Allow: /api/product?img=
+Disallow: /api/
+Disallow: /owner.html
+Disallow: /owner-calculator.html
+Disallow: /payment.html
+Disallow: /data/
+Disallow: /order.html
+Disallow: /sw.js
+Clean-param: product&utm_source&utm_medium&utm_campaign&utm_content&utm_term&yclid&gclid&fbclid /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+Sitemap: https://kilim.site/sitemap.xml

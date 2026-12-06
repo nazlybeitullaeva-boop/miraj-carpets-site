@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert/strict'); const
 process.env.NODE_ENV = 'test'; process.env.DATABASE_URL = 'postgres://unit-test'; process.env.OWNER_API_TOKEN = 'unit-owner';
 delete process.env.GEMINI_BASE_URL; delete process.env.GEMINI_MODEL;
 const memory = newDb(); const { Pool } = memory.adapters.createPg(); global.__mirazhTestPool = new Pool();
-const origin = 'https://uzor-doma.vercel.app';
+const origin = 'https://kilim.site';
 async function request(handler, body, headers = {}, method = 'POST', query) {
   let status = 200, data; const res = { setHeader() {}, status(c) { status = c; return this; }, json(v) { data = v; return this; }, end() { return this; } };
   await handler({ method, body, query, headers: { origin, 'x-requested-with': 'Mirazh', 'x-forwarded-for': headers.ip || '10.0.0.1', ...headers } }, res); return { status, data };

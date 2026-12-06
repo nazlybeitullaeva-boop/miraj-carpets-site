@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');const {newDb}=require('pg-mem');
 process.env.NODE_ENV='test';process.env.DATABASE_URL='postgres://unit-test';process.env.OWNER_API_TOKEN='unit-owner';
 const memory=newDb();const {Pool}=memory.adapters.createPg();global.__mirazhTestPool=new Pool();
-const origin='https://uzor-doma.vercel.app';
+const origin='https://kilim.site';
 async function request(handler,body,headers={},method='POST'){
  let status=200,data,out={};const res={setHeader(k,v){out[k]=v;},status(c){status=c;return this;},json(v){data=v;return this;}};
  await handler({method,body,headers:{origin,'x-requested-with':'Mirazh',...headers}},res);return {status,data,headers:out};

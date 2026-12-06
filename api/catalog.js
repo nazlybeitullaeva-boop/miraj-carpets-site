@@ -13,7 +13,7 @@ const telegram=require('../lib/telegram.cjs');
 const waitlist=require('../lib/waitlist.cjs');
 const {notify,deliver}=require('../lib/notify.cjs');
 const {paymentConfig}=require('../lib/payments/config.cjs');
-const SITE=(process.env.SITE_URL||'https://uzor-doma.vercel.app').replace(/\/$/,'');
+const SITE=(process.env.SITE_URL||'https://kilim.site').replace(/\/$/,'');
 const room=require('../lib/room-preview.cjs');const cm=require('../lib/chatmedia.cjs');
 // Room preview limits: shared through the database; per server instance when no database is connected (local stand).
 const roomHits=new Map();
@@ -26,7 +26,7 @@ async function roomLimit(bucket,max){
 const clientIp=req=>String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
 
 // Supplier photo hosts the site can show: kovry-opt.ru serves photos only after the server logs in.
-function photoAccess(){return {'kovry-opt.ru':!!(process.env.SUPPLIER_LOGIN&&process.env.SUPPLIER_PASSWORD),'carpet.msk.ru':true};}
+function photoAccess(){return {'kovry-opt.ru':true,'carpet.msk.ru':true};}
 const customerAssistantEnabled=()=>process.env.CUSTOMER_ASSISTANT==='1';
 function contacts(){
   const assistantEnabled=customerAssistantEnabled();
@@ -125,7 +125,7 @@ module.exports=async(req,res)=>{
       catch(e){if(e.name==='TimeoutError')throw a.fail(504,'Нейросеть отвечает слишком долго. Повторите попытку.');if(e.status===502)throw a.fail(502,'Сервис примерки временно недоступен. Повторите позже.');if(!e.status)console.error('room-preview',e&&e.message);throw e.status?e:a.fail(502,'Не удалось создать примерку. Повторите позже.');}
     }
     if(body.action==='chat'){// public AI consultation is available only in explicitly enabled releases
-      if(!customerAssistantEnabled())return res.status(503).json({error:'Напишите Кемалу в Telegram, он поможет с подбором и заказом.',contacts:contacts()});
+      if(!customerAssistantEnabled())return res.status(503).json({error:'Напишите консультанту в Telegram, он поможет с подбором и заказом.',contacts:contacts()});
       if(!configured())throw a.fail(503,'Чат временно недоступен — напишите нам в Telegram или WhatsApp');
       const visitor=/^[a-z0-9-]{8,40}$/.test(String(body.visitorId||''))?body.visitorId:null;
       if(!visitor)throw a.fail(400,'Обновите страницу');

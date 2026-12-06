@@ -8,7 +8,7 @@ delete process.env.VERCEL; delete process.env.TRUST_PROXY;
 const schemaPath = require.resolve('../lib/schema.cjs');
 require.cache[schemaPath] = { id: schemaPath, filename: schemaPath, loaded: true, exports: require(schemaPath).replace(/^CREATE INDEX IF NOT EXISTS mirazh_(payments|refunds|payment_log)_order.*$/gm, '') };
 global.__mirazhTestPool = new (newDb().adapters.createPg().Pool)();
-const origin = 'https://uzor-doma.vercel.app';
+const origin = 'https://kilim.site';
 
 // ---- Simulated YooKassa API ----
 const yk = { payments: new Map(), byKey: new Map(), refunds: new Map(), refundKeys: new Map(), requests: [], telegram: [], down: 0, override: null, n: 0 };

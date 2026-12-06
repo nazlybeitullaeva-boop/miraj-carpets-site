@@ -8,7 +8,7 @@ const roomUrl = 'data:image/jpeg;base64,' + jpeg.toString('base64');
 const carpet = catalog.find(p => (p.photos || []).some(x => /^https:\/\/(kovry-opt\.ru|carpet\.msk\.ru)\//.test(x.src)));
 async function call(body, headers = {}, method = 'POST') {
   let status = 200, data; const res = { setHeader() {}, status(c) { status = c; return this; }, json(v) { data = v; return this; }, end() { return this; } };
-  await api({ method, body, query: {}, headers: { origin: 'https://uzor-doma.vercel.app', 'x-requested-with': 'Mirazh', 'x-forwarded-for': '10.1.1.1', ...headers } }, res);
+  await api({ method, body, query: {}, headers: { origin: 'https://kilim.site', 'x-requested-with': 'Mirazh', 'x-forwarded-for': '10.1.1.1', ...headers } }, res);
   return { status, data };
 }
 function stubNetwork(image) {

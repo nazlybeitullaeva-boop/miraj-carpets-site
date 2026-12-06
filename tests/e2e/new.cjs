@@ -14,7 +14,7 @@ const own = (body) => fetch(B + '/api/catalog', { method: 'POST', headers: { 'Co
   ok('подписка сохранена', /Готово/.test(await p.textContent('#pm-wait-done')), await p.textContent('#pm-wait-done'));
   await p.screenshot({ path: S + '/new-wait.png' });
   const back = await own({ action: 'stock-set', id: id.replace(/-(oval|round|runner|square)$/, ''), status: 'in' });
-  ok('снова в наличии → уведомление Кемалу', back.backInStock && back.backInStock.available >= 1, JSON.stringify(back.backInStock));
+  ok('снова в наличии → уведомление консультанту', back.backInStock && back.backInStock.available >= 1, JSON.stringify(back.backInStock));
   // checkout: Moscow courier or regions, no pickup and no Crimea
   await p.click('#pm-add-cart'); await p.goto(B + '/'); await p.waitForSelector('.rug-card');
   await p.click('#btn-open-cart'); await p.click('#btn-proceed-checkout'); await p.waitForSelector('#checkout-modal:not(.hidden)');
@@ -29,7 +29,7 @@ const own = (body) => fetch(B + '/api/catalog', { method: 'POST', headers: { 'Co
   await p.fill('#co-comment', 'после обеда');
   await p.check('#co-terms-ack'); await p.locator('#checkout-form button[type=submit]').last().click(); await p.waitForTimeout(1200);
   const wa = decodeURIComponent((await p.getAttribute('#co-receipt-box a[href*="wa.me"]', 'href')).split('text=')[1]);
-  ok('сообщение Кемалу: доставка, оплата, комментарий, номер заявки', /Другой регион России — СДЭК/.test(wa) && /после обеда/.test(wa) && /заявка З-/.test(wa), wa.replace(/\n+/g, ' | ').slice(0, 400));
+  ok('сообщение консультанту: доставка, оплата, комментарий, номер заявки', /Другой регион России — СДЭК/.test(wa) && /после обеда/.test(wa) && /заявка З-/.test(wa), wa.replace(/\n+/g, ' | ').slice(0, 400));
   await p.screenshot({ path: S + '/new-checkout.png', fullPage: false });
   // chat
   await p.click('#checkout-close').catch(() => {}); await p.goto(B + '/'); await p.waitForSelector('.rug-card');

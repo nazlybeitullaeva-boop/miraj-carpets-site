@@ -9,7 +9,7 @@ process.env.TELEGRAM_BOT_TOKEN = '12345:' + 'X'.repeat(35);
 process.env.MANAGER_TELEGRAM = 'Kemal_Mark_X';
 process.env.AI_MANAGER_TELEGRAM = 'old_assistant';
 delete process.env.CUSTOMER_ASSISTANT;
-const origin = process.env.SITE_URL || 'https://uzor-doma.vercel.app';
+const origin = process.env.SITE_URL || 'https://kilim.site';
 const { Pool } = newDb().adapters.createPg();
 global.__mirazhTestPool = new Pool();
 const catalogApi = require('../api/catalog.js');

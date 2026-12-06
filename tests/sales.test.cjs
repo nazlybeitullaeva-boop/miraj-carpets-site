@@ -5,7 +5,7 @@ process.env.NODE_ENV = 'test'; process.env.DATABASE_URL = 'postgres://unit-test'
 delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_MODEL; delete process.env.GEMINI_CHAT_MODEL;
 process.env.TELEGRAM_BOT_TOKEN = '123456:' + 'B'.repeat(35); process.env.TELEGRAM_CHAT_ID = '999';
 const memory = newDb(); const { Pool } = memory.adapters.createPg(); global.__mirazhTestPool = new Pool();
-const origin = 'https://uzor-doma.vercel.app';
+const origin = 'https://kilim.site';
 const api = require('../api/catalog.js'), tg = require('../lib/telegram.cjs'), S = require('../lib/sales.cjs'), ai = require('../lib/ai.cjs');
 const pool = () => global.__mirazhTestPool;
 async function request(body, headers = {}, query) {

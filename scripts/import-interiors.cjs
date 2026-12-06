@@ -3,7 +3,7 @@
 // Files: <carpet id>__living.jpg | __bedroom.jpg | __hallway.jpg | __dining.jpg | __kids.jpg (see docs/TASK-GEMINI-INTERIORS.md).
 // Usage: OWNER_API_TOKEN=... node scripts/import-interiors.cjs <folder> [https://site]
 const fs = require('fs'), path = require('path');
-const dir = process.argv[2], site = (process.argv[3] || process.env.SITE_URL || 'https://uzor-doma.vercel.app').replace(/\/$/, '');
+const dir = process.argv[2], site = (process.argv[3] || process.env.SITE_URL || 'https://kilim.site').replace(/\/$/, '');
 const key = process.env.OWNER_API_TOKEN;
 if (!dir || !key) { console.error('Нужно: OWNER_API_TOKEN=... node scripts/import-interiors.cjs <папка с фото>'); process.exit(1); }
 const ROOMS = { living: 'Интерьер: гостиная', bedroom: 'Интерьер: спальня', dining: 'Интерьер: столовая', hallway: 'Интерьер: прихожая', kids: 'Интерьер: детская' };

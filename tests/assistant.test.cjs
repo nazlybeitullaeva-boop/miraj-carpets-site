@@ -4,7 +4,7 @@ process.env.NODE_ENV = 'test'; process.env.DATABASE_URL = 'postgres://unit-test'
 process.env.MANAGER_PHONE = '+7 978 798-13-05'; process.env.MANAGER_TELEGRAM = 'Kemal_Mark_X';
 delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_MODEL; delete process.env.GEMINI_CHAT_MODEL;
 const memory = newDb(); const { Pool } = memory.adapters.createPg(); global.__mirazhTestPool = new Pool();
-const origin = 'https://uzor-doma.vercel.app';
+const origin = 'https://kilim.site';
 async function request(handler, body, headers = {}, method = 'POST', query) {
   let status = 200, data; const res = { setHeader() {}, status(c) { status = c; return this; }, json(v) { data = v; return this; }, end() { return this; } };
   await handler({ method, body, query, headers: { origin, 'x-requested-with': 'Mirazh', 'x-forwarded-for': headers.ip || '10.0.0.1', ...headers } }, res); return { status, data };
@@ -411,7 +411,7 @@ test('follow-ups: sizes in words, a named model without the size, the model reme
   const list = await ai.products(async () => ({ collections: require('../data/pricing.json').collections }), null);
   const f = ai.relevant(list, ai.norm('Paris 4140 PIGEON два на два'), {});
   assert.deepEqual(f.sizeMissing, [2, 2]); assert.equal(f[0].name, 'Paris 4140 PIGEON', 'the model is shown with the sizes it has');
-  assert.equal(ai.plainLinks('из каталога [https://uzor-doma.vercel](https://uzor-doma.vercel).app/#catalog](https://uzor-doma.vercel.app/#catalog) (можно'), 'из каталога https://uzor-doma.vercel.app/#catalog (можно');
+  assert.equal(ai.plainLinks('из каталога [https://kilim.site](https://kilim.site)/#catalog](https://kilim.site/#catalog) (можно'), 'из каталога https://kilim.site/#catalog (можно');
   assert.equal(ai.plainLinks('Смотрите [каталог](https://x.ru/a).'), 'Смотрите каталог https://x.ru/a.');
   // Site chat keeps light formatting; messengers get plain text.
   assert.equal(ai.plainLinks('## Варианты\n* **Ковёр** 2x3\n- второй'), 'Варианты\n• **Ковёр** 2x3\n• второй');

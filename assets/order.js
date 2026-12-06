@@ -22,7 +22,7 @@
     const help = el('div', 'card'); help.append(el('div', 'muted', 'Вопросы по заказу'));
     const msg = `Здравствуйте! Вопрос по заказу ${o.number}`, btns = el('div', 'btns');
     if (c.phone) { const w = el('a', 'wa', 'WhatsApp'); w.href = 'https://wa.me/' + c.phone.replace(/\D/g, '').replace(/^8/, '7') + '?text=' + encodeURIComponent(msg); w.target = '_blank'; btns.append(w); }
-    const t = el('a', 'tg', 'Написать Кемалу'); t.onclick = () => navigator.clipboard?.writeText(msg).catch(() => {}); t.href = 'https://t.me/' + (c.telegram || 'Kemal_Mark_X') + '?text=' + encodeURIComponent(msg); t.target = '_blank'; t.rel = 'noopener noreferrer'; btns.append(t);
+    const t = el('a', 'tg', 'Написать консультанту'); t.onclick = () => navigator.clipboard?.writeText(msg).catch(() => {}); t.href = 'https://t.me/' + (c.telegram || 'Kemal_Mark_X') + '?text=' + encodeURIComponent(msg); t.target = '_blank'; t.rel = 'noopener noreferrer'; btns.append(t);
     help.append(btns);
     if (o.kind === 'order' && o.status === 'done' && o.items.length) {
       const form = el('form', 'card');

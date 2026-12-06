@@ -69,7 +69,7 @@ test('Telegram analysis uses the room image and caption, returns grounded photos
     sent.push({method:url.split('/').at(-1),body:options.body instanceof FormData?options.body:JSON.parse(options.body)});
     return {ok:true,json:async()=>({ok:true,result:{}})};
   };
-  const ctx={pool,stock:{},siteUrl:'https://uzor-doma.vercel.app',effectivePricing:async()=>require('../data/pricing.json'),limit:async()=>{},notify:async()=>{},fetch};
+  const ctx={pool,stock:{},siteUrl:'https://kilim.site',effectivePricing:async()=>require('../data/pricing.json'),limit:async()=>{},notify:async()=>{},fetch};
   await pool.query("INSERT INTO mirazh_leads(id,number,kind,status,details) VALUES('photo-order','З-261203-2011','order','new',$1)",[JSON.stringify({chatKey:'tg:201'})]);
   const send=(id,data)=>telegram.handle({update_id:id,message:{chat:{id:201,type:'private'},from:{id:201},...data}},ctx);
   await send(101,{photo:[{file_id:roomId}],caption:'Подберите к этому интерьеру до 30 тыс'});

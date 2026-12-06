@@ -23,6 +23,8 @@ function createServer({ port = Number(process.env.PORT) || 3000, host = process.
       const landing = route.match(/^\/kovry\/([\w-]+)\/?$/);
       if (landing) { route = '/api/product'; query.landing = landing[1]; }
       if (route === '/sitemap.xml') { route = '/api/product'; query.sitemap = '1'; }
+      if (route === '/llms.txt') { route = '/api/product'; query.llms = '1'; }
+      if (route === '/llms-full.txt') { route = '/api/product'; query.llms = 'full'; }
       if (route === '/api/yookassa-webhook') { route = '/api/payment'; query.hook = 'yookassa'; }
       if (route === '/api/telegram-webhook') { route = '/api/catalog'; query.hook = 'telegram'; }
       if (route.startsWith('/api/')) {
@@ -42,6 +44,25 @@ function createServer({ port = Number(process.env.PORT) || 3000, host = process.
       if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; return res.end('Not found'); }
       if (rel.startsWith('owner')) { res.setHeader('X-Robots-Tag', 'noindex, nofollow'); res.setHeader('Cache-Control', 'no-store'); }
       res.setHeader('Content-Type', TYPES[path.extname(rel)] || 'application/octet-stream');
+      if (rel === 'index.html' && (process.env.YANDEX_VERIFICATION || process.env.GOOGLE_VERIFICATION || process.env.YANDEX_METRIKA_ID || process.env.GA4_ID)) {
+        let html = fs.readFileSync(file, 'utf8');
+        let inject = '';
+        if (process.env.YANDEX_VERIFICATION) inject += `<meta name="yandex-verification" content="${String(process.env.YANDEX_VERIFICATION).replace(/"/g, '')}"/>`;
+        if (process.env.GOOGLE_VERIFICATION) inject += `<meta name="google-site-verification" content="${String(process.env.GOOGLE_VERIFICATION).replace(/"/g, '')}"/>`;
+        if (/^\d+$/.test(process.env.YANDEX_METRIKA_ID || '')) {
+          const ymId = process.env.YANDEX_METRIKA_ID;
+          inject += `<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(${ymId},"init",{clickmap:true,trackLinks:true,accurateTrackBounce:true,webvisor:true,ecommerce:"dataLayer"});</script>`;
+        }
+        if (/^G-[A-Z0-9]+$/.test(process.env.GA4_ID || '')) {
+          const ga = process.env.GA4_ID;
+          inject += `<script async src="https://www.googletagmanager.com/gtag/js?id=${ga}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${ga}');</script>`;
+        }
+        html = html.replace('</head>', inject + '</head>');
+        res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+        return res.end(html);
+      }
+      if (rel === 'index.html') res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      else if (rel.startsWith('assets/')) res.setHeader('Cache-Control', 'public, max-age=2592000');
       fs.createReadStream(file).pipe(res);
     } catch (e) { console.error('request failed', req.method, u.pathname, e.message); if (!res.headersSent) { res.statusCode = 500; res.end('Server error'); } }
   });
