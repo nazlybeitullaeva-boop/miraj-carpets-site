@@ -87,13 +87,14 @@ function scheduler() {
     const stockMod = require('../lib/stock.cjs');
     const notify = require('../lib/notify.cjs');
     let busy = false;
-    const bootRecover = async () => { try { const p = await db.pool(); if (p) await aiQueue.recoverStuck(p); } catch {} };
+    const bootRecover = async () => { try { if (db.configured()) { const p = await db.db(); if (p) await aiQueue.recoverStuck(p); } } catch {} };
     bootRecover();
     const drainDelay = async () => {
       if (busy) return;
       busy = true;
       try {
-        const p = await db.pool();
+        if (!db.configured()) return;
+        const p = await db.db();
         if (!p) return;
         const pricing = await stockMod.effectivePricing(p);
         const ctx = {
