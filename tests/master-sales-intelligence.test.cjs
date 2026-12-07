@@ -292,3 +292,83 @@ test('9. Exact 07.12.2026 23:45-23:54 MSK Telegram Business dialogue reproductio
   assert.equal((r11.products || []).length, 0, 'BUG-08: Must NOT send another carpet batch');
   assert.ok(r11.brief && r11.brief.includes(chosenProd.name) && r11.brief.includes(chosenProd.sku), 'BUG-08: Kemal brief must include chosen model & SKU');
 });
+
+
+test('10. Exact 08.12.2026 00:45-00:55 MSK scenario + Hybrid Recommendation Engine (diversity, warm palette, blue exclusion, cat practicality)', async () => {
+  // Unit check of Hybrid Recommendation Engine directly on full catalog
+  const rankedWarm = ENG.rankCandidates(catalogList, {
+    budget: 25000,
+    size: [2, 3],
+    avoidColors: ['Синий'],
+    warmPalette: true,
+    petsOrKids: true,
+    room: 'Гостиная',
+    rejected: ['kovry-opt-50599'],
+    shown: ['kovry-opt-41883', 'kovry-opt-50599', 'kovry-opt-38762'],
+    excludeShown: true,
+    limit: 12
+  });
+  assert.ok(rankedWarm.length >= 3, 'Hybrid engine must find >= 3 warm 2x3 carpets under 25k without blue');
+  // Top 3 must have distinct collections (diversity-aware) and ZERO blue / ZERO >25k / ZERO oval
+  const top3 = rankedWarm.slice(0, 3);
+  const cols = new Set(top3.map(r => String(r.product.collection).toLowerCase()));
+  assert.equal(cols.size, 3, 'Top-3 must come from 3 distinct collections');
+  for (const r of top3) {
+    assert.ok(r.bestSize.retailPrice <= 25000, 'Budget 25k respected');
+    assert.ok(!/blue|navy|синий|голуб/i.test(`${r.product.name} ${(r.product.colors || []).join(' ')}`), 'ZERO blue leaked: ' + r.product.name);
+    assert.ok(!/овальн|кругл/i.test(String(r.bestSize.label)), 'ZERO oval/round leaked for rectangular 2x3: ' + r.bestSize.label);
+  }
+
+  // Sequential live-style reproduction starting from the EXACT poisoned 00:45 state
+  const pricing = require('../data/pricing.json');
+  const mockPool = { query: async () => ({ rows: [] }) };
+  const chat = {
+    key: 'tg-b:2106345410',
+    history: [{ role: 'user', text: 'старый чат', at: new Date(Date.now() - 3600000).toISOString() }],
+    state: {
+      stage: 'selection',
+      prefs: { room: 'Гостиная', size: [2, 3], avoid: ['Бежевый', 'Серый', 'Белый'], shape: 'овальный', budget: 25000, colors: ['Синий'], design: 'Современный' },
+      batch: ['kovry-opt-41883', 'kovry-opt-50599', 'kovry-opt-38762'],
+      shown: ['kovry-opt-41883', 'kovry-opt-50599', 'kovry-opt-38762'],
+      focus: { id: 'kovry-opt-50599', size: '2x3 м · прямоугольный' },
+      sent: {}, quoted: {}, asked: 0, at: new Date(Date.now() - 3600000).toISOString()
+    }
+  };
+  const ctx = {
+    pool: mockPool, channel: 'business', effectivePricing: async () => pricing,
+    limit: async () => true, client: { name: 'Назлы', telegramUser: 'nazly' }, siteUrl: 'https://kilim.site'
+  };
+  const say = async (text) => {
+    const out = await ai.answer(text, chat, ctx);
+    chat.history.push({ role: 'user', text, at: new Date().toISOString() });
+    if (out) chat.history.push({ role: 'model', text: out.reply, at: new Date().toISOString() });
+    return out;
+  };
+
+  // Step 1: Open-ended greeting with «не разбираюсь» -> resets stale blue/oval/avoid-beige state & qualifies!
+  const s1 = await say('Здравствуйте! Хочу обновить интерьер гостиной. Думаю, что красивый ковёр мог бы сделать её уютнее, но совершенно не разбираюсь в коврах и не знаю, какой лучше выбрать.');
+  assert.equal((s1.products || []).length, 0, 'Must qualify first, never dump blue carpets on greeting');
+  assert.equal(chat.state.focus, null, 'Stale MYSTIC focus must be cleared');
+  assert.ok(!(chat.state.prefs.avoid || []).includes('Бежевый'), 'Stale avoid-Бежевый must be cleared');
+
+  // Step 2: Light beige sofa, wooden floor, doubts about blue -> captures doubtColors=['Синий']
+  const s2 = await say('У меня светло-бежевый диван, деревянный пол и светлая мебель. Боюсь, что синий ковёр будет слишком выделяться.');
+  assert.ok((chat.state.prefs.doubtColors || []).includes('Синий'), 'Must capture blue doubt');
+  assert.ok(!(chat.state.prefs.colors || []).includes('Синий'), 'Blue doubt must NOT become wanted color');
+
+  // Step 3: 2x3, <=25k, cat, «Какой ковёр вы бы рекомендовали лично мне и почему?» -> concrete recommendations, NOT generic size article!
+  const s3 = await say('Мне хочется, чтобы гостиная выглядела дорого и уютно. Размер ковра 2×3 метра, бюджет до 25 000 рублей. Дома есть кошка, поэтому важна практичность. Какой ковёр вы бы рекомендовали лично мне и почему?');
+  assert.ok(!/Спальня: под кроватью/.test(s3.reply), 'Must NEVER return generic size guide for living/bedroom/dining!');
+  assert.ok(s3.products && s3.products.length >= 1 && s3.products.length <= 3, 'Must return 1..3 concrete recommended carpets');
+
+  // Step 4: «Синий цвет мне не нравится. Покажите три совершенно другие модели в тёплых благородных оттенках»
+  const s4 = await say('Синий цвет мне не нравится. Покажите три совершенно другие модели в тёплых благородных оттенках и объясните преимущества каждой конкретно для моего интерьера. Остальные мои требования остаются прежними.');
+  assert.ok((chat.state.prefs.avoid || []).includes('Синий'), '«Синий цвет мне не нравится» MUST add Синий to avoid!');
+  assert.ok(!(chat.state.prefs.colors || []).includes('Синий'), '«Синий» must NEVER be in wanted colors!');
+  assert.ok(s4.products && s4.products.length === 3, 'Must return 3 warm non-blue models');
+  for (const id of s4.products) {
+    const p = byId.get(id);
+    assert.ok(!/blue|navy|синий/i.test(`${p.name} ${(p.colors || []).join(' ')}`), 'ZERO blue in warm recommendation: ' + p.name);
+    assert.ok(!s3.products.includes(id), 'Must be completely different models from step 3');
+  }
+});
