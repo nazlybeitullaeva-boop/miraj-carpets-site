@@ -187,3 +187,108 @@ test('8. Room context isolation: Гостиная <-> Спальня never mix b
   const bedFirst = S.pickRef('сравни первый для спальни', state, byId, { room: 'Спальня' });
   assert.equal(bedFirst.id, catalogList[3].id);
 });
+
+
+test('9. Exact 07.12.2026 23:45-23:54 MSK Telegram Business dialogue reproduction (BUG-01..BUG-10)', async () => {
+  const pricing = require('../data/pricing.json');
+  const mockPool = { query: async () => ({ rows: [] }) };
+  // Start with the EXACT poisoned stale state from 12:28 MSK (budget 12000, Спальня, avoid Бежевый/Серый)
+  const chat = {
+    key: 'tg-b:2106345410',
+    history: [{ role: 'user', text: 'старый запрос про спальню', at: new Date(Date.now() - 10 * 3600000).toISOString() }],
+    state: {
+      stage: 'selection',
+      prefs: { room: 'Спальня', budget: 12000, size: [2, 3], avoid: ['Бежевый', 'Серый'] },
+      batch: ['kovry-opt-36198-round', 'kovry-opt-48803', 'kovry-opt-48806'],
+      shown: ['kovry-opt-36198-round', 'kovry-opt-48803', 'kovry-opt-48806'],
+      focus: null, sent: {}, quoted: {}, asked: 0, at: new Date(Date.now() - 10 * 3600000).toISOString()
+    }
+  };
+  const ctx = {
+    pool: mockPool,
+    channel: 'business',
+    effectivePricing: async () => pricing,
+    limit: async () => true,
+    client: { name: 'Назлы', telegramUser: 'nazly' },
+    siteUrl: 'https://kilim.site'
+  };
+  const say = async (text) => {
+    const out = await ai.answer(text, chat, ctx);
+    chat.history.push({ role: 'user', text, at: new Date().toISOString() });
+    if (out) chat.history.push({ role: 'model', text: out.reply, at: new Date().toISOString() });
+    return out;
+  };
+
+  // Turn 1 (BUG-01 + BUG-10): Fresh greeting must reset stale 12000 bedroom state and NOT dump 3 random carpets
+  const r1 = await say('Здравствуйте, хочу купить красивый ковёр, но пока не знаю какой.');
+  assert.equal((r1.products || []).length, 0, 'BUG-01: Must NOT dump carpets on open-ended greeting');
+  assert.notEqual(r1.sendPhotos, true);
+  assert.equal(chat.state.prefs.budget, undefined, 'BUG-10: Stale 12000 budget must be cleared');
+
+  // Turn 2 (BUG-01 + BUG-02): Room only — still qualifying, no premature dump
+  const r2 = await say('В гостиную. Хочется чего-нибудь красивого и уютного.');
+  assert.equal((r2.products || []).length, 0, 'BUG-01/02: Must qualify before dumping');
+
+  // Turn 3 (BUG-02): Sofa color — still qualifying or no repeat dump
+  const r3 = await say('Диван у меня бежевый, мебель светлая.');
+  assert.ok(!r3.reply.includes('BANCO P1043'), 'BUG-02/03: Must not dump stale BANCO 2x2 round');
+
+  // Turn 4 (BUG-03): Size 2x3
+  const r4 = await say('Размер примерно 2×3 метра.');
+  assert.ok(!r4.reply.includes('BANCO P1043'), 'BUG-03: Must not return 2x2 round for 2x3 request');
+
+  // Turn 5 (BUG-03): Budget 25000 + cat -> max 3 carpets, all <= 25000
+  const r5 = await say('До 25 тысяч рублей. Главное, чтобы легко чистился, у меня дома кошка.');
+  assert.ok(r5.products && r5.products.length >= 1 && r5.products.length <= 3, 'Must return 1..3 carpets');
+  for (const id of r5.products) {
+    const p = byId.get(id);
+    assert.ok(p.sizes.some(s => s.retailPrice && s.retailPrice <= 25000), 'Budget 25000 violated for ' + id);
+  }
+  const batch5 = [...chat.state.batch];
+
+  // Turn 6 (BUG-02): Disliked -> new batch without repeating rejected models
+  const r6 = await say('Нет, ничего не понравилось. Слишком скучные. Хочется чего-нибудь поинтереснее и немного темнее.');
+  assert.ok(r6.products && r6.products.length >= 1 && r6.products.length <= 3);
+  const batch6 = [...chat.state.batch];
+  assert.ok(batch6.length >= 2, 'Need at least 2 models in refined batch');
+  const chosenId = batch6[1];
+  const chosenProd = byId.get(chosenId);
+
+  // Turn 7 (BUG-04 + BUG-05 + BUG-06): «Второй понравился. Из чего он сделан?» -> exact SKU material, NO model switch, NO photos
+  const r7 = await say('Второй понравился. Из чего он сделан?');
+  assert.equal(chat.state.focus.id, chosenId, 'BUG-04: Focus must lock onto exact #2 model');
+  assert.equal(chat.state.likedId, chosenId, 'BUG-04: likedId must lock onto exact #2 model');
+  assert.ok(r7.reply.includes(chosenProd.name), 'BUG-05: Reply must name the exact #2 carpet');
+  assert.ok(/Состав:/i.test(r7.reply), 'BUG-05: Must give exact SKU composition, not generic lecture');
+  assert.equal((r7.products || []).length, 0, 'BUG-06: Must not auto-blast photos on text spec question');
+  assert.equal(r7.sendPhotos, false);
+
+  // Turn 8 (BUG-04 + BUG-05 + BUG-06): «А какая плотность, высота ворса и страна производства?» -> exact SKU specs, NO photos
+  const r8 = await say('А какая плотность, высота ворса и страна производства?');
+  assert.equal(chat.state.focus.id, chosenId, 'BUG-04: Must stay on exact chosen model');
+  assert.ok(r8.reply.includes(chosenProd.name), 'BUG-05: Must name exact model');
+  assert.ok(/Плотность:|Высота ворса:|Страна производства:/i.test(r8.reply), 'BUG-05: Must return real specs, not KB definition');
+  assert.equal((r8.products || []).length, 0, 'BUG-06: No duplicate photos');
+  assert.equal(r8.sendPhotos, false);
+
+  // Turn 9 (BUG-06): Explicit photo request -> sends photos of chosen carpet
+  const r9 = await say('Покажите его поближе и с разных ракурсов.');
+  assert.equal(chat.state.focus.id, chosenId);
+  assert.ok((r9.media || []).length >= 1 || /Дополнительных фото/.test(r9.reply));
+
+  // Turn 10 (BUG-07): Avito competitor + discount on THIS exact carpet -> keeps focus, NO cheaperAlternatives dump
+  const r10 = await say('А на Авито я видела похожий дешевле. А скидку можете сделать? Если договоримся по цене, я готова купить именно этот ковёр.');
+  assert.equal(chat.state.focus.id, chosenId, 'BUG-07: Must keep selected carpet during price negotiation');
+  assert.ok(r10.reply.includes(chosenProd.name), 'BUG-07: Must reference the chosen carpet');
+  assert.equal((r10.products || []).length, 0, 'BUG-07: Must NOT dump 3 new carpets on Avito/discount objection');
+  assert.equal(r10.sendPhotos, false);
+
+  // Turn 11 (BUG-08): Owner price approval + «Пока заказ не оформляйте» -> hard handoff, NO order, NO new carpets!
+  const r11 = await say('Хорошо, хочу согласовать окончательную цену с владельцем. Пока заказ не оформляйте.');
+  assert.equal(r11.handoff, true, 'BUG-08: Must hand off to owner Kemal');
+  assert.equal(r11.reason, 'discount', 'BUG-08: Handoff reason must be discount');
+  assert.equal(r11.intent, 'none', 'BUG-08: Must NEVER create an order when buyer says «не оформляйте»');
+  assert.equal(r11.order, null, 'BUG-08: order must be null');
+  assert.equal((r11.products || []).length, 0, 'BUG-08: Must NOT send another carpet batch');
+  assert.ok(r11.brief && r11.brief.includes(chosenProd.name) && r11.brief.includes(chosenProd.sku), 'BUG-08: Kemal brief must include chosen model & SKU');
+});
