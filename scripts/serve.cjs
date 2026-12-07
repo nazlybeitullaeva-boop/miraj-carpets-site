@@ -96,10 +96,14 @@ function scheduler() {
         if (!db.configured()) return;
         const p = await db.db();
         if (!p) return;
-        const pricing = await stockMod.effectivePricing(p);
+        const basePricing = require('../data/pricing.json');
+        const effectivePricing = async () => {
+          try { const r = (await p.query("SELECT value FROM mirazh_settings WHERE key='pricing'")).rows[0]; return (r && r.value) || basePricing; }
+          catch { return basePricing; }
+        };
         const ctx = {
           pool: p,
-          effectivePricing: () => Promise.resolve(pricing),
+          effectivePricing,
           limit: async () => true,
           createLead: d => leads.create(p, d),
           notify: n => notify.emit(p, n),
