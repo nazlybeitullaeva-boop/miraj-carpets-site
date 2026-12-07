@@ -181,3 +181,55 @@ test('full 16-defect Section-1 dialogue sequentially without memory reset: 0 bud
   const r11 = await ai.answer('Выбери один оптимальный ковёр в гостиную до 25 000 ₽', chat, ctx);
   assert.equal((r11.products || []).length, 1, 'Defect 16: pick 1 optimal carpet');
 });
+
+
+test('14 typed Function Calling tools + strict shown-card reference resolution', async () => {
+  const TOOLS = require('../lib/ai-tools.cjs');
+  const S = require('../lib/sales.cjs');
+  const ENG = require('../lib/ai-engine.cjs');
+  const expectedTools = [
+    'search_catalog', 'get_product_details', 'get_variant_price', 'check_stock',
+    'get_product_photos', 'compare_products', 'calculate_price', 'calculate_dimensions',
+    'get_delivery_rules', 'get_payment_rules', 'get_customer_context',
+    'update_customer_context', 'create_order_draft', 'request_owner_confirmation'
+  ];
+  const actualNames = TOOLS.TOOL_DEFS.map(t => t.function.name);
+  assert.deepEqual(actualNames, expectedTools);
+
+  const P = require('../assets/pricing.js');
+  const list = P.prepare(require('../data/catalog.json'), require('../data/pricing.json'), require('../data/collections.json'));
+  const byId = new Map(list.map(p => [p.id, p]));
+  const sample3 = list.slice(0, 3);
+  const bedroom2 = list.slice(3, 5);
+  const state = {
+    prefs: { room: 'Гостиная', budget: 35000 },
+    batch: sample3.map(p => p.id),
+    shown: [...sample3.map(p => p.id), ...bedroom2.map(p => p.id)],
+    likedId: sample3[1].id,
+    focus: { id: sample3[1].id, size: '' },
+    contexts: { 'Спальня': { prefs: { room: 'Спальня' }, batch: bedroom2.map(p => p.id) } }
+  };
+
+  assert.equal(S.pickRef('покажи второй вариант подробнее', state, byId, {}).id, sample3[1].id);
+  assert.equal(S.pickRef('а последний сколько стоит?', state, byId, {}).id, sample3[2].id);
+  assert.equal(S.pickRef('вернёмся к тому, что понравился', state, byId, {}).id, sample3[1].id);
+  assert.equal(S.pickRef('первый для спальни покажи', state, byId, { room: 'Спальня' }).id, bedroom2[0].id);
+  assert.deepEqual(ENG.extractReferences('сравни первый и последний', 3), [1, 3]);
+
+  const trace = { calls: [] };
+  const env = { list, stock: {}, api: { relevant: ai.relevant, norm: ai.norm }, siteUrl: 'https://kilim.site', state, byId, trace };
+  assert.equal(TOOLS.executeTool('get_variant_price', { productId: sample3[0].id }, env).id, sample3[0].id);
+  assert.equal(TOOLS.executeTool('check_stock', { productId: sample3[0].id }, env).id, sample3[0].id);
+  assert.equal(TOOLS.executeTool('get_product_photos', { productId: sample3[0].id }, env).id, sample3[0].id);
+  assert.equal(TOOLS.executeTool('calculate_price', { widthM: 2, lengthM: 3, pricePerM2: 3500 }, env).areaM2, 6);
+  assert.ok(TOOLS.executeTool('calculate_dimensions', { sofaWidthM: 2.4 }, env).recommendations.length >= 1);
+  assert.equal(TOOLS.executeTool('get_payment_rules', { city: 'Казань' }, env).onlinePaymentOnSite, false);
+  assert.equal(TOOLS.executeTool('get_customer_context', {}, env).likedProduct.id, sample3[1].id);
+  assert.equal(TOOLS.executeTool('update_customer_context', { budget: 28000 }, env).updated, true);
+  assert.equal(TOOLS.executeTool('create_order_draft', { productId: sample3[0].id, qty: 1 }, env).created, true);
+  assert.equal(TOOLS.executeTool('request_owner_confirmation', { reason: 'discount', summary: 'Просит скидку 10%' }, env).accepted, true);
+  const cmp = TOOLS.executeTool('compare_products', { productIds: [sample3[0].id, sample3[2].id] }, env);
+  assert.equal(cmp.doNotReplaceBatch, true);
+  assert.equal(cmp.comparison.length, 2);
+  assert.deepEqual(trace.comparedIds, [sample3[0].id, sample3[2].id]);
+});

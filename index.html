@@ -1374,7 +1374,8 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       img.dataset.orig = ph.src; img.src = imgSrc(ph.src, 1920);
       document.getElementById('lb-fill').style.backgroundImage = `url('${imgSrc(ph.src, 640)}')`;
       img.style.transform = `scale(${state.lbZoom})`;
-      document.getElementById('lb-caption').textContent = `${state.lbIdx + 1} / ${state.lbPhotos.length} — ${ph.label}`;
+      const isAiPh = Boolean(ph && (ph.isAi || ph.ai));
+      document.getElementById('lb-caption').textContent = `${state.lbIdx + 1} / ${state.lbPhotos.length}${isAiPh ? ' · AI-визуализация' : ''}`;
       document.getElementById('lb-zoom-val').textContent = Math.round(state.lbZoom * 100) + '%';
       for (const id of ['lb-prev', 'lb-next']) document.getElementById(id).style.display = state.lbPhotos.length > 1 ? '' : 'none';
     }
@@ -1392,7 +1393,6 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       state.activeSizeIdx = sizeIdx;
       { const pv = PRODUCTS.find(x => x.id === id); if (pv) track('view', pv.baseId || id); }
       state.activePhotoIdx = 0;
-      state.galleryMode = 'all';
       state.activeTab = 'specs';
       renderProductModal();
       document.getElementById('product-modal').classList.remove('hidden');
@@ -1416,25 +1416,20 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       if (!p) return;
       const sz = p.sizes[state.activeSizeIdx] || p.sizes[0];
       const allGallery = getProductGallery(p);
-      const curatedRaw = (window.KILIM_GEN_MANIFEST && window.KILIM_GEN_MANIFEST[p.baseId || p.id] && window.KILIM_GEN_MANIFEST[p.baseId || p.id].orderedGallery) || p.orderedGallery;
-      const curated = Array.isArray(curatedRaw) && curatedRaw.length ? curatedRaw.map(ph => ({ ...ph, isAi: Boolean(ph.ai), cls: 'scale-100 object-center' })) : null;
-      const carpetGallery = curated ? curated.filter(g => !g.isAi) : (p.carpetPhotos && p.carpetPhotos.length ? p.carpetPhotos : allGallery.filter(g => !/интерьер|ai-визуализац/i.test(g.label || '') && !/detail-[12]\.webp/i.test(g.src || ''))).map(ph => ({ ...ph, isAi: false, cls: ph.cls || 'scale-100 object-center' }));
-      const interiorGallery = curated ? curated.filter(g => g.isAi) : (p.interiorPhotos && p.interiorPhotos.length ? p.interiorPhotos : allGallery.filter(g => /интерьер|ai-визуализац/i.test(g.label || ''))).map(ph => ({ ...ph, isAi: Boolean(ph.ai || /ai-визуализац|интерьер/i.test(ph.label || '')), cls: ph.cls || 'scale-100 object-center' }));
-      // Strict Altyn order when curated orderedGallery exists; otherwise #1 original top-down, #2 AI interior, #3..N remaining
-      const unifiedGallery = curated || (() => {
-        const u = [];
-        if (carpetGallery[0]) u.push(carpetGallery[0]);
-        if (interiorGallery[0]) u.push(interiorGallery[0]);
-        u.push(...carpetGallery.slice(1), ...interiorGallery.slice(1));
-        return u;
-      })();
-      if (state.galleryMode === 'interior' && !interiorGallery.length) state.galleryMode = 'all';
-      const isInterior = state.galleryMode === 'interior';
-      const isAll = state.galleryMode === 'all';
-      const gallery = isInterior ? interiorGallery : (isAll ? (unifiedGallery.length ? unifiedGallery : allGallery) : (carpetGallery.length ? carpetGallery : allGallery));
+      const carpetGallery = (p.carpetPhotos && p.carpetPhotos.length
+        ? p.carpetPhotos
+        : allGallery.filter(g => !g.isAi && !g.ai && !/интерьер|ai-визуализац/i.test(g.label || '') && !/detail-[12]\.webp/i.test(g.src || ''))
+      ).map(ph => ({ ...ph, isAi: false, ai: false, cls: ph.cls || 'scale-100 object-center' }));
+      const aiInterior = (p.interiorPhotos && p.interiorPhotos.length
+        ? p.interiorPhotos
+        : allGallery.filter(g => g.isAi || g.ai)
+      ).slice(0, 1).map(ph => ({ ...ph, isAi: true, ai: true, cls: ph.cls || 'scale-100 object-center' }));
+      // Single unified Altyn-style gallery: authentic carpet photos first, then at most one verified AI interior photo.
+      const gallery = [...carpetGallery, ...aiInterior];
+      if (!gallery.length && allGallery.length) gallery.push({ ...allGallery[0], isAi: false, ai: false });
       if (state.activePhotoIdx >= gallery.length) state.activePhotoIdx = 0;
       const curPh = gallery[state.activePhotoIdx] || gallery[0];
-      const curIsAi = Boolean(curPh && (curPh.isAi || curPh.ai || /ai-визуализац|интерьер/i.test(curPh.label || '')));
+      const curIsAi = Boolean(curPh && (curPh.isAi || curPh.ai));
       document.getElementById('pm-breadcrumb').textContent = `${escapeHtml(p.country)} / ${escapeHtml(p.collection)} / ${escapeHtml(p.name)}`;
       document.getElementById('pm-sku-text').textContent = `Артикул ${escapeHtml(p.sku)}`;
 
@@ -1473,26 +1468,21 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 
       document.getElementById('pm-body').innerHTML = `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-7">
-          <!-- Unified Altyn-Style Gallery: #1 original top-down, #2 AI interior hero, #3..N supplier details + AI angles -->
+          <!-- Unified Altyn-Style Gallery: authentic carpet angles + at most one photorealistic AI interior -->
           <div class="lg:col-span-6 space-y-2.5 lg:sticky lg:top-2 lg:self-start">
-            ${interiorGallery.length ? `<div class="flex items-center gap-1 p-1 rounded-xl bg-ivory-100 border border-ivory-200" role="tablist" aria-label="Режим галереи">
-              <button type="button" role="tab" aria-selected="${isAll}" data-gmode="all" class="pm-gmode flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium transition ${isAll ? 'bg-white text-ink-900 shadow-sm border border-ivory-200' : 'text-ink-500'}">Все <span class="opacity-60">(${unifiedGallery.length})</span></button>
-              <button type="button" role="tab" aria-selected="${state.galleryMode === 'carpet'}" data-gmode="carpet" class="pm-gmode flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium transition ${state.galleryMode === 'carpet' ? 'bg-white text-ink-900 shadow-sm border border-ivory-200' : 'text-ink-500'}">Фото <span class="opacity-60">(${carpetGallery.length})</span></button>
-              <button type="button" role="tab" aria-selected="${isInterior}" data-gmode="interior" class="pm-gmode flex-1 py-1.5 px-2.5 rounded-lg text-xs font-medium transition ${isInterior ? 'gold-cta text-obsidian-900 font-semibold' : 'text-ink-600'}">Интерьер <span class="opacity-70">(${interiorGallery.length})</span></button>
-            </div>` : ''}
-            <div id="pm-swipe-area" style="touch-action:pan-y" class="relative aspect-[4/3] lg:aspect-[4/5] lg:max-h-[72vh] lg:mx-auto w-full rounded-xl overflow-hidden bg-ivory-100 border ${curIsAi ? 'border-gold-400/60' : 'border-ivory-200'} cursor-zoom-in">
+            <div id="pm-swipe-area" style="touch-action:pan-y" class="relative aspect-[4/3] lg:aspect-[4/5] lg:max-h-[72vh] lg:mx-auto w-full rounded-xl overflow-hidden bg-ivory-100 border ${curIsAi ? 'border-gold-400/50' : 'border-ivory-200'} cursor-zoom-in">
               <div class="photo-fill" style="background-image:url('${imgSrc(curPh.src,640)}')"></div>
-              <img src="${imgSrc(curPh.src,1080)}" data-orig="${curPh.src}" alt="${escapeHtml(p.name)} — ${escapeHtml(curPh.label || '')}" class="relative w-full h-full ${curIsAi ? 'object-cover' : 'object-contain'} transition duration-200">
-              ${gallery.length > 1 ? `<button type="button" id="pm-prev-ph" aria-label="Предыдущее фото" class="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white text-lg leading-none flex items-center justify-center backdrop-blur-sm transition">‹</button>
-              <button type="button" id="pm-next-ph" aria-label="Следующее фото" class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white text-lg leading-none flex items-center justify-center backdrop-blur-sm transition">›</button>` : ''}
-              ${curIsAi ? `<span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-black/55 text-[#EFE1BE] text-[10px] tracking-wide backdrop-blur-sm pointer-events-none">AI-визуализация</span>` : ''}
-              ${gallery.length > 1 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/50 text-white/95 text-[11px] backdrop-blur-sm pointer-events-none">${state.activePhotoIdx + 1} / ${gallery.length}</span>` : ''}
+              <img src="${imgSrc(curPh.src,1080)}" data-orig="${curPh.src}" alt="${escapeHtml(p.name)}" class="relative w-full h-full ${curIsAi ? 'object-cover' : 'object-contain'} transition duration-200">
+              ${gallery.length > 1 ? `<button type="button" id="pm-prev-ph" aria-label="Предыдущее фото" class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white text-lg leading-none flex items-center justify-center backdrop-blur-sm transition">‹</button>
+              <button type="button" id="pm-next-ph" aria-label="Следующее фото" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white text-lg leading-none flex items-center justify-center backdrop-blur-sm transition">›</button>` : ''}
+              <span aria-hidden="true" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/35 text-white/90 flex items-center justify-center backdrop-blur-sm pointer-events-none"><i data-lucide="zoom-in" class="w-4 h-4"></i></span>
+              ${curIsAi ? `<span class="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/50 text-[#EFE1BE] text-[10px] tracking-wide backdrop-blur-sm pointer-events-none">AI-визуализация</span>` : ''}
+              ${gallery.length > 1 ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/45 text-white/95 text-[11px] backdrop-blur-sm pointer-events-none">${state.activePhotoIdx + 1} / ${gallery.length}</span>` : ''}
             </div>
-            <div class="flex items-center justify-between text-[11px] text-ink-500 px-0.5"><span>${escapeHtml(curPh.label || 'Оригинальное фото поставщика')}</span><span>Нажмите на фото для увеличения</span></div>
             <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 ${gallery.length > 1 ? '' : 'hidden'}">
               ${gallery.map((ph, idx) => `
-                <button type="button" data-ph-idx="${idx}" class="pm-thumb relative shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition ${state.activePhotoIdx === idx ? 'border-gold-500 ring-1 ring-gold-400/50' : 'border-ivory-200 opacity-75 hover:opacity-100'}">
-                  <img src="${imgSrc(ph.src,320)}" data-orig="${ph.src}" loading="lazy" alt="${escapeHtml(ph.label || '')}" class="w-full h-full object-cover">
+                <button type="button" data-ph-idx="${idx}" aria-label="Фото ${idx + 1}" class="pm-thumb relative shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition ${state.activePhotoIdx === idx ? 'border-gold-500 ring-1 ring-gold-400/50 opacity-100' : 'border-ivory-200 opacity-70 hover:opacity-100'}">
+                  <img src="${imgSrc(ph.src,320)}" data-orig="${ph.src}" loading="lazy" alt="${escapeHtml(p.name)}" class="w-full h-full object-cover">
                   ${(ph.isAi || ph.ai) ? '<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/65 text-[#EFE1BE] text-[8px] leading-tight">AI</span>' : ''}
                 </button>`).join('')}
             </div>
@@ -1574,10 +1564,6 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       document.getElementById('pm-prev-ph')?.addEventListener('click', e => { e.stopPropagation(); state.activePhotoIdx = (state.activePhotoIdx - 1 + gallery.length) % gallery.length; renderProductModal(); });
       document.getElementById('pm-next-ph')?.addEventListener('click', e => { e.stopPropagation(); state.activePhotoIdx = (state.activePhotoIdx + 1) % gallery.length; renderProductModal(); });
       area.addEventListener('click', () => openLightbox(gallery, state.activePhotoIdx));
-      document.querySelectorAll('.pm-gmode').forEach(b => b.addEventListener('click', () => {
-        const next = b.dataset.gmode;
-        if (state.galleryMode !== next) { state.galleryMode = next; state.activePhotoIdx = 0; renderProductModal(); }
-      }));
       document.querySelectorAll('.pm-thumb').forEach(b => b.addEventListener('click', () => { state.activePhotoIdx = Number(b.dataset.phIdx); renderProductModal(); }));
       document.querySelectorAll('.pm-sz-btn').forEach(b => b.addEventListener('click', () => { state.activeSizeIdx = Number(b.dataset.sz); renderProductModal(); setProductUrl(state.activeProductId); }));
             document.getElementById('pm-open-terms').addEventListener('click', () => {
@@ -1631,6 +1617,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
           reviewSection.insertAdjacentHTML('beforeend',data.reviews.map(ReviewView.card).join(''));
           reviewSection.hidden = false;
         }).catch(() => {});
+      if (window.lucide) lucide.createIcons();
     }
 
     // ==================== CART & CHECKOUT ====================
@@ -1977,7 +1964,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         // Owner's own products and photos, then generated 5-scene interiors & details, then stock statuses set in the cabinet.
         for(const p of catalog){const src=(p.photos||[]).map(x=>x&&x.src).find(x=>/^https:\/\/(kovry-opt\.ru|carpet\.msk\.ru)\//.test(x||''));if(src)CATALOG_SRC[p.id]=src;}
         for(const own of editorial.manual||[])catalog.push({...own,photos:[]});
-        for(const p of catalog){const mine=(editorial.photos||{})[p.id]||[];const access=editorial.photoAccess||{};const own=mine.map(ph=>({src:'/api/catalog?photo='+encodeURIComponent(ph.id),label:ph.label})),inside=own.filter(ph=>/интерьер/i.test(ph.label||'')),gen=genManifest[p.id]||{},genInside=(gen.interiors||[]),rest=[...own.filter(ph=>!/интерьер/i.test(ph.label||'')),...(p.photos||[]).filter(x=>x&&x.src&&!x.src.includes('photo-unavailable')&&(!/^https:\/\//.test(x.src)||access[new URL(x.src).hostname]!==false))];const dedup=arr=>{const s=new Set();return arr.filter(x=>{if(!x||!x.src||s.has(x.src))return false;s.add(x.src);return true;});};p.carpetPhotos=dedup(rest);p.interiorPhotos=dedup([...inside,...genInside]);p.photos=dedup([...p.carpetPhotos,...p.interiorPhotos]);if(!p.photos.length)p.photos=[{src:'/assets/photo-unavailable.svg',label:'Фото ожидается'}];}
+        for(const p of catalog){const mine=(editorial.photos||{})[p.id]||[];const access=editorial.photoAccess||{};const own=mine.map(ph=>({src:'/api/catalog?photo='+encodeURIComponent(ph.id),label:ph.label})),inside=own.filter(ph=>/интерьер/i.test(ph.label||'')).map(ph=>({...ph,isAi:true,ai:true})),gen=genManifest[p.id]||{},genInside=gen.aiVerified?(gen.interiors||[]).filter(x=>x&&x.ai).slice(0,1).map(ph=>({...ph,isAi:true,ai:true})):[],rest=[...own.filter(ph=>!/интерьер/i.test(ph.label||'')),...(p.photos||[]).filter(x=>x&&x.src&&!x.src.includes('photo-unavailable')&&(!/^https:\/\//.test(x.src)||access[new URL(x.src).hostname]!==false))];const dedup=arr=>{const s=new Set();return arr.filter(x=>{if(!x||!x.src||s.has(x.src))return false;s.add(x.src);return true;});};p.carpetPhotos=dedup(rest);p.interiorPhotos=dedup([...inside,...genInside]).slice(0,1);p.photos=dedup([...p.carpetPhotos,...p.interiorPhotos]);if(!p.photos.length)p.photos=[{src:'/assets/photo-unavailable.svg',label:'Фото ожидается'}];}
         const STOCK_TEXT={in:'В наличии',order:'Под заказ',out:'Нет в наличии'},stockSet=editorial.stock||{};
         PRODUCTS.push(...MirazhPricing.prepare(catalog,pricing,specs).filter(p=>(stockSet[p.baseId]||{}).status!=='hidden').map(p=>{const o=stockSet[p.baseId];if(o){p.sizes=p.sizes.map(sz=>{const st=(o.sizes||{})[sz.label]||o.status;return st&&STOCK_TEXT[st]?{...sz,stockStatus:STOCK_TEXT[st]}:sz;});}return p;}));
 
