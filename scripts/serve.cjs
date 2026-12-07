@@ -68,7 +68,8 @@ function createServer({ port = Number(process.env.PORT) || 3000, host = process.
   });
   return new Promise(r => server.listen(port, host, () => r(server)));
 }
-// Built-in scheduler (VPS only): reconciliation every 15 minutes; reports once a day after 06:00 UTC.
+// Built-in scheduler (VPS only): reconciliation every 15 minutes; reports once a day after 06:00 UTC;
+// plus non-blocking PostgreSQL AI delay queue worker every 2.5s.
 function scheduler() {
   const core = require('../lib/payments/core.cjs'); let lastReport = '';
   const tick = async () => {
@@ -76,6 +77,40 @@ function scheduler() {
     catch (e) { console.error('scheduler', e.message); }
   };
   setInterval(tick, 15 * 60000).unref(); setTimeout(tick, 10000).unref();
+
+  // Persistent PostgreSQL AI delay queue worker (survives restarts, never blocks HTTP/webhooks)
+  if (process.env.AI_DELAY_WORKER !== 'off') {
+    const db = require('../lib/db.cjs');
+    const aiQueue = require('../lib/ai-queue.cjs');
+    const tg = require('../lib/telegram.cjs');
+    const leads = require('../lib/leads.cjs');
+    const stockMod = require('../lib/stock.cjs');
+    const notify = require('../lib/notify.cjs');
+    let busy = false;
+    const bootRecover = async () => { try { const p = await db.pool(); if (p) await aiQueue.recoverStuck(p); } catch {} };
+    bootRecover();
+    const drainDelay = async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const p = await db.pool();
+        if (!p) return;
+        const pricing = await stockMod.effectivePricing(p);
+        const ctx = {
+          pool: p,
+          effectivePricing: () => Promise.resolve(pricing),
+          limit: async () => true,
+          createLead: d => leads.create(p, d),
+          notify: n => notify.emit(p, n),
+          contacts: { ownerTelegram: process.env.MANAGER_TELEGRAM || 'Kemal_Mark_X', phone: process.env.MANAGER_PHONE || '+7 978 798-13-05', chat: 'https://kilim.site/#catalog' },
+          siteUrl: process.env.SITE_URL || 'https://kilim.site'
+        };
+        await tg.processDelayQueue(p, ctx);
+      } catch (e) { console.error('delay-worker', e.message); }
+      finally { busy = false; }
+    };
+    setInterval(drainDelay, 2500).unref();
+  }
 }
 if (require.main === module) createServer().then(s => { console.log('Listening on', s.address()); if (process.env.SCHEDULER !== 'false') scheduler(); });
 module.exports = { createServer };

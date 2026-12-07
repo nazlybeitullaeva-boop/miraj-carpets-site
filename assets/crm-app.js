@@ -958,22 +958,47 @@
       try {
         const d = await api('/api/catalog', { action: 'sales-rules' });
         const r = d.rules || {};
+        const disc = r.discount || { enabled: r.discountEnabled, percent: r.percent, conditions: r.conditions };
+        const dl = r.delay || { enabled: true, normalMinSec: 8, normalMaxSec: 12, selectionMinSec: 120, selectionMaxSec: 180 };
         pane.innerHTML = `
           <form id="sr-form" class="panel stack">
-            <h3>Правила продаж AI-менеджера</h3>
+            <h3>Правила продаж и темп ответов AI-менеджера</h3>
             <div class="grid-2">
-              <label class="field"><span>Вариантов в подборке</span><select id="sr-pick" class="input">${[3, 4, 5, 6].map(n => `<option value="${n}" ${Number(r.pickCount) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-              <label class="field"><span>Макс. скидка по правилам, %</span><input id="sr-pct" class="input" type="number" min="0" max="50" value="${Number(r.percent || 0)}"></label>
+              <label class="field"><span>Вариантов в первом подборе</span><select id="sr-pick" class="input">${[2, 3, 4, 5, 6].map(n => `<option value="${n}" ${Number(r.pickCount || 3) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+              <label class="field"><span>Макс. скидка по правилам, %</span><input id="sr-pct" class="input" type="number" min="0" max="50" value="${Number(disc.percent ?? 10)}"></label>
             </div>
-            <label class="check-row"><input id="sr-disc" type="checkbox" ${r.discountEnabled ? 'checked' : ''}> Разрешить скидку по правилам магазина</label>
-            <label class="field"><span>Условия скидки</span><input id="sr-cond" class="input" value="${esc(r.conditions || '')}"></label>
+            <label class="check-row"><input id="sr-disc" type="checkbox" ${disc.enabled !== false ? 'checked' : ''}> Разрешить скидку по правилам магазина</label>
+            <label class="field"><span>Условия скидки</span><input id="sr-cond" class="input" value="${esc(disc.conditions || '')}"></label>
+            <hr style="border:none;border-top:1px solid var(--border);margin:4px 0">
+            <label class="check-row"><input id="sr-dl-on" type="checkbox" ${dl.enabled !== false ? 'checked' : ''}> Интеллектуальная задержка ответов в Telegram (естественный темп)</label>
+            <div class="grid-2">
+              <label class="field"><span>Обычный ответ: от (сек)</span><input id="sr-dl-nmin" class="input" type="number" min="0" max="60" value="${Number(dl.normalMinSec ?? 8)}"></label>
+              <label class="field"><span>Обычный ответ: до (сек)</span><input id="sr-dl-nmax" class="input" type="number" min="0" max="90" value="${Number(dl.normalMaxSec ?? 12)}"></label>
+              <label class="field"><span>Персональный подбор: от (сек)</span><input id="sr-dl-smin" class="input" type="number" min="0" max="600" value="${Number(dl.selectionMinSec ?? 120)}"></label>
+              <label class="field"><span>Персональный подбор: до (сек)</span><input id="sr-dl-smax" class="input" type="number" min="0" max="900" value="${Number(dl.selectionMaxSec ?? 180)}"></label>
+            </div>
             <label class="field"><span>Доп. указания ассистенту</span><textarea id="sr-notes" class="input">${esc(r.notes || '')}</textarea></label>
             <div><button class="btn" type="submit">Сохранить правила</button></div>
           </form>`;
         $('sr-form')?.addEventListener('submit', async e => {
           e.preventDefault();
-          await api('/api/catalog', { action: 'sales-rules', rules: { ...r, pickCount: Number($('sr-pick').value), percent: Number($('sr-pct').value), discountEnabled: $('sr-disc').checked, conditions: $('sr-cond').value, notes: $('sr-notes').value } });
-          toast('Правила продаж сохранены');
+          await api('/api/catalog', {
+            action: 'sales-rules',
+            rules: {
+              ...r,
+              pickCount: Number($('sr-pick').value),
+              discount: { enabled: $('sr-disc').checked, percent: Number($('sr-pct').value), conditions: $('sr-cond').value },
+              delay: {
+                enabled: $('sr-dl-on').checked,
+                normalMinSec: Number($('sr-dl-nmin').value),
+                normalMaxSec: Number($('sr-dl-nmax').value),
+                selectionMinSec: Number($('sr-dl-smin').value),
+                selectionMaxSec: Number($('sr-dl-smax').value)
+              },
+              notes: $('sr-notes').value
+            }
+          });
+          toast('Правила продаж и задержки сохранены');
         });
       } catch (e) { pane.innerHTML = `<p style="color:var(--bad)">${esc(e.message)}</p>`; }
     } else if (st.aiTab === 'automation') {
