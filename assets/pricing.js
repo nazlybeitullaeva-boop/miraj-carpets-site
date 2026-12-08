@@ -62,7 +62,7 @@
     ['Синий', /\b(BLUE|NAVY|MAVI|TURQUOISE)\b/],
     ['Белый', /\b(WHITE|BEYAZ)\b/],
     ['Золотой', /\b(GOLD|GOLDEN|YELLOW)\b/],
-    ['Красный', /\b(RED|BORDO|MARSELA)\b/],
+    ['Красный', /\b(RED|BORDO|BURGUNDY|WINE|MAROON|MARSELA|CLARET|RUBY)\b/],
     ['Зелёный', /\b(GREEN)\b/],
     ['Розовый', /\b(PINK|ROSE|PUDRA)\b/],
     ['Фиолетовый', /\b(LILAC|PURPLE|MOR)\b/],
