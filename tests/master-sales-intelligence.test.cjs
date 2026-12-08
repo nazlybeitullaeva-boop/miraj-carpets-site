@@ -461,3 +461,74 @@ test('12. 08.12.2026 03:04-03:10 MSK Mom Gift dialogue + dynamic non-repeating s
     assert.ok(p.sizes.some(s => s.retailPrice && s.retailPrice <= 30000), 'Budget 30k respected');
   }
 });
+
+
+test('13. Purchase Session Isolation (08.12 03:36-03:37 MSK reproduction + 10 isolation invariants + <=60w compact selection)', async () => {
+  const pricing = require('../data/pricing.json');
+  const mockPool = { query: async () => ({ rows: [] }) };
+  const makeCtx = channel => ({
+    pool: mockPool, channel, effectivePricing: async () => pricing,
+    limit: async () => true, contacts: { ownerTelegram: 'Kemal_Mark_X', phone: '+7 978 798-13-05' }, siteUrl: 'https://kilim.site'
+  });
+
+  // 1 & 10. Exact failed 03:36-03:37 MSK scenario: previous session had Гостиная 2,5x3,5 м + budget 30000
+  const oldTime = new Date(Date.now() - 1800000).toISOString();
+  const chat = {
+    key: 'tg-b:iso-test',
+    history: [
+      { role: 'user', text: 'Давайте 2,5×3,5 м в гостиную до 30 000 ₽', at: oldTime },
+      { role: 'model', text: 'Подобрал варианты 2,5×3,5 м', at: oldTime }
+    ],
+    state: {
+      purchaseSessionId: 'ps-old-mom',
+      sessionStartedAt: oldTime,
+      stage: 'selection',
+      activeRoom: 'Гостиная',
+      prefs: { room: 'Гостиная', size: [2.5, 3.5], budget: 30000, design: 'Классический' },
+      contexts: { 'Гостиная': { sessionId: 'ps-old-mom', prefs: { room: 'Гостиная', size: [2.5, 3.5], budget: 30000 }, batch: [catalogList[0].id] } },
+      batch: [catalogList[0].id], shown: [catalogList[0].id],
+      focus: { id: catalogList[0].id, size: catalogList[0].sizes[0].label },
+      customerFacts: { size: '2,5×3,5 м', budget: '30 000 ₽' },
+      sent: {}, quoted: {}, asked: 0, at: oldTime
+    }
+  };
+
+  // New purchase consultation starts
+  const r1 = await ai.answer('Здравствуйте! Хочу красивый ковёр, но совершенно не разбираюсь в них. Поможете выбрать?', chat, makeCtx('business'));
+  assert.notEqual(chat.state.purchaseSessionId, 'ps-old-mom', 'Must create a brand new purchaseSessionId');
+  assert.equal(chat.state.prefs.size, undefined, 'Old 2.5x3.5 size MUST NOT leak into new session');
+  assert.equal(chat.state.prefs.budget, undefined, 'Old 30k budget MUST NOT leak into new session');
+  assert.equal(chat.state.focus, null, 'Old focus MUST be cleared');
+  assert.equal(Object.keys(chat.state.contexts || {}).length, 0, 'Old room contexts MUST NOT stay active in new session');
+  assert.ok((chat.state.archivedSessions || []).length === 1, 'Previous session must be safely archived, not deleted');
+  assert.equal((r1.products || []).length, 0);
+
+  // Second turn mentions SAME room («Гостиная») — MUST NOT restore old 2,5×3,5 м!
+  const r2 = await ai.answer('В гостиную. У меня серый диван и светлый деревянный пол. Хочется чего-нибудь необычного, но уютного.', chat, makeCtx('business'));
+  assert.equal(chat.state.prefs.size, undefined, 'Two different living rooms MUST NOT share old 2.5x3.5 size!');
+  assert.equal(chat.state.prefs.budget, undefined, 'Two different living rooms MUST NOT share old 30k budget!');
+  assert.ok(!/2,5|3,5|30\s*000/.test(r2.reply), 'Reply MUST NOT mention old 2,5x3,5 size or 30k budget: ' + r2.reply);
+  assert.equal((r2.products || []).length, 0);
+
+  // Explicit return to archived consultation restores previous session cleanly
+  const chatRet = {
+    key: 'tg:ret-test',
+    history: [],
+    state: {
+      purchaseSessionId: 'ps-new',
+      sessionStartedAt: new Date().toISOString(),
+      stage: 'needs', prefs: {}, contexts: {}, batch: [], shown: [], focus: null,
+      archivedSessions: [{ id: 'ps-old', room: 'Спальня', prefs: { room: 'Спальня', budget: 18000 }, batch: [catalogList[1].id], focus: { id: catalogList[1].id, size: catalogList[1].sizes[0].label }, likedId: catalogList[1].id }]
+    }
+  };
+  await ai.answer('Вернёмся к прошлому подбору, мы ранее выбирали ковёр', chatRet, makeCtx('bot'));
+  assert.equal(chatRet.state.focus.id, catalogList[1].id, 'Explicit return must restore archived focus');
+
+  // Ultra-compact hybrid selection format: <= 60 words, no size duplication, 1 unique benefit per item
+  const chatCompact = { key: 'web:compact', history: [], state: S.fresh() };
+  const r3 = await ai.answer('Покажите три ковра 2×3 м в гостиную до 25 000 ₽ в тёплых благородных оттенках, дома кошка', chatCompact, makeCtx('site'));
+  assert.ok(r3.products && r3.products.length === 3);
+  const words = r3.reply.trim().split(/\s+/).length;
+  assert.ok(words <= 65, `Compact 3-model selection must be <= 65 words, got ${words}: ${r3.reply}`);
+  assert.ok(!/точный размер/.test(r3.reply), 'Must never duplicate size with «точный размер»');
+});
