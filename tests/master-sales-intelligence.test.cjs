@@ -532,3 +532,39 @@ test('13. Purchase Session Isolation (08.12 03:36-03:37 MSK reproduction + 10 is
   assert.ok(words <= 65, `Compact 3-model selection must be <= 65 words, got ${words}: ${r3.reply}`);
   assert.ok(!/точный размер/.test(r3.reply), 'Must never duplicate size with «точный размер»');
 });
+
+
+test('14. Mandatory Needs-Discovery Gate: progressive 5-step qualification with zero premature dumps', async () => {
+  const pricing = require('../data/pricing.json');
+  const mockPool = { query: async () => ({ rows: [] }) };
+  const chat = { key: 'tg-b:needs-gate', history: [], state: S.fresh() };
+  const ctx = { pool: mockPool, channel: 'business', effectivePricing: async () => pricing, limit: async () => true, contacts: { ownerTelegram: 'Kemal_Mark_X', phone: '+7 978 798-13-05' }, siteUrl: 'https://kilim.site' };
+  const say = async (text) => {
+    const out = await ai.answer(text, chat, ctx);
+    chat.history.push({ role: 'user', text, at: new Date().toISOString() });
+    if (out) chat.history.push({ role: 'model', text: out.reply, at: new Date().toISOString() });
+    return out;
+  };
+
+  // Turn 1: bare request -> asks room, 0 products
+  const a1 = await say('Здравствуйте! Хочу красивый ковёр.');
+  assert.equal((a1.products || []).length, 0);
+
+  // Turn 2: room only -> asks next parameter, 0 products
+  const a2 = await say('Для спальни.');
+  assert.equal((a2.products || []).length, 0);
+
+  // Turn 3: short conversational answer ("Да, мягкий и уютный") -> MUST stay in needs discovery, 0 products!
+  const a3 = await say('Да, хочется мягкий и уютный.');
+  assert.equal((a3.products || []).length, 0);
+
+  // Turn 4: color only ("Бежевых оттенков") -> STILL missing size & budget, 0 products!
+  const a4 = await say('В бежевых оттенках.');
+  assert.equal((a4.products || []).length, 0);
+  assert.equal(S.readyToPick(chat.state.prefs, chat.state, 'в бежевых оттенках'), false);
+
+  // Turn 5: size + budget provided -> NOW readyToPick === true and returns 1..3 models!
+  const a5 = await say('2×3 метра, до 25 000 рублей.');
+  assert.equal(S.readyToPick(chat.state.prefs, chat.state, '2x3 метра, до 25 000 рублей'), true);
+  assert.ok(a5.products && a5.products.length >= 1 && a5.products.length <= 3, 'Must now pick 1..3 models');
+});
