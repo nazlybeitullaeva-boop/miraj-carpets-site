@@ -568,3 +568,122 @@ test('14. Mandatory Needs-Discovery Gate: progressive 5-step qualification with 
   assert.equal(S.readyToPick(chat.state.prefs, chat.state, '2x3 метра, до 25 000 рублей'), true);
   assert.ok(a5.products && a5.products.length >= 1 && a5.products.length <= 3, 'Must now pick 1..3 models');
 });
+
+test('15. Semantic freshStart, wine+oriental != Iran, country clearance, and rejection without bypassing intake', async () => {
+  const pricing = require('../data/pricing.json');
+  const mockPool = { query: async () => ({ rows: [] }) };
+  const ctx = { pool: mockPool, channel: 'business', effectivePricing: async () => pricing, limit: async () => true, contacts: { ownerTelegram: 'Kemal_Mark_X', phone: '+7 978 798-13-05' }, siteUrl: 'https://kilim.site' };
+
+  // Pre-seed a stale previous purchase with old size/budget/country/warmPalette
+  const chat = {
+    key: 'tg-b:fresh-wine-oriental',
+    history: [{ role: 'user', text: 'Нужен иранский ковёр 3×4 до 60000', at: new Date(Date.now() - 3600000).toISOString() }],
+    state: {
+      ...S.fresh(),
+      purchaseSessionId: 'ps-stale-1',
+      stage: 'selection',
+      prefs: { room: 'Спальня', size: [3, 4], budget: 60000, country: 'Иран', warmPalette: true },
+      batch: ['kovry-opt-48131'],
+      shown: ['kovry-opt-48131'],
+      rejected: ['kovry-opt-39987']
+    }
+  };
+
+  // 1. "Хочу подобрать ковёр. Пока не представляю, какой мне нужен." -> MUST trigger freshStart (no greeting required!) and clear stale prefs/shown/rejected!
+  const r1 = await ai.answer('Хочу подобрать ковёр. Пока не представляю, какой мне нужен.', chat, ctx);
+  assert.notEqual(chat.state.purchaseSessionId, 'ps-stale-1', 'Must start a new purchase session');
+  assert.equal(chat.state.prefs.size, undefined, 'Must clear stale size');
+  assert.equal(chat.state.prefs.budget, undefined, 'Must clear stale budget');
+  assert.equal(chat.state.prefs.country, undefined, 'Must clear stale country');
+  assert.equal(chat.state.prefs.warmPalette, undefined, 'Must clear stale warmPalette');
+  assert.equal((r1.products || []).length, 0, 'Must NOT dump carpets on freshStart');
+
+  // 2. Single preference ("Хочу подобрать ковёр в гостиную") -> readyToPick MUST be false!
+  const r2 = await ai.answer('Хочу подобрать ковёр в гостиную.', chat, ctx);
+  assert.equal(S.readyToPick(chat.state.prefs, chat.state, 'хочу подобрать ковер в гостиную'), false, 'Single preference must not trigger selection');
+  assert.equal((r2.products || []).length, 0);
+
+  // 3. Wine shades + oriental ornament without size -> MUST NOT set country='Иран', MUST keep colors=['Красный'] & design='Классический', MUST ask size (0 products)!
+  const r3 = await ai.answer('Нравятся винные оттенки и восточный орнамент.', chat, ctx);
+  assert.deepEqual(chat.state.prefs.colors, ['Красный'], 'Wine shades must map to Красный');
+  assert.equal(chat.state.prefs.design, 'Классический', 'Oriental ornament must map to Классический');
+  assert.equal(chat.state.prefs.country, undefined, 'Oriental ornament must NEVER imply Iran');
+  assert.equal((r3.products || []).length, 0, 'Must ask missing size instead of jumping to selection');
+  assert.match(r3.reply, /размер/i, 'Should ask for carpet size');
+
+  // 4. Rejecting previous batch + shifting preferences when size is missing MUST NOT bypass needs discovery!
+  chat.state.batch = ['kovry-opt-48131'];
+  chat.state.prefs.country = 'Иран';
+  const r4 = await ai.answer('Эти не подходят, хочу винные оттенки с восточным орнаментом, страна не принципиальна.', chat, ctx);
+  assert.equal(chat.state.prefs.country, undefined, '«страна не принципиальна» must clear country restriction');
+  assert.deepEqual(chat.state.prefs.colors, ['Красный'], 'Must preserve wine colour preference');
+  assert.equal(chat.state.prefs.design, 'Классический', 'Must preserve oriental design preference');
+  assert.equal((r4.products || []).length, 0, 'Rejection with missing size must NOT bypass intake');
+});
+
+test('16. Intent Routing: expert quality question with stored warmPalette/size/budget must NEVER trigger selection or photos', async () => {
+  const pricing = require('../data/pricing.json');
+  const mockPool = { query: async () => ({ rows: [] }) };
+  const ctx = { pool: mockPool, channel: 'business', effectivePricing: async () => pricing, limit: async () => true, contacts: { ownerTelegram: 'Kemal_Mark_X', phone: '+7 978 798-13-05' }, siteUrl: 'https://kilim.site' };
+
+  const chat = {
+    key: 'tg-b:expert-intent',
+    history: [],
+    state: {
+      ...S.fresh(),
+      stage: 'selection',
+      prefs: { room: 'Гостиная', size: [2, 3], budget: 30000, colors: ['Красный'], design: 'Классический', warmPalette: true, doubtColors: ['Синий'] },
+      batch: ['kovry-opt-39987']
+    }
+  };
+
+  const r = await ai.answer('Как определить, что ковёр действительно качественный?', chat, ctx);
+  assert.equal((r.products || []).length, 0, 'Expert question must return 0 products even with stored warmPalette/size/budget');
+  assert.notEqual(r.sendPhotos, true, 'Expert question must NEVER send photos');
+  assert.notEqual(r.selection, true, 'Expert question must NEVER trigger selection');
+  assert.equal(r.handoff, false);
+  assert.match(r.reply, /плотност|состав|основ|кра/i, 'Must give substantive expert quality advice');
+  const wordCount = r.reply.trim().split(/\s+/).length;
+  assert.ok(wordCount <= 40, `Expert answer must be concise (<= 40 words), got ${wordCount}: ${r.reply}`);
+  assert.deepEqual(chat.state.prefs.colors, ['Красный'], 'Must preserve wine colour preference');
+  assert.equal(chat.state.prefs.design, 'Классический', 'Must preserve oriental ornament preference');
+});
+
+test('17. Upselling & Material Intelligence: discussing wool != strict filter, willing-to-pay asks budget, no tiny-size substitution', async () => {
+  const pricing = require('../data/pricing.json');
+  const mockPool = { query: async () => ({ rows: [] }) };
+  const ctx = { pool: mockPool, channel: 'business', effectivePricing: async () => pricing, limit: async () => true, contacts: { ownerTelegram: 'Kemal_Mark_X', phone: '+7 978 798-13-05' }, siteUrl: 'https://kilim.site' };
+
+  const chat = {
+    key: 'tg-b:upsell-wool',
+    history: [],
+    state: {
+      ...S.fresh(),
+      stage: 'needs',
+      prefs: { room: 'Гостиная', size: [2, 3], budget: 30000, colors: ['Красный'], design: 'Классический' }
+    }
+  };
+
+  // 1. Discussing wool in a question must NOT set strict prefs.material = 'шерст'
+  const r1 = await ai.answer('А шерсть сильно лучше акрила?', chat, ctx);
+  assert.equal(chat.state.prefs.material, undefined, 'Discussing wool must NOT create a strict material filter');
+  assert.equal((r1.products || []).length, 0, 'Material question must answer expertly without dumping products');
+
+  // 2. Willing to pay more for quality without naming a number -> clarify acceptable budget, do NOT raise prefs.budget unilaterally!
+  const r2 = await ai.answer('Я готов доплатить за качество.', chat, ctx);
+  assert.equal(chat.state.prefs.budget, 30000, 'Must NOT unilaterally increase stored budget');
+  assert.equal((r2.products || []).length, 0, 'Must clarify acceptable budget before picking');
+  assert.match(r2.reply, /сумм|бюджет/i, 'Must ask acceptable budget ceiling');
+
+  // 3. Strict size discipline in ENG.rankCandidates: requesting 2x3 must NEVER return substantially smaller carpets (< 65% area, e.g. 0.8x1.5 or 1x2)
+  const ENG = require('../lib/ai-engine.cjs');
+  const list = await ai.products(ctx.effectivePricing, mockPool);
+  const ranked = ENG.rankCandidates(list, { size: [2, 3], budget: 45000, preferredMaterial: 'шерст', limit: 6, sizeHitFn: ai.sizeHit });
+  assert.ok(ranked.length >= 1, 'Must find quality alternatives in 2x3 even if wool 2x3 is scarce');
+  for (const row of ranked) {
+    const dm = String(row.bestSize.label).replace(/,/g, '.').match(/^(\d+(?:\.\d+)?)\s*[xх×]\s*(\d+(?:\.\d+)?)/i);
+    assert.ok(dm, 'Must have parsed dimensions');
+    const area = Number(dm[1]) * Number(dm[2]);
+    assert.ok(area / 6 >= 0.65, `Substantially smaller carpet (${row.bestSize.label}, ${area} m2) must NEVER substitute 2x3 (6 m2)`);
+  }
+});
