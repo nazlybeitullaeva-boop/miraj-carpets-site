@@ -410,3 +410,54 @@ test('11. Natural Sales Communication: concise replies, T9 price justification (
   assert.equal(r12.order, null);
   assert.equal((r12.products || []).length, 0, 'T12 must NOT dump 3 new carpets');
 });
+
+
+test('12. 08.12.2026 03:04-03:10 MSK Mom Gift dialogue + dynamic non-repeating selection acks', async () => {
+  // 1. Dynamic selection acks: context-aware, zero repeats across 10 calls, never fires on size-clarification
+  assert.equal(Q.isSelectionIntent('Не знаю, какой размер нужен'), false);
+  assert.equal(Q.isSelectionIntent('Гостиная, диван шириной 2,8 м'), false);
+  assert.equal(Q.isSelectionIntent('Хочу выбрать ковёр в подарок маме'), false);
+  assert.equal(Q.isSelectionIntent('Давайте 2,5×3,5 м, покажите практичные варианты до 30 000 ₽'), true);
+
+  const ackState = { prefs: { room: 'Спальня', budget: 25000, size: [2, 3], warmPalette: true }, usedAcks: [] };
+  const seenAcks = new Set();
+  for (let i = 0; i < 10; i++) {
+    const line = Q.buildSelectionAck('Подберите мягкий тёплый ковёр 2x3 до 25000 в спальню, дома кошка', ackState);
+    assert.ok(line.length >= 15 && line.length <= 95, 'Ack must be concise & natural: ' + line);
+    assert.ok(!seenAcks.has(line), 'Ack must NOT repeat within consultation: ' + line);
+    seenAcks.add(line);
+  }
+
+  // 2. Exact 03:04-03:10 MSK Mom Gift dialogue
+  const pricing = require('../data/pricing.json');
+  const mockPool = { query: async () => ({ rows: [] }) };
+  const chat = { key: 'tg-b:mom-gift', history: [], state: S.fresh() };
+  const ctx = { pool: mockPool, channel: 'business', effectivePricing: async () => pricing, limit: async () => true, contacts: { ownerTelegram: 'Kemal_Mark_X', phone: '+7 978 798-13-05' }, siteUrl: 'https://kilim.site' };
+  const say = async (text) => {
+    const out = await ai.answer(text, chat, ctx);
+    chat.history.push({ role: 'user', text, at: new Date().toISOString() });
+    if (out) chat.history.push({ role: 'model', text: out.reply, at: new Date().toISOString() });
+    return out;
+  };
+
+  const t1 = await say('Здравствуйте! Хочу выбрать ковёр в подарок маме.');
+  assert.equal((t1.products || []).length, 0, 'Step 1 must qualify, not dump');
+
+  const t2 = await say('Классический стиль, тёмно-коричневая мебель, кремовые стены, бюджет 30 000 ₽.');
+  assert.equal((t2.products || []).length, 0, 'Step 2 without size must NOT dump prematurely');
+
+  const t3 = await say('Не знаю, какой размер нужен.');
+  assert.equal((t3.products || []).length, 0, 'Step 3 («не знаю размер») must NOT dump prematurely');
+  assert.notEqual(t3.selection, true);
+
+  const t4 = await say('Гостиная, диван шириной 2,8 м, перед ним журнальный столик.');
+  assert.equal((t4.products || []).length, 0, 'Step 4 (sofa 2.8m) must calculate size, NOT dump prematurely');
+  assert.ok(/2,5×3,5|2,4×3,4/.test(t4.reply), 'Step 4 must recommend 2.4x3.4 / 2.5x3.5 for 2.8m sofa');
+
+  const t5 = await say('Давайте 2,5×3,5 м, покажите практичные и не слишком светлые варианты.');
+  assert.ok(t5.products && t5.products.length >= 1 && t5.products.length <= 3, 'Step 5 after confirming size must return 1..3 models');
+  for (const id of t5.products) {
+    const p = byId.get(id);
+    assert.ok(p.sizes.some(s => s.retailPrice && s.retailPrice <= 30000), 'Budget 30k respected');
+  }
+});
