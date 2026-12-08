@@ -372,3 +372,41 @@ test('10. Exact 08.12.2026 00:45-00:55 MSK scenario + Hybrid Recommendation Engi
     assert.ok(!s3.products.includes(id), 'Must be completely different models from step 3');
   }
 });
+
+
+test('11. Natural Sales Communication: concise replies, T9 price justification (no dump), T11 discount with focus, T12 ready-to-buy handoff (no order)', async () => {
+  const pricing = require('../data/pricing.json');
+  const mockPool = { query: async () => ({ rows: [] }) };
+  const sample = catalogList.find(p => p.specs && p.specs.density && p.specs.pile) || catalogList[0];
+  const chat = {
+    key: 'tg-b:nat-test',
+    history: [],
+    state: {
+      stage: 'interest',
+      prefs: { room: 'Гостиная', size: [2, 3], budget: 25000, warmPalette: true },
+      batch: [sample.id], shown: [sample.id],
+      focus: { id: sample.id, size: sample.sizes[0].label }, likedId: sample.id,
+      sent: {}, quoted: {}, asked: 0
+    }
+  };
+  const ctx = { pool: mockPool, channel: 'business', effectivePricing: async () => pricing, limit: async () => true, contacts: { ownerTelegram: 'Kemal_Mark_X', phone: '+7 978 798-13-05' }, siteUrl: 'https://kilim.site' };
+
+  const r9 = await ai.answer('Почему он стоит именно столько?', chat, ctx);
+  assert.equal((r9.products || []).length, 0, 'T9 must NOT dump 3 new carpets on price justification');
+  assert.ok(r9.reply.length <= 320, 'T9 reply must be concise: ' + r9.reply.length);
+
+  const rExp = await ai.answer('Дороговато.', chat, ctx);
+  assert.equal((rExp.products || []).length, 0, '«Дороговато» must NOT auto-dump cheaper carpets before clarifying');
+  assert.ok(rExp.reply.length <= 160, '«Дороговато» must be short & natural');
+
+  const r11 = await ai.answer('Можете предложить скидку именно на этот ковёр?', chat, ctx);
+  assert.ok(!/сначала подбер|сначала выберем/i.test(r11.reply), 'T11 must NOT say choose carpet first when focus exists');
+  assert.equal((r11.products || []).length, 0);
+
+  const r12 = await ai.answer('Если договоримся по цене, я готова его купить. Пока заказ не оформляйте.', chat, ctx);
+  assert.equal(r12.handoff, true, 'T12 must hand off to Kemal for price approval');
+  assert.equal(r12.reason, 'discount');
+  assert.equal(r12.intent, 'none', 'T12 must NEVER create order');
+  assert.equal(r12.order, null);
+  assert.equal((r12.products || []).length, 0, 'T12 must NOT dump 3 new carpets');
+});
