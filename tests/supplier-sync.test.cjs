@@ -93,3 +93,25 @@ test('вход с cookie: обход разделов работает, без c
     assert.ok(withCookie >= 1, 'cookie авторизации передаётся в запросах разделов');
   } finally { try { srv.close(); } catch {} }
 });
+
+test('оборванный обход не превращает подтверждённые остатки в «уточняется»', () => {
+  const make = () => [{ id: 'p1', supplier: 'kovry-opt.ru', sizes: [
+    { label: '2x3 м', supplierVariantId: '101', stockStatus: 'В наличии у поставщика', stockQty: 3 }
+  ] }];
+  const live = new Map([['101', { qty: 3 }]]);
+  // полный обход: варианта нет в выборке → честно «уточняется»
+  const full = make();
+  let st = S.applyToCatalog(full, { 'kovry-opt.ru': new Map() }, '2026-12-09T23:00:00Z');
+  assert.equal(full[0].sizes[0].stockStatus, 'Наличие уточняется');
+  assert.equal(st.unverified, 1);
+  // неполный обход: держим последнее подтверждение
+  const partial = make();
+  st = S.applyToCatalog(partial, { 'kovry-opt.ru': live }, '2026-12-09T23:00:00Z', { partialHosts: new Set(['kovry-opt.ru']) });
+  assert.equal(partial[0].sizes[0].stockStatus, 'В наличии у поставщика');
+  assert.equal(partial[0].sizes[0].stockQty, 3);
+  assert.equal(st.kept, 0);
+  const partial2 = make();
+  st = S.applyToCatalog(partial2, { 'kovry-opt.ru': new Map() }, '2026-12-09T23:00:00Z', { partialHosts: new Set(['kovry-opt.ru']) });
+  assert.equal(partial2[0].sizes[0].stockStatus, 'В наличии у поставщика', 'остаток не потерян');
+  assert.equal(st.kept, 1);
+});
