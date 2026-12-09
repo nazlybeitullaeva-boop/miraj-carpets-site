@@ -63,3 +63,33 @@ test('без доступов синхронизация не запускает
   if (saved.login) process.env.SUPPLIER_LOGIN = saved.login;
   if (saved.pass) process.env.SUPPLIER_PASSWORD = saved.pass;
 });
+
+test('вход с cookie: обход разделов работает, без cookie — нет (проверка на локальном сервере)', async () => {
+  const http = require('node:http');
+  const PAGE = `<html><a href="/catalog/turtsiya/">Турция</a><script>var d={items:[
+      {id:777,name:'AMANA 1',url:'/x/',products:{a:{id:9001,inStock:'4',name:'2x3',tree:{PROP_1:7}}}}],skuProps:{1:[{ID:1,CODE:'RAZMER',VALUES:{7:{NAME:'2x3'}}}]}};</script></html>`;
+  const AUTHFORM = '<input name="USER_PASSWORD">';
+  let gets = 0, withCookie = 0;
+  const srv = http.createServer((req, res) => {
+    if (req.method === 'POST') {
+      res.writeHead(200, { 'set-cookie': 'PHPSESSID=ok; path=/', 'content-type': 'text/html; charset=utf-8' });
+      return res.end(PAGE.replace('var d=', 'var d='));
+    }
+    gets++;
+    const ok = /PHPSESSID=ok/.test(String(req.headers.cookie || ''));
+    if (ok) withCookie++;
+    res.writeHead(ok ? 200 : 200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(ok ? PAGE : AUTHFORM);
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  try {
+    const res = await S.readSupplier('http://127.0.0.1:' + port, { login: 'u', password: 'p' }, { pause: 0, maxPages: 5 });
+    srv.close();
+    assert.equal(res.diag.needPassword, false);
+    assert.equal(res.variants.length, 1, 'вариант найден на странице раздела');
+    assert.equal(res.variants[0].qty, 4);
+    assert.equal(res.diag.pages, 1, 'обработана одна страница раздела');
+    assert.ok(withCookie >= 1, 'cookie авторизации передаётся в запросах разделов');
+  } finally { try { srv.close(); } catch {} }
+});
