@@ -7,7 +7,16 @@ const TYPES = { '.webmanifest': 'application/manifest+json', '.html': 'text/html
 const STATIC = /^(index\.html|order\.html|owner\.html|sw\.js|owner\.webmanifest|site\.webmanifest|favicon\.ico|owner-calculator\.html|payment\.html|robots\.txt|sitemap\.xml|assets\/[\w./-]+|catalog\/[\w./-]+|data\/(catalog|pricing|collections)\.json)$/;
 const VERCEL_HEADERS = (require('../vercel.json').headers || []).map(h => ({ re: new RegExp('^' + h.source.replace(/\(\.\*\)/g, '.*') + '$'), headers: h.headers }));
 const SECURITY = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': 'max-age=31536000' };
+// nginx отдаёт /assets напрямую из этого каталога: если права сузились (например, при выкладке),
+// сайт остаётся живым, но без стилей и скриптов. Владелец процесса — сам исправляет права.
+function ensureReadableByWebServer() {
+  try { fs.chmodSync(root, 0o755); } catch {}
+  for (const dir of ['assets', 'data']) {
+    try { fs.chmodSync(path.join(root, dir), 0o755); } catch {}
+  }
+}
 function createServer({ port = Number(process.env.PORT) || 3000, host = process.env.HOST || '127.0.0.1' } = {}) {
+  ensureReadableByWebServer();
   const server = http.createServer(async (req, res) => {
     for (const [k, v] of Object.entries(SECURITY)) res.setHeader(k, v);
     // Same response headers as on Vercel (vercel.json), including the Content-Security-Policy.
@@ -77,6 +86,14 @@ function scheduler() {
     catch (e) { console.error('scheduler', e.message); }
   };
   setInterval(tick, 15 * 60000).unref(); setTimeout(tick, 10000).unref();
+
+  // Остатки у поставщиков: первый прогон через минуту, далее каждые STOCK_SYNC_HOURS (по умолчанию 6 ч).
+  if (process.env.STOCK_SYNC !== 'off') {
+    try {
+      const sync = require('../lib/supplier-sync.cjs');
+      sync.start({ appDir: root, getPool: () => require('../lib/db.cjs').db(), log: m => console.log(m) });
+    } catch (e) { console.error('stock-sync: не запущен', e.message); }
+  }
 
   // Persistent PostgreSQL AI delay queue worker (survives restarts, never blocks HTTP/webhooks)
   if (process.env.AI_DELAY_WORKER !== 'off') {
