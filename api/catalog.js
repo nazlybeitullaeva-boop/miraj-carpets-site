@@ -125,7 +125,7 @@ module.exports=async(req,res)=>{
       catch(e){if(e.name==='TimeoutError')throw a.fail(504,'Нейросеть отвечает слишком долго. Повторите попытку.');if(e.status===502)throw a.fail(502,'Сервис примерки временно недоступен. Повторите позже.');if(!e.status)console.error('room-preview',e&&e.message);throw e.status?e:a.fail(502,'Не удалось создать примерку. Повторите позже.');}
     }
     if(body.action==='stock-db'){// public: живое наличие из PostgreSQL по вариантам (товар+размер)
-      const ids=(Array.isArray(body.ids)?body.ids:[]).filter(x=>/^[a-z0-9][a-z0-9._:-]{0,80}$/i.test(String(x))).slice(0,60).map(String);
+      const ids=(Array.isArray(body.ids)?body.ids:[]).filter(x=>/^[\p{L}\p{N}][\p{L}\p{N} ._:·,()\/-]{0,79}$/u.test(String(x))).slice(0,60).map(String);
       if(!ids.length)throw a.fail(400,'Не указаны товары');
       const inv=require('../lib/inventory.cjs');
       try{const rows=await inv.availability(await db(),{ids});return res.json({variants:rows,source:'db'});}
