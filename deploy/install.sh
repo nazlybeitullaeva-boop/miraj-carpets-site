@@ -14,9 +14,9 @@
 # ============================================================================
 set -Eeuo pipefail
 
-readonly PIN="caf7d4d930568a74053e3fbf765f998c91855f70"
+readonly PIN="1c9bfcfb93b37b52e06759b5575f950f3cb46c06"
 readonly RAW="https://raw.githubusercontent.com/nazlybeitullaeva-boop/miraj-carpets-site/$PIN/deploy"
-readonly H_DEPLOY="ce94b570f8afc2c5be654857917a901a4d8b0154e2906aea8a92a1b9b54ffa3e"
+readonly H_DEPLOY="36c59901d3eb2b66962bb2ea7061da9d230b56862c13746d968dddb480ee1f39"
 readonly H_WATCHDOG="fd7dc80c5dc330a638cda90c0d81414c306ac58e0aadd9a33f2398aabcc37fa3"
 readonly H_BACKUP="e5bef091996f8a03a3e028d65ea18231a5f62733a742abc6a4f5809d2662acac"
 readonly H_STOCK="1e7d2541e2474b744fd1e242349446716d4ec4edfe04235072d5cb3d476d9ae0"
@@ -110,25 +110,9 @@ RandomizedDelaySec=5m
 [Install]
 WantedBy=timers.target'
 
-write_unit kilim-stock.service '[Unit]
-Description=KILIM: сверка остатков с поставщиками
-[Service]
-Type=oneshot
-ExecStart=/usr/local/sbin/kilim-stock-check
-Nice=15'
-write_unit kilim-stock.timer '[Unit]
-Description=KILIM: сверка остатков каждые 6 часов
-[Timer]
-OnBootSec=10min
-OnUnitActiveSec=6h
-AccuracySec=5min
-Persistent=true
-[Install]
-WantedBy=timers.target'
-
 systemctl daemon-reload || die "daemon-reload"
-systemctl enable --now kilim-autodeploy.timer kilim-watchdog.timer kilim-backup.timer kilim-stock.timer >/dev/null 2>&1 || die "не включить таймеры"
-echo "  включены: kilim-autodeploy.timer (5 мин), kilim-watchdog.timer (2 мин), kilim-backup.timer (03:30), kilim-stock.timer (6 ч)"
+systemctl enable --now kilim-autodeploy.timer kilim-watchdog.timer kilim-backup.timer >/dev/null 2>&1 || die "не включить таймеры"
+echo "  включены: kilim-autodeploy.timer (5 мин), kilim-watchdog.timer (2 мин), kilim-backup.timer (03:30)"
 
 step "6. Первая выкладка ветки release"
 if /usr/local/sbin/kilim-deploy; then
@@ -138,7 +122,7 @@ else
 fi
 
 step "7. Сверка остатков (если есть доступы поставщиков)"
-/usr/local/sbin/kilim-stock-check || echo "  сверка не выполнена — причина выше (нужны SUPPLIER_LOGIN/SUPPLIER_PASSWORD в /opt/kilim/.env)"
+/usr/local/sbin/kilim-stock-check >/dev/null 2>&1 || echo "  сверка не выполнена — причина выше (нужны SUPPLIER_LOGIN/SUPPLIER_PASSWORD в /opt/kilim/.env)"
 
 step "8. Состояние"
 systemctl is-active kilim.service || true
