@@ -14,12 +14,12 @@
 # ============================================================================
 set -Eeuo pipefail
 
-readonly PIN="__PIN__"
+readonly PIN="d7d5a12996ef43a0e10248fcdc061f8c905231b4"
 readonly RAW="https://raw.githubusercontent.com/nazlybeitullaeva-boop/miraj-carpets-site/$PIN/deploy"
-readonly H_DEPLOY="__H_DEPLOY__"
-readonly H_WATCHDOG="__H_WATCHDOG__"
-readonly H_BACKUP="__H_BACKUP__"
-readonly H_STOCK="__H_STOCK__"
+readonly H_DEPLOY="195abb6baa99b33dfe5135f617912cd682141c97519e402d1e185c0399355e3e"
+readonly H_WATCHDOG="fd7dc80c5dc330a638cda90c0d81414c306ac58e0aadd9a33f2398aabcc37fa3"
+readonly H_BACKUP="e5bef091996f8a03a3e028d65ea18231a5f62733a742abc6a4f5809d2662acac"
+readonly H_STOCK="1e7d2541e2474b744fd1e242349446716d4ec4edfe04235072d5cb3d476d9ae0"
 
 [ "$(id -u)" = 0 ] || { echo "запускать от root" >&2; exit 1; }
 step() { printf '\n== %s ==\n' "$*"; }
