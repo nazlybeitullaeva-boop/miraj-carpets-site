@@ -66,30 +66,30 @@ test('mandatory 9-turn buyer dialogue including stale tg-b state regression', as
   assert.ok(t9 && t9.reply.length > 20);
 });
 
-test('server-validated agent tools: search, details, compare, delivery, knowledge, escalate', () => {
+test('server-validated agent tools: search, details, compare, delivery, knowledge, escalate', async () => {
   const env = { list, stock: {}, api: ai, siteUrl: 'https://kilim.site' };
 
-  const s1 = tools.executeTool('search_catalog', { query: 'Гостиная 18 м², светло-бежевый диван, кошка, современный, короткий ворс, бюджет до 30000', limit: 6 }, env);
+  const s1 = await tools.executeTool('search_catalog', { query: 'Гостиная 18 м², светло-бежевый диван, кошка, современный, короткий ворс, бюджет до 30000', limit: 6 }, env);
   assert.ok(s1.count >= 3);
   assert.ok(s1.items.every(x => x.url.startsWith('https://kilim.site/catalog/')));
 
-  const s2 = tools.executeTool('search_catalog', { query: 'Ковёр 2x3 до 30000', avoidColors: ['Бежевый'], limit: 4 }, env);
+  const s2 = await tools.executeTool('search_catalog', { query: 'Ковёр 2x3 до 30000', avoidColors: ['Бежевый'], limit: 4 }, env);
   assert.ok(s2.count >= 1);
 
-  const det = tools.executeTool('get_product_details', { productId: s1.items[0].id }, env);
+  const det = await tools.executeTool('get_product_details', { productId: s1.items[0].id }, env);
   assert.equal(det.id, s1.items[0].id);
   assert.ok(det.sizes.length >= 1);
 
-  const cmp = tools.executeTool('compare_products', { productIds: [s1.items[0].id, s1.items[1].id] }, env);
+  const cmp = await tools.executeTool('compare_products', { productIds: [s1.items[0].id, s1.items[1].id] }, env);
   assert.equal(cmp.comparison.length, 2);
 
-  const deliv = tools.executeTool('calculate_delivery', { city: 'Москва', orderTotal: 25000 }, env);
+  const deliv = await tools.executeTool('calculate_delivery', { city: 'Москва', orderTotal: 25000 }, env);
   assert.match(deliv.delivery, /бесплатно/i);
 
-  const kn = tools.executeTool('search_knowledge', { query: 'аллергия и кошка, какой ворс выбрать' }, env);
+  const kn = await tools.executeTool('search_knowledge', { query: 'аллергия и кошка, какой ворс выбрать' }, env);
   assert.ok(kn.answers.length >= 1);
 
-  const esc = tools.executeTool('escalate_owner', { reason: 'discount', summary: 'Просит 20% скидку' }, env);
+  const esc = await tools.executeTool('escalate_owner', { reason: 'discount', summary: 'Просит 20% скидку' }, env);
   assert.equal(esc.accepted, true);
 });
 
@@ -218,17 +218,17 @@ test('14 typed Function Calling tools + strict shown-card reference resolution',
 
   const trace = { calls: [] };
   const env = { list, stock: {}, api: { relevant: ai.relevant, norm: ai.norm }, siteUrl: 'https://kilim.site', state, byId, trace };
-  assert.equal(TOOLS.executeTool('get_variant_price', { productId: sample3[0].id }, env).id, sample3[0].id);
-  assert.equal(TOOLS.executeTool('check_stock', { productId: sample3[0].id }, env).id, sample3[0].id);
-  assert.equal(TOOLS.executeTool('get_product_photos', { productId: sample3[0].id }, env).id, sample3[0].id);
-  assert.equal(TOOLS.executeTool('calculate_price', { widthM: 2, lengthM: 3, pricePerM2: 3500 }, env).areaM2, 6);
-  assert.ok(TOOLS.executeTool('calculate_dimensions', { sofaWidthM: 2.4 }, env).recommendations.length >= 1);
-  assert.equal(TOOLS.executeTool('get_payment_rules', { city: 'Казань' }, env).onlinePaymentOnSite, false);
-  assert.equal(TOOLS.executeTool('get_customer_context', {}, env).likedProduct.id, sample3[1].id);
-  assert.equal(TOOLS.executeTool('update_customer_context', { budget: 28000 }, env).updated, true);
-  assert.equal(TOOLS.executeTool('create_order_draft', { productId: sample3[0].id, qty: 1 }, env).created, true);
-  assert.equal(TOOLS.executeTool('request_owner_confirmation', { reason: 'discount', summary: 'Просит скидку 10%' }, env).accepted, true);
-  const cmp = TOOLS.executeTool('compare_products', { productIds: [sample3[0].id, sample3[2].id] }, env);
+  assert.equal((await TOOLS.executeTool('get_variant_price', { productId: sample3[0].id }, env)).id, sample3[0].id);
+  assert.equal((await TOOLS.executeTool('check_stock', { productId: sample3[0].id }, env)).id, sample3[0].id);
+  assert.equal((await TOOLS.executeTool('get_product_photos', { productId: sample3[0].id }, env)).id, sample3[0].id);
+  assert.equal((await TOOLS.executeTool('calculate_price', { widthM: 2, lengthM: 3, pricePerM2: 3500 }, env)).areaM2, 6);
+  assert.ok((await TOOLS.executeTool('calculate_dimensions', { sofaWidthM: 2.4 }, env)).recommendations.length >= 1);
+  assert.equal((await TOOLS.executeTool('get_payment_rules', { city: 'Казань' }, env)).onlinePaymentOnSite, false);
+  assert.equal((await TOOLS.executeTool('get_customer_context', {}, env)).likedProduct.id, sample3[1].id);
+  assert.equal((await TOOLS.executeTool('update_customer_context', { budget: 28000 }, env)).updated, true);
+  assert.equal((await TOOLS.executeTool('create_order_draft', { productId: sample3[0].id, qty: 1 }, env)).created, true);
+  assert.equal((await TOOLS.executeTool('request_owner_confirmation', { reason: 'discount', summary: 'Просит скидку 10%' }, env)).accepted, true);
+  const cmp = await TOOLS.executeTool('compare_products', { productIds: [sample3[0].id, sample3[2].id] }, env);
   assert.equal(cmp.doNotReplaceBatch, true);
   assert.equal(cmp.comparison.length, 2);
   assert.deepEqual(trace.comparedIds, [sample3[0].id, sample3[2].id]);

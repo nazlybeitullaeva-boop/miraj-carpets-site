@@ -124,6 +124,20 @@ module.exports=async(req,res)=>{
       try{return res.json({image:await room.generate(body,fetch,String(req.headers['x-vercel-oidc-token']||''))});}
       catch(e){if(e.name==='TimeoutError')throw a.fail(504,'Нейросеть отвечает слишком долго. Повторите попытку.');if(e.status===502)throw a.fail(502,'Сервис примерки временно недоступен. Повторите позже.');if(!e.status)console.error('room-preview',e&&e.message);throw e.status?e:a.fail(502,'Не удалось создать примерку. Повторите позже.');}
     }
+    if(body.action==='stock-db'){// public: живое наличие из PostgreSQL по вариантам (товар+размер)
+      const ids=(Array.isArray(body.ids)?body.ids:[]).filter(x=>/^[a-z0-9][a-z0-9._:-]{0,80}$/i.test(String(x))).slice(0,60).map(String);
+      if(!ids.length)throw a.fail(400,'Не указаны товары');
+      const inv=require('../lib/inventory.cjs');
+      try{const rows=await inv.availability(await db(),{ids});return res.json({variants:rows,source:'db'});}
+      catch{// база недоступна — не выдаём это за «нет в наличии»
+        return res.json({variants:[],source:'unavailable'});
+      }
+    }
+    if(body.action==='restock-subscribe'){// public: «сообщите, когда появится»
+      await a.limit('restock-ip:'+clientIp(req),20,60);
+      const out=await require('../lib/restock.cjs').subscribe(await db(),body,{notify:require('../lib/notify.cjs').notify,botUsername:process.env.TELEGRAM_BOT_USERNAME||''});
+      return res.json({ok:true,...out});
+    }
     if(body.action==='chat'){// public AI consultation is available only in explicitly enabled releases
       if(!customerAssistantEnabled())return res.status(503).json({error:'Напишите консультанту в Telegram, он поможет с подбором и заказом.',contacts:contacts()});
       if(!configured())throw a.fail(503,'Чат временно недоступен — напишите нам в Telegram или WhatsApp');
@@ -182,6 +196,16 @@ module.exports=async(req,res)=>{
     if(body.action==='integrations'){a.permit(user,['owner']);const p=await db(),pay=paymentConfig();
       return res.json({telegram:await telegram.status(p),ownerChat:!!process.env.TELEGRAM_CHAT_ID,interiors:{configured:require('../lib/interiors.cjs').configured(String(req.headers['x-vercel-oidc-token']||''))},ai:{configured:!!ai.configured(),model:ai.configured()||null,dailyLimit:Number(process.env.AI_DAILY_LIMIT)||400},
         payments:{ready:pay.ready,mode:pay.mode,live:process.env.LIVE_PAYMENTS_ENABLED==='true',problems:pay.problems},contacts:contacts(),supplier:!!(process.env.SUPPLIER_LOGIN&&process.env.SUPPLIER_PASSWORD),site:SITE});}
+    // Реестр «Инфраструктура и расходы»: сервер, домен, пакеты ИИ, любые регулярные платежи.
+    if(body.action==='infra-list'){a.permit(user,['owner','editor']);const p=await db();return res.json({items:await require('../lib/infra.cjs').list(p),expenses:await require('../lib/infra.cjs').expenses(p,{months:Number(body.months)||1}),sync:await require('../lib/inventory.cjs').lastRun(p).catch(()=>null)});}
+    if(body.action==='infra-save'){a.permit(user,['owner']);const p=await db();const out=await require('../lib/infra.cjs').save(p,body,user.id);return res.json({ok:true,item:out});}
+    if(body.action==='infra-paid'){a.permit(user,['owner','editor']);const p=await db();const out=await require('../lib/infra.cjs').markPaid(p,{id:String(body.id||''),actor:user.id,amount:body.amount,note:body.note});return res.json({ok:true,...out});}
+    if(body.action==='infra-snooze'){a.permit(user,['owner','editor']);const p=await db();return res.json({ok:true,...await require('../lib/infra.cjs').snooze(p,{id:String(body.id||''),days:body.days,actor:user.id})});}
+    // CRM «Ожидают поступления»: подписки на возврат товара в наличие.
+    if(body.action==='restock-list'){a.permit(user,['owner','editor']);return res.json({waiting:await require('../lib/restock.cjs').list(await db(),{state:body.state||'waiting',limit:Number(body.limit)||200})});}
+    if(body.action==='restock-cancel'){a.permit(user,['owner','editor']);return res.json({ok:true,...await require('../lib/restock.cjs').cancel(await db(),{id:String(body.id||'')})});}
+    // Токены ИИ: наша оценка расхода и пороги (это не баланс провайдера).
+    if(body.action==='tokens-status'){a.permit(user,['owner','editor']);const p=await db();const report=await require('../lib/ai-usage.cjs').report(p);const t=require('../lib/token-alerts.cjs');return res.json({report,remainingPercent:t.remaining(report.monthTokens??report.total,null),limit:Number(process.env.AI_MONTHLY_TOKENS)||0,thresholds:t.THRESHOLDS});}
     if(body.action==='ai-check'){a.permit(user,['owner']);await a.limit('ai-check:'+user.id,10,60);return res.json(await require('../lib/gemini.cjs').check());}
     if(body.action==='telegram-connect'){a.permit(user,['owner']);const out=await telegram.connect(await db(),SITE);return res.json({ok:true,...out});}
     if(body.action==='lead-delete'){a.permit(user,['owner']);const p=await db();const r=await p.query("DELETE FROM mirazh_leads WHERE id=$1 AND status='canceled' RETURNING number",[String(body.id||'').slice(0,64)]);if(!r.rows.length)throw a.fail(409,'Удалить можно только отменённую заявку');await p.query('DELETE FROM mirazh_customer_leads WHERE lead_id=$1',[body.id]);await p.query('DELETE FROM mirazh_lead_tokens WHERE lead_id=$1',[body.id]);await p.query('INSERT INTO mirazh_audit(id,actor,action,product_id) VALUES($1,$2,$3,$4)',[randomUUID(),user.id,'lead-delete',r.rows[0].number]);return res.json({ok:true});}
