@@ -33,4 +33,13 @@ async function main() {
   }));
 }
 
-main().catch(e => { console.error(JSON.stringify({ event: 'stock.sync.failed', error: String((e && e.message) || e).slice(0, 300) })); process.exit(1); });
+main().catch(async e => {
+  const err = String((e && e.message) || e).slice(0, 300);
+  console.error(JSON.stringify({ event: 'stock.sync.failed', error: err }));
+  // Сбой виден владельцу в мониторинге (если жива сама база): «поставщик не ответил» ≠ «товара нет».
+  try {
+    const { db } = require('../lib/db.cjs');
+    await require('../lib/events.cjs').emit(await db(), 'stock.failed', { error: err, source: 'sync-stock-db' });
+  } catch {}
+  process.exit(1);
+});

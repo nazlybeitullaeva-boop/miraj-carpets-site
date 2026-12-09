@@ -1081,8 +1081,24 @@
           <div class="card"><div class="muted">Средний расход в месяц</div><h2>${esc((exp.monthlyAverage || 0).toLocaleString('ru-RU'))} ₽</h2></div>
         </div>
         ${d.sync ? `<p class="muted">Последняя синхронизация склада: ${fmtDate(d.sync.startedAt)} · ${esc(d.sync.status)}${d.sync.stats && d.sync.stats.changed !== undefined ? ' · изменений: ' + d.sync.stats.changed : ''}</p>` : ''}
+        <div id="mon-box" class="card" style="margin-bottom:14px"><div class="muted">Состояние системы</div><div class="skeleton" style="height:18px"></div></div>
         <div class="table-wrap"><table class="table"><thead><tr><th>Платёж</th><th>Тип</th><th>Стоимость</th><th>Оплачено до</th><th>Ответственный</th><th></th></tr></thead><tbody>${items.map(row).join('')}</tbody></table></div>
         <p class="muted" style="margin-top:12px">Напоминания приходят в Telegram: за 30, 7, 3, 1 день и в день оплаты. Кнопка «Оплачено» продлевает дату по периоду. Автосписаний нет.</p>`;
+      // Компактный мониторинг: склад, продления, токены, сбои за 3 дня — без лишних экранов.
+      try {
+        const m = await api('/api/catalog', { action: 'monitoring' });
+        const st = (m.stock && m.stock.byStatus) || {};
+        const run = m.stock && m.stock.lastRun;
+        const parts = [
+          run ? `склад: ${run.status === 'ok' ? 'синхронизирован' : 'сбой синхронизации'} ${fmtDate(run.at)}` : 'склад: синхронизаций ещё не было',
+          `вариантов: ${(st.in || 0) + (st.low || 0) + (st.out || 0) + (st.order || 0) + (st.unknown || 0)} (в наличии ${st.in || 0}, мало ${st.low || 0}, нет ${st.out || 0}, уточняется ${st.unknown || 0})`,
+          m.renewals && m.renewals.dueSoon.length ? 'продлить: ' + m.renewals.dueSoon.map(x => `${esc(x.name)} (${x.daysLeft} дн.)`).join(', ') : 'продлений в ближайшие 7 дней нет',
+          m.tokens && m.tokens.remainingPercent !== null ? `токены: ~${m.tokens.remainingPercent}% остатка (наша оценка)` : 'токены: лимит не задан',
+          m.incidents && m.incidents.length ? `сбоев за 3 дня: ${m.incidents.length}` : 'сбоев за 3 дня нет'
+        ];
+        const box = $('mon-box');
+        if (box) box.innerHTML = '<div class="muted">Состояние системы</div>' + parts.map(x => `<div class="list-row" style="padding:6px 0"><span style="font-size:13px">${x}</span></div>`).join('');
+      } catch {}
       document.querySelectorAll('[data-infra-paid]').forEach(b => b.addEventListener('click', async () => {
         try { const r = await api('/api/catalog', { action: 'infra-paid', id: b.dataset.infraPaid }); toast('Оплата отмечена, следующая дата: ' + fmtDate(r.paidUntil)); renderInfra(); } catch (e) { toast(e.message); }
       }));

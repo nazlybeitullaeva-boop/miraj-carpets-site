@@ -204,6 +204,20 @@ module.exports=async(req,res)=>{
     // CRM «Ожидают поступления»: подписки на возврат товара в наличие.
     if(body.action==='restock-list'){a.permit(user,['owner','editor']);return res.json({waiting:await require('../lib/restock.cjs').list(await db(),{state:body.state||'waiting',limit:Number(body.limit)||200})});}
     if(body.action==='restock-cancel'){a.permit(user,['owner','editor']);return res.json({ok:true,...await require('../lib/restock.cjs').cancel(await db(),{id:String(body.id||'')})});}
+    // Мониторинг инфраструктуры: склад, синхронизации, напоминания, токены, сбои поставщиков.
+    // Всё только владельцу: суммы и контакты наружу не отдаём.
+    if(body.action==='monitoring'){a.permit(user,['owner','editor']);const p=await db();
+      const inv=require('../lib/inventory.cjs'),inf=require('../lib/infra.cjs'),al=require('../lib/token-alerts.cjs');
+      const run=await inv.lastRun(p).catch(()=>null);
+      const usage=await require('../lib/ai-usage.cjs').report(p).catch(()=>null);
+      const items=await inf.list(p).catch(()=>[]);
+      const due=items.filter(i=>i.active&&i.paidUntil&&inf.daysLeft(i.paidUntil)!==null&&inf.daysLeft(i.paidUntil)<=7).map(i=>({name:i.name,daysLeft:inf.daysLeft(i.paidUntil),amount:i.amount}));
+      const fails=(await p.query("SELECT kind,created_at,data FROM mirazh_events WHERE kind IN ('stock.failed','ai.provider_unavailable') AND created_at > now() - interval '3 days' ORDER BY created_at DESC LIMIT 20").catch(()=>({rows:[]}))).rows;
+      const variants=(await p.query("SELECT status,count(*)::int AS n FROM mirazh_stock_variants GROUP BY status").catch(()=>({rows:[]}))).rows;
+      return res.json({stock:{lastRun:run?{at:run.startedAt,status:run.status,changed:run.stats&&run.stats.changed,error:run.error}:null,byStatus:Object.fromEntries(variants.map(v=>[v.status,v.n]))},
+        renewals:{dueSoon:due},tokens:usage?{used:usage.reportedTokens,limit:usage.budget,remainingPercent:al.remaining(usage.reportedTokens,usage.budget)}:null,
+        incidents:fails.map(f=>({kind:f.kind,at:f.created_at,detail:(f.data&&f.data.error)||null})),
+        checkedAt:new Date().toISOString()});}
     // Токены ИИ: наша оценка расхода и пороги (это не баланс провайдера).
     if(body.action==='tokens-status'){a.permit(user,['owner','editor']);const p=await db();const report=await require('../lib/ai-usage.cjs').report(p);const t=require('../lib/token-alerts.cjs');return res.json({report,remainingPercent:t.remaining(report.monthTokens??report.total,null),limit:Number(process.env.AI_MONTHLY_TOKENS)||0,thresholds:t.THRESHOLDS});}
     if(body.action==='ai-check'){a.permit(user,['owner']);await a.limit('ai-check:'+user.id,10,60);return res.json(await require('../lib/gemini.cjs').check());}
