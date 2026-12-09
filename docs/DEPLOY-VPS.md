@@ -99,6 +99,17 @@ WantedBy=timers.target
 Напоминания о продлении и пороги токенов — те же файлы с `scripts/cron.cjs reminders` / `tokens`,
 `OnCalendar=*-*-* 09:07:00` и `*-*-* 18:07:00`.
 
+SLA «заявка без ответа» (`scripts/cron.cjs sla`, порог `SLA_MINUTES`, по умолчанию 15 минут) — запускать часто:
+
+```ini
+[Timer]
+OnUnitActiveSec=5min
+OnBootSec=5min
+Persistent=true
+```
+
+Одно напоминание на заявку (dedupe в `mirazh_notifications`), покупателю ничего не уходит.
+
 ```bash
 systemctl daemon-reload
 systemctl enable --now kilim-stock.timer kilim-cron.timer

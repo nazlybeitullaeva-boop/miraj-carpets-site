@@ -38,7 +38,8 @@
 - [ ] Complete independent human grading (`review` fields: `relevant`, `grounded`, `hallucination`, `taskCompleted`, `necessaryEscalation`, `criticalFactualErrors`) on `semantic-control-verified.json` & `semantic-heavy-dec05.json` via `scripts/score-semantic.cjs` (target: >=95% intent accuracy, 0 critical factual errors).
 - [ ] Address `semantic-v1` production gaps noted in `docs/KILIM-SEMANTIC-REFACTOR.md`:
   - Telegram send + history save transactional outbox (prevent duplicate delivery on crash after send).
-  - Concurrency/optimistic locking on site chat state updates (currently last-write-wins on parallel web requests).
+  - [x] Concurrency/optimistic locking on site chat state updates (currently last-write-wins on parallel web requests).
+    Сделано: `mirazh_ai_state.version`, `S.loadState/saveState`, `S.mergeStates`, `tests/concurrent-state.test.cjs`.
   - Staging test on isolated Neon DB + test Telegram bot (`AI_PIPELINE=semantic-v1` + `CUSTOMER_ASSISTANT=1`).
 - [ ] Connect Telegram Business on `@carpets_manager` once assistant passes staging acceptance.
 
@@ -50,5 +51,6 @@
 - [ ] YooKassa live activation (only after owner registers IP/OOO/self-employed + 54-FZ receipts config + `LIVE_PAYMENTS_ENABLED=true`).
 - [ ] Avito API integration (`client_id`/`client_secret` from «Авито для профессионалов») for automated Avito chat responses.
 - [ ] Batch AI interior photo generation (`docs/TASK-GEMINI-INTERIORS.md`, `scripts/import-interiors.cjs`) for top 1002 carpets.
-- [ ] Fast-response SLA alerts (15-min unanswered lead reminder via GitHub Actions or VPS cron), abandoned cart opt-in reminders, automated post-delivery review requests, wholesale cost/margin tracking per collection.
+- [x] Fast-response SLA alerts (15-min unanswered lead reminder via GitHub Actions or VPS cron) — `lib/sla.cjs`, `scripts/cron.cjs sla`, `tests/sla.test.cjs`.
+- [ ] Abandoned cart opt-in reminders, automated post-delivery review requests, wholesale cost/margin tracking per collection.
 - [ ] Update stale numbers in legacy docs (`README.md`, `docs/DEVELOPER.md`, `docs/LAUNCH.md`) after `main` stabilizes.

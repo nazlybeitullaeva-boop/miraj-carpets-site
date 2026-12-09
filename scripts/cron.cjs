@@ -2,7 +2,7 @@
 'use strict';
 // Фоновые задачи владельца: напоминания о продлении, пороги токенов, уведомления о поступлении.
 //
-// Запуск: node scripts/cron.cjs [reminders|tokens|restock|all]
+// Запуск: node scripts/cron.cjs [reminders|tokens|sla|restock|all]
 // Всё работает без LLM-токенов и без автосписаний: только чтение состояния из PostgreSQL,
 // шаблонные тексты и уведомления в Telegram владельцу.
 const mode = process.argv[2] || 'all';
@@ -22,6 +22,10 @@ async function main() {
   if (mode === 'all' || mode === 'tokens') {
     const usage = await require('../lib/ai-usage.cjs').report(p);
     out.tokens = await require('../lib/token-alerts.cjs').check(p, usage.reportedTokens, { notify });
+  }
+  if (mode === 'all' || mode === 'sla') {
+    // Заявки, которые висят без ответа дольше 15 минут: одно напоминание на заявку.
+    out.sla = await require('../lib/sla.cjs').runSla(p, { minutes: Number(process.env.SLA_MINUTES) || 15 });
   }
   if (mode === 'all' || mode === 'restock') {
     // Товары, вернувшиеся в наличие за последние сутки: подписчикам — один раз, владельцу — если нет Telegram у покупателя.
