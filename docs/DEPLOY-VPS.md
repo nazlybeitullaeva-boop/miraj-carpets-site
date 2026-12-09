@@ -6,6 +6,22 @@
 Ниже — безопасный порядок. **Ничего не выполняется автоматически из репозитория**: команды запускает человек
 с доступом к серверу.
 
+
+## 2.0. Один скрипт на все шаги
+
+Все действия ниже собраны в `scripts/deploy-vps.sh` — он останавливается на первой ошибке и не идёт дальше
+без успешного бэкапа:
+
+```bash
+cd /opt/kilim
+sudo -u kilim ./scripts/deploy-vps.sh --dry-run   # сначала посмотреть, что будет сделано
+sudo -u kilim ./scripts/deploy-vps.sh             # бэкап → код → npm ci → npm test → миграции → seed → sync → restart → проверка
+```
+
+Параметры: `APP_DIR` (по умолчанию `/opt/kilim`), `BRANCH` (`audit/2026-12-09-fixes`), `SERVICE` (`shop`),
+`ENV_FILE` (`/etc/kilim.env`), `BACKUP_DIR` (`/var/backups/kilim`). Флаги: `--dry-run`, `--no-seed`.
+Откат кода — `git checkout <прежний коммит> && systemctl restart shop`, откат данных — дамп из `BACKUP_DIR`.
+
 ## 1. Бэкап перед любыми изменениями (ТЗ §35)
 
 ```bash
