@@ -121,6 +121,31 @@ const NASTY = [
   })());
   await Promise.all(parallel);
 
+  // 4. Один покупатель, несколько реплик одновременно (двойной клик, сайт + Telegram):
+  //    обе реплики должны получить ответ, а состояние чата — сохранить обе правки.
+  const sameVisitor = 'par-same-0001';
+  const burst = await Promise.all(['Ковёр 2 на 3', 'а есть до 30000?', 'бежевый', 'в наличии?', 'покажите ещё', 'спасибо']
+    .map((text, n) => (async () => {
+      turns++;
+      const r = await request(api, { action: 'chat', text, visitorId: sameVisitor }, '10.8.3.' + (n + 1));
+      if (r.status >= 500) problems.push(`[один покупатель параллельно] HTTP ${r.status} на «${text}»`);
+      const reply = String((r.data || {}).reply || '');
+      if (/undefined|NaN|\[object Object\]/.test(reply)) problems.push(`[один покупатель параллельно] мусор на «${text}»: ${reply.slice(0, 100)}`);
+      if (verbose) console.log('[dbg] burst', r.status, JSON.stringify(text), '→', reply.slice(0, 50).replace(/\n/g, ' '));
+      return reply;
+    })()));
+  if (burst.filter(Boolean).length < burst.length) problems.push('[один покупатель параллельно] часть реплик осталась без ответа');
+  const stateRow = await require('../lib/sales.cjs').loadState(await require('../lib/db.cjs').db(), 'web:' + sameVisitor).catch(() => null);
+  // Реплики одного покупателя не должны теряться: в истории чата их ровно столько, сколько отправлено.
+  {
+    const p = await require('../lib/db.cjs').db();
+    const row = (await p.query('SELECT count(*)::int AS n FROM mirazh_ai_messages WHERE chat_key=$1', ['web:' + sameVisitor])).rows[0];
+    if (!row || row.n < burst.length) problems.push(`[один покупатель параллельно] в истории ${row ? row.n : 0} реплик из ${burst.length} — реплики потерялись`);
+    const st = await p.query('SELECT state FROM mirazh_ai_state WHERE chat_key=$1', ['web:' + sameVisitor]);
+    if (!st.rows.length) problems.push('[один покупатель параллельно] состояние чата не сохранилось');
+    if (verbose) console.log('[dbg] same visitor:', JSON.stringify({ history: row && row.n, state: st.rows.length === 1 }));
+  }
+
   global.fetch = realFetch;
   console.error = origError;
 

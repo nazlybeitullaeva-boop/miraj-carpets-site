@@ -64,6 +64,8 @@ global.fetch = async (url, opts = {}) => {
   return { ok: true, json: async () => ({}) };
 };
 
+const { inventedPrices } = require('../lib/price-guard.cjs');   // суммы в ответах берутся только из каталога
+
 // Диалоги: то, что реально пишут покупатели ковров.
 const DIALOGUES = [
   ['Привет', 'Какой размер нужен для гостиной 18 метров?', '2 на 3', 'А есть подешевле?', 'Беру второй'],
@@ -118,6 +120,8 @@ const DIALOGUES = [
       if (/undefined|NaN|\[object Object\]|null ₽|₽ 0/.test(reply)) { bad++; problems.push(`мусор в ответе на «${text}»: ${reply.slice(0, 140)}`); }
       if (/себестоимост|закупочн|поставщик(а|у) .*закупк|марж[аи] .*склад/i.test(reply)) { bad++; problems.push(`внутренние данные покупателю на «${text}»: ${reply.slice(0, 140)}`); }
       if (d.handoff === true && !/Обращение|передал|менеджер|владел|перезвон|свяж/i.test(reply) && !withModel) problems.push(`handoff без объяснения покупателю на «${text}»`);
+      const invented = inventedPrices(reply);
+      if (invented.length) { bad++; problems.push(`выдуманная цена в ответе на «${text}»: ${invented.join(', ')} ₽ — ${reply.slice(0, 120)}`); }
       // Качество текста: покупатель не должен получить техническую заглушку или служебные слова.
       if (/Обновите страницу|Сервис временно недоступен|повторите (попытку )?позже|попробуйте (ещё|еще) раз|что-то пошло не так|внутренняя ошибка/i.test(reply)) {
         bad++; problems.push(`техническая отписка вместо ответа на «${text}»: ${reply.slice(0, 160)}`);
