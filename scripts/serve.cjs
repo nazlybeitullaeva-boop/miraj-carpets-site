@@ -87,13 +87,6 @@ function scheduler() {
   };
   setInterval(tick, 15 * 60000).unref(); setTimeout(tick, 10000).unref();
 
-  // Остатки у поставщиков: первый прогон через минуту, далее каждые STOCK_SYNC_HOURS (по умолчанию 6 ч).
-  if (process.env.STOCK_SYNC !== 'off') {
-    try {
-      const sync = require('../lib/supplier-sync.cjs');
-      sync.start({ appDir: root, getPool: () => require('../lib/db.cjs').db(), log: m => console.log(m) });
-    } catch (e) { console.error('stock-sync: не запущен', e.message); }
-  }
 
   // Persistent PostgreSQL AI delay queue worker (survives restarts, never blocks HTTP/webhooks)
   if (process.env.AI_DELAY_WORKER !== 'off') {
@@ -134,5 +127,16 @@ function scheduler() {
     setInterval(drainDelay, 2500).unref();
   }
 }
-if (require.main === module) createServer().then(s => { console.log('Listening on', s.address()); if (process.env.SCHEDULER !== 'false') scheduler(); });
+// Остатки у поставщиков: работает независимо от SCHEDULER. Первый прогон через минуту, далее
+// каждые STOCK_SYNC_HOURS (по умолчанию 6 ч). Без доступов просто пишет об этом в журнал.
+function startStockSync() {
+  if (process.env.STOCK_SYNC === 'off') { console.log('[stock-sync] отключено через STOCK_SYNC=off'); return; }
+  try {
+    const sync = require('../lib/supplier-sync.cjs');
+    const has = sync.credentials() ? 'да' : 'нет';
+    console.log('[stock-sync] планировщик запущен, доступы поставщика: ' + has);
+    sync.start({ appDir: root, getPool: () => require('../lib/db.cjs').db(), log: m => console.log(m) });
+  } catch (e) { console.error('[stock-sync] не запущен: ' + e.message); }
+}
+if (require.main === module) createServer().then(s => { console.log('Listening on', s.address()); if (process.env.SCHEDULER !== 'false') scheduler(); startStockSync(); });
 module.exports = { createServer };
