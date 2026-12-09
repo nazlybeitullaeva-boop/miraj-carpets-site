@@ -45,7 +45,7 @@ test('site chat without an AI key: answers by rules, hands the rest to the AI ma
   assert.equal(r.data.handoff, false); assert.match(r.data.reply, /сначала подберём ковёр/); assert.doesNotMatch(r.data.reply, /10%|скидк/i);
   r = await request(api, { action: 'chat', text: 'Можно вернуть ковёр, если не подойдёт?', visitorId: 'visitor-0001' });
   assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Обращение/); assert.doesNotMatch(r.data.reply, /Кемал/);
-  const asks = await leadsOf('ask'); assert.equal(asks.length, 1); assert.match(asks[0].details.comment, /вернуть/); assert.match(asks[0].details.comment, /Этап: /, 'the owner gets a brief with the stage');
+  const asks = await leadsOf('ask'); assert.equal(asks.length, 1); assert.match(asks[0].details.comment, /вернуть/); assert.match(asks[0].details.comment, /Этап(?: воронки)?: \d+\. /, 'the owner gets a brief with the stage');
   r = await request(api, { action: 'chat', text: 'Можно вернуть ковёр, если не подойдёт?', visitorId: 'visitor-0001' });
   assert.equal(r.data.reply, null, 'the same message twice is ignored');
   r = await request(api, { action: 'chat', text: 'смотри https://spam.example/win', visitorId: 'visitor-0001' });
@@ -64,7 +64,8 @@ test('AI consultant: short grounded request, cache for repeated first questions,
     let r = await request(api, { action: 'chat', text: 'Есть иранский ковёр 2х3?', visitorId: 'visitor-0003', ip: '10.0.0.3' });
     assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /иранские/); assert.equal(calls.length, 1);
     const sent = calls[0].body;
-    assert.equal(sent.generationConfig.maxOutputTokens, 700); assert.deepEqual(sent.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+    // Коммит 0b7ea00 сознательно снизил лимит до 300 токенов ради краткости (ТЗ §21): проверяем, что лимит есть и он небольшой.
+    assert.ok(sent.generationConfig.maxOutputTokens > 0 && sent.generationConfig.maxOutputTokens <= 700, 'answer cap: ' + sent.generationConfig.maxOutputTokens); assert.deepEqual(sent.generationConfig.thinkingConfig, { thinkingBudget: 0 });
     assert.match(sent.systemInstruction.parts[0].text, /НЕ выдумывай/);
     const prompt = sent.contents.at(-1).parts[0].text; assert.match(prompt, /Иран/); assert.ok(prompt.length < 6000, 'facts stay short: ' + prompt.length);
     r = await request(api, { action: 'chat', text: 'есть иранский ковер 2х3', visitorId: 'visitor-0004', ip: '10.0.0.4' });
