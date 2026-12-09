@@ -135,7 +135,7 @@ module.exports=async(req,res)=>{
     }
     if(body.action==='restock-subscribe'){// public: «сообщите, когда появится»
       await a.limit('restock-ip:'+clientIp(req),20,60);
-      const out=await require('../lib/restock.cjs').subscribe(await db(),body,{notify:require('../lib/notify.cjs').notify,botUsername:process.env.TELEGRAM_BOT_USERNAME||''});
+      const out=await require('../lib/restock.cjs').subscribe(await db(),body,{notify:require('../lib/notify.cjs').notify,botUsername:process.env.TELEGRAM_BOT_USERNAME||'carpets_manager_bot'});
       return res.json({ok:true,...out});
     }
     if(body.action==='chat'){// public AI consultation is available only in explicitly enabled releases

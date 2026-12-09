@@ -300,7 +300,7 @@
   function openMobileMenu() {
     const items = [
       ['home', 'Главная'], ['orders', 'Заказы'], ['clients', 'Клиенты'], ['chats', 'Переписки'],
-      ['catalog', 'Каталог и склад'], ['finance', 'Финансы'], ['analytics', 'Аналитика'],
+      ['catalog', 'Каталог и склад'], ['waiting', 'Ожидают поступления'], ['finance', 'Финансы'], ['infra', 'Инфраструктура'], ['analytics', 'Аналитика'],
       ['ai', 'AI-ассистент'], ['reviews', 'Отзывы'], ['site', 'Управление сайтом'], ['settings', 'Настройки']
     ];
     openSheet('Разделы CRM', `<div class="grid-2" style="gap:8px">${items.map(([k, l]) => `<button class="btn ${k === st.tab ? '' : 'ghost'} full" data-mob-go="${k}">${l}</button>`).join('')}</div><div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)" class="row-between"><a href="/" class="muted">← В магазин</a><button class="btn sm danger" id="mob-logout-btn">Выйти</button></div>`);
@@ -1029,6 +1029,70 @@
   }
 
   // ==================== 9. REVIEWS ====================
+  // «Ожидают поступления»: подписки покупателей на возврат товара в наличие
+  async function renderWaiting() {
+    $('crm-main').innerHTML = `<div class="page-head"><div><h1>Ожидают поступления</h1><p>Покупатели, которые просили сообщить, когда ковёр появится</p></div></div><div id="wait-box" class="panel"><div class="skeleton"></div></div>`;
+    try {
+      const d = await api('/api/catalog', { action: 'restock-list' });
+      const rows = d.waiting || [];
+      $('wait-box').innerHTML = rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Товар</th><th>Размер</th><th>Контакт</th><th>Статус</th><th>Ждёт с</th><th></th></tr></thead><tbody>${rows.map(w => `
+        <tr>
+          <td><b>${esc(w.productId)}</b>${w.name ? '<div class="muted">' + esc(w.name) + '</div>' : ''}</td>
+          <td>${esc(w.size || 'любой')}</td>
+          <td>${w.contactType === 'telegram' ? 'Telegram' + (w.telegramChat ? ' · ' + esc(w.telegramChat) : '') : esc(w.phone || '')}</td>
+          <td><span class="badge ${w.state === 'active' ? 'good' : ''}">${w.state === 'active' ? 'Подтверждена' : 'Ждёт подтверждения'}</span></td>
+          <td>${fmtDate(w.createdAt)}</td>
+          <td><button class="btn sm ghost" data-wait-cancel="${esc(w.id)}">Снять</button></td>
+        </tr>`).join('')}</tbody></table></div>`
+        : '<div class="empty-state"><strong>Никто не ждёт поступления</strong><p>Подписки с сайта («сообщите, когда появится») появятся здесь.</p></div>';
+      document.querySelectorAll('[data-wait-cancel]').forEach(b => b.addEventListener('click', async () => {
+        try { await api('/api/catalog', { action: 'restock-cancel', id: b.dataset.waitCancel }); toast('Подписка снята'); renderWaiting(); } catch (e) { toast(e.message); }
+      }));
+    } catch (e) { $('wait-box').innerHTML = `<p style="color:var(--bad)">${esc(e.message)}</p>`; }
+    icons();
+  }
+
+  // «Инфраструктура и расходы»: сервер, домен, пакеты ИИ, напоминания о продлении
+  async function renderInfra() {
+    $('crm-main').innerHTML = `<div class="page-head"><div><h1>Инфраструктура и расходы</h1><p>Что продлевать, когда и за сколько</p></div></div><div id="infra-box" class="panel"><div class="skeleton"></div></div>`;
+    const days = v => { if (!v) return null; const a = Date.parse(v); if (!Number.isFinite(a)) return null; return Math.round((a - Date.now()) / 86400000); };
+    try {
+      const d = await api('/api/catalog', { action: 'infra-list' });
+      const items = d.items || [], exp = d.expenses || {};
+      const row = it => {
+        const left = days(it.paidUntil);
+        const soon = left !== null && left <= 7, over = left !== null && left < 0;
+        return `<tr>
+          <td><b>${esc(it.name)}</b><div class="muted">${esc(it.provider || '')}</div></td>
+          <td>${esc(it.kindLabel)}</td>
+          <td>${it.amount === null ? '<span class="muted">уточнить</span>' : esc(it.amount.toLocaleString('ru-RU') + ' ₽')}<div class="muted">${esc(it.periodLabel)}</div></td>
+          <td>${it.paidUntil ? fmtDate(it.paidUntil) : '<span class="muted">—</span>'}${left === null ? '' : ` <span class="badge ${over ? 'bad' : soon ? 'warn' : 'good'}">${over ? 'просрочено' : left + ' дн.'}</span>`}</td>
+          <td>${esc(it.responsible || '—')}</td>
+          <td><div class="row">
+            ${it.accountUrl ? `<a class="btn sm ghost" href="${esc(it.accountUrl)}" target="_blank" rel="noopener">Оплатить</a>` : ''}
+            <button class="btn sm soft" data-infra-paid="${esc(it.id)}">Оплачено</button>
+            <button class="btn sm ghost" data-infra-later="${esc(it.id)}">Позже</button>
+          </div></td></tr>`;
+      };
+      $('infra-box').innerHTML = `
+        <div class="grid-3" style="gap:12px;margin-bottom:14px">
+          <div class="card"><div class="muted">В месяц</div><h2>${esc((exp.monthly || 0).toLocaleString('ru-RU'))} ₽</h2></div>
+          <div class="card"><div class="muted">В год</div><h2>${esc((exp.yearly || 0).toLocaleString('ru-RU'))} ₽</h2></div>
+          <div class="card"><div class="muted">Средний расход в месяц</div><h2>${esc((exp.monthlyAverage || 0).toLocaleString('ru-RU'))} ₽</h2></div>
+        </div>
+        ${d.sync ? `<p class="muted">Последняя синхронизация склада: ${fmtDate(d.sync.startedAt)} · ${esc(d.sync.status)}${d.sync.stats && d.sync.stats.changed !== undefined ? ' · изменений: ' + d.sync.stats.changed : ''}</p>` : ''}
+        <div class="table-wrap"><table class="table"><thead><tr><th>Платёж</th><th>Тип</th><th>Стоимость</th><th>Оплачено до</th><th>Ответственный</th><th></th></tr></thead><tbody>${items.map(row).join('')}</tbody></table></div>
+        <p class="muted" style="margin-top:12px">Напоминания приходят в Telegram: за 30, 7, 3, 1 день и в день оплаты. Кнопка «Оплачено» продлевает дату по периоду. Автосписаний нет.</p>`;
+      document.querySelectorAll('[data-infra-paid]').forEach(b => b.addEventListener('click', async () => {
+        try { const r = await api('/api/catalog', { action: 'infra-paid', id: b.dataset.infraPaid }); toast('Оплата отмечена, следующая дата: ' + fmtDate(r.paidUntil)); renderInfra(); } catch (e) { toast(e.message); }
+      }));
+      document.querySelectorAll('[data-infra-later]').forEach(b => b.addEventListener('click', async () => {
+        try { await api('/api/catalog', { action: 'infra-snooze', id: b.dataset.infraLater, days: 1 }); toast('Напомню завтра'); } catch (e) { toast(e.message); }
+      }));
+    } catch (e) { $('infra-box').innerHTML = `<p style="color:var(--bad)">${esc(e.message)}</p>`; }
+    icons();
+  }
+
   async function renderReviews() {
     $('crm-main').innerHTML = `<div class="page-head"><div><h1>Отзывы покупателей</h1><p>Модерация и публикация отзывов на витрине</p></div></div><div id="rev-box" class="panel"><div class="skeleton"></div></div>`;
     try {
@@ -1136,7 +1200,7 @@
   }
 
   function renderCurrent() {
-    const map = { home: renderHome, orders: renderOrders, clients: renderClients, chats: renderChats, catalog: renderCatalog, finance: renderFinance, analytics: renderAnalytics, ai: renderAi, reviews: renderReviews, site: renderSite, settings: renderSettings };
+    const map = { home: renderHome, orders: renderOrders, clients: renderClients, chats: renderChats, catalog: renderCatalog, waiting: renderWaiting, finance: renderFinance, infra: renderInfra, analytics: renderAnalytics, ai: renderAi, reviews: renderReviews, site: renderSite, settings: renderSettings };
     (map[st.tab] || renderHome)();
   }
 

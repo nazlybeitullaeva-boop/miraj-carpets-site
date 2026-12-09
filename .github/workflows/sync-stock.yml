@@ -25,6 +25,24 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - run: npm ci && npm test
+      # Склад на уровне варианта в PostgreSQL — единый источник правды для сайта и ассистента.
+      # Секрет DATABASE_URL хранится только в GitHub Secrets, в репозиторий не попадает.
+      - name: Sync variant stock into PostgreSQL
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "DATABASE_URL не задан — пропускаем заливку в базу"; exit 0; fi
+          node scripts/sync-stock-db.cjs
+      - name: Notify owner about restocks and renewals
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          AI_MONTHLY_TOKENS: ${{ vars.AI_MONTHLY_TOKENS }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then exit 0; fi
+          node scripts/cron.cjs restock || true
+          node scripts/cron.cjs tokens || true
       - name: Commit and publish if stock changed
         env:
           HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}

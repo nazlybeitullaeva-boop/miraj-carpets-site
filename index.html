@@ -1098,7 +1098,32 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     }
     function matchesVariant(p) { return matchingSizes(p).length > 0; }
     const inStock = sz => /^В наличии/.test(sz.stockStatus || '');
+    // Живое наличие из PostgreSQL (ТЗ §1–4): статус варианта важнее данных каталога.
+    // Если база недоступна — остаются данные каталога: «нет данных» никогда не показываем как «нет в наличии».
+    const LIVE = new Map();
+    const LIVE_LABEL = { in: 'В наличии', low: 'Осталось мало', out: 'Нет в наличии', order: 'Под заказ', unknown: 'Наличие уточняется' };
+    function liveOf(p, label) {
+      const rows = LIVE.get(p.id); if (!rows || !rows.length) return null;
+      const row = label ? rows.find(r => r.size === label) : null;
+      return row || (label ? null : rows.reduce((best, r) => (!best || ['in','low','order','unknown','out'].indexOf(r.status) < ['in','low','order','unknown','out'].indexOf(best.status) ? r : best), null));
+    }
+    async function loadLiveStock(ids) {
+      const list = [...new Set((ids || []).filter(Boolean))].slice(0, 60);
+      if (!list.length) return;
+      try {
+        const r = await fetch('/api/catalog', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'stock-db', ids: list }), signal: AbortSignal.timeout(6000) });
+        const d = await r.json();
+        if (d.source !== 'db') return; // база недоступна: работаем по каталогу, ничего не выдумываем
+        for (const v of d.variants || []) {
+          const arr = LIVE.get(v.productId) || [];
+          arr.push(v); LIVE.set(v.productId, arr);
+        }
+        if (typeof renderCatalog === 'function') renderCatalog();
+      } catch {}
+    }
     function stockSummary(p) {
+      const live = liveOf(p);
+      if (live) return LIVE_LABEL[live.status] || 'Наличие уточняется';
       if (p.sizes.some(inStock)) return 'В наличии';
       if (p.sizes.some(sz => /Под заказ|уточня/i.test(sz.stockStatus || ''))) return 'Под заказ';
       return 'Нет в наличии';
@@ -1275,6 +1300,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       if(state.sort==='price-desc')list.sort((a,b)=>noPhoto(a)-noPhoto(b)||(shownPrice(b).min??-1)-(shownPrice(a).min??-1));
       document.getElementById('catalog-count').textContent = `Найдено ковров: ${list.length}`;
       const grid = document.getElementById('catalog-grid');
+      loadLiveStock(list.slice(0, 60).map(p => p.id));
       if (!list.length) {
         grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-ivory-200 p-10 text-center text-sm text-ink-500">В выбранной категории пока нет загруженных товаров поставщиков.</div>`;
         return;
@@ -1498,9 +1524,9 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 
             <div class="bg-white rounded-2xl border border-ivory-200 p-4 mb-4">
               <div class="text-lg sm:text-xl font-semibold text-ink-900">${fmtPrice(sz.retailPrice)}${sz.perMeter?'<span class="text-sm font-normal text-ink-500"> за 1 м длины · рулон режется на нужную длину</span>':''}</div>
-              <div class="text-xs text-ink-500 mt-1 flex items-center gap-2 flex-wrap">${stockLamp(sz.stockStatus, { qty: sz.stockQty, full: true })}${p.pricePerM2 ? '<span>· ' + fmtPrice(p.pricePerM2) + ' за м²</span>' : ''}</div>
+              <div class="text-xs text-ink-500 mt-1 flex items-center gap-2 flex-wrap">${(() => { const lv = liveOf(p, sz.label); return stockLamp(lv ? (LIVE_LABEL[lv.status] || 'Наличие уточняется') : sz.stockStatus, { qty: lv ? lv.qty : sz.stockQty, full: true }); })()}${p.pricePerM2 ? '<span>· ' + fmtPrice(p.pricePerM2) + ' за м²</span>' : ''}</div>
             </div>
-            ${/Нет в наличии/.test(sz.stockStatus||'')?`<div id="pm-wait" class="mb-4 p-3.5 rounded-xl bg-ivory-100 border border-gold-400/50">
+            ${(() => { const lv = liveOf(p, sz.label); return /Нет в наличии/.test(lv ? (LIVE_LABEL[lv.status] || '') : (sz.stockStatus||'')); })()?`<div id="pm-wait" class="mb-4 p-3.5 rounded-xl bg-ivory-100 border border-gold-400/50">
               <div class="text-sm font-semibold text-ink-900">Этого размера сейчас нет в наличии</div>
               <div class="text-xs text-ink-500 mt-0.5 mb-2.5">Сообщим, как только появится. Или спросите менеджера — подскажет сроки и похожие ковры.</div>
               <form id="pm-wait-form" class="flex gap-2"><input id="pm-wait-phone" type="tel" required autocomplete="tel" placeholder="Ваш телефон" class="flex-1 min-w-0 text-sm bg-white border border-ivory-300 rounded-xl px-3 py-2.5"><button class="shrink-0 px-4 rounded-xl bg-obsidian-900 text-gold-200 text-sm font-semibold">Сообщить мне</button></form>
@@ -1589,10 +1615,23 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       });
       document.getElementById('pm-wait-form')?.addEventListener('submit', async e => {
         e.preventDefault(); const btn = e.target.querySelector('button:not(.msel-btn)'); btn.disabled = true;
-        const d = await sendLead({ kind: 'waitlist', phone: document.getElementById('pm-wait-phone').value, items: [{ id: p.id, size: p.sizes[state.activeSizeIdx]?.label, qty: 1 }] });
+        // Подписка «сообщите, когда появится»: одноразовый код, антиспам, хранение в PostgreSQL (лид больше не нужен).
+        let d = {};
+        try {
+          const r = await fetch('/api/catalog', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'restock-subscribe', productId: p.id, size: p.sizes[state.activeSizeIdx]?.label, phone: document.getElementById('pm-wait-phone').value }), signal: AbortSignal.timeout(8000) });
+          d = await r.json().catch(() => ({}));
+        } catch { d = { error: 'Нет связи с сервером' }; }
         const done = document.getElementById('pm-wait-done'); done.classList.remove('hidden');
-        if (d.number) { done.textContent = 'Готово! Как только ковёр появится, мы сообщим вам по этому номеру.'; e.target.classList.add('hidden'); }
-        else { done.textContent = d.error || 'Не получилось сохранить — напишите менеджеру в WhatsApp или Telegram.'; btn.disabled = false; }
+        if (d.ok) {
+          done.innerHTML = escapeHtml(d.message || 'Готово! Сообщим, как только ковёр появится.');
+          if (d.telegramLink) {
+            const a = document.createElement('a');
+            a.href = d.telegramLink; a.target = '_blank'; a.rel = 'noopener noreferrer';
+            a.className = 'block mt-2 underline font-semibold'; a.textContent = 'Получить сообщение в Telegram';
+            done.appendChild(a);
+          }
+          e.target.classList.add('hidden');
+        } else { done.textContent = d.error || 'Не получилось сохранить — напишите менеджеру в WhatsApp или Telegram.'; btn.disabled = false; }
       });
       document.getElementById('pm-quick')?.addEventListener('click', e => { const f = document.getElementById('pm-quick-form'); f.hidden = !f.hidden; if (!f.hidden) document.getElementById('pm-quick-phone').focus(); });
       document.getElementById('pm-quick-form')?.addEventListener('submit', async e => {

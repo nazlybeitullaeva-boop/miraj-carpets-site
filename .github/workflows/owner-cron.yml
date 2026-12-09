@@ -1,0 +1,29 @@
+# Напоминания владельцу: продление сервера и домена, пороги токенов ИИ.
+# Работает без LLM и без автосписаний; состояние — в PostgreSQL (mirazh_infra*).
+name: Owner reminders
+on:
+  schedule:
+    - cron: '7 6 * * *'    # 09:07 МСК — утренняя проверка продлений и токенов
+    - cron: '7 15 * * *'   # 18:07 МСК — вторая проверка (день оплаты)
+  workflow_dispatch: {}
+concurrency: owner-cron
+jobs:
+  reminders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm ci --omit=dev || npm ci
+      - name: Reminders and token thresholds
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          AI_MONTHLY_TOKENS: ${{ vars.AI_MONTHLY_TOKENS }}
+          SITE_URL: https://kilim.site
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "DATABASE_URL не задан"; exit 0; fi
+          node scripts/cron.cjs reminders
+          node scripts/cron.cjs tokens

@@ -245,3 +245,35 @@ test('реальная заявка из ассистента: без телеф
   assert.equal(ev.length, 1);
   assert.equal(ev[0].data.number, created.number);
 });
+
+test('owner-agent: склад, ожидающие поступления, токены и продления — из данных, без выдумок', async () => {
+  const p = pool();
+  const agent = require('../lib/owner-agent.cjs');
+  const pricing = async () => ({ collections: require('../data/pricing.json').collections });
+  const list = await require('../lib/ai.cjs').products(pricing, p);
+  const sample = list.find(x => x.sizes.length);
+  await inv.applySnapshot(p, inv.snapshotOf([{ id: sample.id, name: sample.name, sku: sample.sku, collection: sample.collection, sizes: [
+    { label: sample.sizes[0].label, stockQty: 1 }, { label: sample.sizes[1] ? sample.sizes[1].label : '2x3 м', stockQty: 0 }
+  ] }]), { source: 'test-owner' });
+  const ctx = { pool: p, effectivePricing: pricing, stock: {}, chatId: '777', fetch: async () => ({ ok: true, json: async () => ({}) }) };
+
+  const stock = await agent.TOOLS.stock(ctx, { status: 'low' });
+  assert.equal(stock.counts.low >= 1, true, 'мало осталось — видно в отчёте');
+  assert.ok(stock.lastSync && stock.lastSync.status === 'ok');
+  assert.match(stock.note, /не «нет в наличии»/);
+
+  const waiting = await agent.TOOLS.waiting(ctx, {});
+  assert.ok(waiting.total >= 0);
+  assert.ok(Array.isArray(waiting.list));
+
+  const tokens = await agent.TOOLS.tokens(ctx);
+  assert.match(tokens.note, /не баланс/);
+  assert.ok(tokens.thresholds.includes(30));
+
+  const renewals = await agent.TOOLS.renewals(ctx);
+  assert.ok(renewals.items.length >= 2, 'сервер и домен в реестре');
+  const vps = renewals.items.find(x => /Сервер/.test(x.name));
+  assert.equal(vps.amount, '307 ₽');
+  assert.match(vps.account, /my\.msk\.sh/);
+  assert.match(renewals.note, /Автосписаний нет/);
+});
