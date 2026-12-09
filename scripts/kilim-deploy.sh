@@ -71,7 +71,11 @@ run npm --prefix "$SRC" ci --no-audit --no-fund
 
 step "3. Тесты"
 if [ "$TESTS" = 1 ]; then
-    ( cd "$SRC" && run npm test ) || die "тесты не прошли — на прод ничего не выложено"
+  if [ "$DRY" = 1 ]; then
+    echo "  (dry-run) npm test в $SRC"
+  else
+    ( cd "$SRC" && npm test ) || die "тесты не прошли — на прод ничего не выложено"
+  fi
 else
   echo "  пропущено (--no-tests)"
 fi
@@ -97,7 +101,8 @@ ENV_SUM_AFTER="$(md5sum "$APP/.env" 2>/dev/null | awk '{print $1}' || echo missi
 step "6. Рестарт и проверка"
 run systemctl restart "$SERVICE"
 [ "$DRY" = 1 ] || sleep 3
-CODE="$(curl -fsS -o /dev/null -m 10 -w '%{http_code}' "http://127.0.0.1:$PORT/" 2>/dev/null || echo 000)"
+CODE="$(curl -fsS -o /dev/null -m 10 -w '%{http_code}' "http://127.0.0.1:$PORT/" 2>/dev/null || true)"
+CODE="${CODE:-000}"
 echo "  локальный HTTP: $CODE"
 MARK="$(curl -fsS -m 10 "http://127.0.0.1:$PORT/" 2>/dev/null | grep -c 'stock-lamp' || true)"
 echo "  маркер новой сборки (stock-lamp): ${MARK:-0}"
@@ -117,6 +122,10 @@ fi
 
 step "7. Итог"
 echo "  коммит на проде: $COMMIT"
-systemctl is-active "$SERVICE"
-systemctl status "$SERVICE" --no-pager 2>/dev/null | head -5 || true
+if [ "$DRY" = 1 ]; then
+  echo "  (dry-run) systemctl is-active/status $SERVICE"
+else
+  systemctl is-active "$SERVICE" || true
+  systemctl status "$SERVICE" --no-pager 2>/dev/null | head -5 || true
+fi
 echo "  лог выкладки: $LOG"
