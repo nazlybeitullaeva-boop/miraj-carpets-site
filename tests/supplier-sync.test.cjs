@@ -115,3 +115,30 @@ test('оборванный обход не превращает подтверж
   assert.equal(partial2[0].sizes[0].stockStatus, 'В наличии у поставщика', 'остаток не потерян');
   assert.equal(st.kept, 1);
 });
+
+test('сессия кабинета истекает на середине — вход повторяется, обход продолжается', async () => {
+  const http = require('node:http');
+  const P = (extra) => `<html><a href="/catalog/turtsiya/">Турция</a><script>var d={items:[
+    {id:1,name:'A',products:{a:{id:11,inStock:'2',name:'2x3',tree:{PROP_1:7}}}}],skuProps:{1:[{ID:1,CODE:'RAZMER',VALUES:{7:{NAME:'2x3'}}}]}};</script>${extra || ''}</html>`;
+  let session = 's1', n = 1, served = 0;
+  const srv = http.createServer((req, res) => {
+    if (req.method === 'POST') {
+      session = 's' + (++n);
+      res.writeHead(200, { 'set-cookie': 'PHPSESSID=' + session + '; path=/' });
+      return res.end(P('<a href="/catalog/turtsiya/amana/">Amana</a>'));
+    }
+    served++;
+    if (served === 2) session = 'expired-' + session; // сессия «протухла» после первой страницы
+    const ok = String(req.headers.cookie || '').includes('PHPSESSID=' + session + ';') || String(req.headers.cookie || '').endsWith('PHPSESSID=' + session);
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    res.end(ok ? P() : '<input name="USER_PASSWORD">');
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  try {
+    const res = await S.readSupplier('http://127.0.0.1:' + port, { login: 'u', password: 'p' }, { pause: 0, maxPages: 6 });
+    assert.equal(res.diag.failures, 0, 'ни одна страница не потеряна: ' + JSON.stringify(res.diag));
+    assert.ok(res.diag.pages >= 2, 'обход продолжился после повторного входа');
+    assert.ok(res.variants.length >= 2);
+  } finally { try { srv.close(); } catch {} }
+});
