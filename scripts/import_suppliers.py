@@ -5,7 +5,18 @@ from urllib.parse import urljoin,urlparse
 from concurrent.futures import ThreadPoolExecutor
 sys.stdout.reconfigure(encoding='utf-8')
 # Credentials come from the environment (GitHub Actions secrets) or are typed in; they are never stored.
-login=os.environ.get('SUPPLIER_LOGIN') or input('Supplier login: '); password=os.environ.get('SUPPLIER_PASSWORD') or input('Supplier password: ')
+def _credentials():
+ # В CI и на сервере секреты приходят из окружения. Если их нет и спросить некого —
+ # падаем с понятным сообщением, а не с трассировкой EOFError (и никогда не подставляем заглушки).
+ import sys as _sys
+ login=os.environ.get('SUPPLIER_LOGIN'); password=os.environ.get('SUPPLIER_PASSWORD')
+ if login and password:return login,password
+ if not _sys.stdin.isatty():
+  print(json.dumps({'event':'import.blocked','reason':'нет SUPPLIER_LOGIN/SUPPLIER_PASSWORD',
+   'what_is_needed':'задайте секреты SUPPLIER_LOGIN и SUPPLIER_PASSWORD (GitHub Secrets / /etc/kilim.env, chmod 600)'},ensure_ascii=False))
+  raise SystemExit(3)
+ return login or input('Supplier login: '),password or input('Supplier password: ')
+login,password=_credentials()
 previous=json.loads(Path('data/catalog.json').read_text(encoding='utf-8')) if Path('data/catalog.json').exists() else []
 # Full rebuild: sizes and products the supplier no longer has stay on the site as "Нет в наличии".
 all_products={};report=[]

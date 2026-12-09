@@ -1,0 +1,4 @@
+# Зависимости скриптов импорта и сверки остатков (scripts/import_suppliers.py, scripts/verify_live_stock.py)
+requests>=2.31
+beautifulsoup4>=4.12
+json5>=0.9

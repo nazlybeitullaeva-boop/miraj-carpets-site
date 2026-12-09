@@ -99,6 +99,24 @@
   }
   // Applies prices, hides collections absent from the price list and splits one supplier
   // product into separate cards per shape (oval and rectangular are separate cards for buyers).
+  // Наличие показываем честно: статический остаток из старого импорта не выдаём за «в наличии».
+  // «В наличии» без числа остатка считается подтверждённым только при свежей отметке проверки
+  // (stockCheckedAt). Иначе — «Наличие уточняется».
+  const STOCK_FRESH_HOURS = 30;
+  function honestStatus(s) {
+    const raw = String(s.stockStatus || '').replace(/ у поставщика/i, '').trim();
+    const qty = (s.stockQty === null || s.stockQty === undefined || s.stockQty === '') ? null : Number(s.stockQty);
+    const at = s.stockCheckedAt || s.checkedAt || null;
+    const fresh = !!at && Number.isFinite(Date.parse(at)) && (Date.now() - Date.parse(at)) <= STOCK_FRESH_HOURS * 3600e3;
+    if (!raw) return 'Наличие уточняется';
+    if (qty !== null && Number.isFinite(qty)) {
+      if (qty <= 0) return 'Нет в наличии';
+      if (!fresh) return 'Наличие уточняется';   // число есть, но проверено давно
+      return qty <= 2 ? 'Осталось мало' : 'В наличии';
+    }
+    if (/^в наличии$/i.test(raw)) return fresh ? 'В наличии' : 'Наличие уточняется';
+    return raw;
+  }
   function prepare(products, pricing, specsSource) {
     const prices = table(pricing), out = [], specs = new Map();
     for (const [name, row] of Object.entries((specsSource && specsSource.collections) || {})) specs.set(key(name), row);
@@ -109,7 +127,7 @@
       for (const s of p.sizes) {
         const shape = shapeOf(s.label);
         if (!groups.has(shape)) groups.set(shape, []);
-        groups.get(shape).push({ ...s, stockStatus: String(s.stockStatus || '').replace(/ у поставщика/i, ''), retailPrice: sizePrice(s.label, row.pricePerM2), perMeter: perMeter(s.label) });
+        groups.get(shape).push({ ...s, stockStatus: honestStatus(s), retailPrice: sizePrice(s.label, row.pricePerM2), perMeter: perMeter(s.label) });
       }
       let first = true;
       for (const [shape, sizes] of groups) {
