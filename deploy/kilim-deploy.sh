@@ -41,6 +41,10 @@ done
 
 [ "$(id -u)" = 0 ] || { echo "запускать от root" >&2; exit 1; }
 
+# Один экземпляр: параллельные сборки ломали npm и tar.
+exec 9>/var/lock/kilim-deploy.lock || true
+if ! flock -n 9; then echo "выкладка уже выполняется — выходим"; exit 0; fi
+
 install -d -m 700 -o root -g root "$BACKUP" "$STATE" || { echo "не создать $BACKUP/$STATE" >&2; exit 1; }
 : > "$LOG" || true; chmod 600 "$LOG" || true
 exec > >(tee -a "$LOG") 2>&1
@@ -160,6 +164,12 @@ ROLLBACK_READY=1
 rsync -a --exclude '.env' --exclude 'data/' --exclude 'node_modules/' --exclude '.git/' "$BUILD"/ "$APP"/ || die "rsync кода"
 rsync -a --exclude '.env' "$BUILD/node_modules/" "$APP/node_modules/" || die "rsync зависимостей"
 chown -R "$RUN_USER:$RUN_USER" "$APP" || die "chown $APP"
+# rsync -a переносит права источника на сам каталог; nginx читает /opt/kilim/assets как www-data,
+# поэтому возвращаем канонические права: каталоги 755, файлы 644, .env — 600.
+chmod 755 "$APP" || die "chmod $APP"
+find "$APP" -mindepth 1 -maxdepth 2 -type d -exec chmod 755 {} + 2>/dev/null || true
+find "$APP/assets" -type d -exec chmod 755 {} + 2>/dev/null || true
+find "$APP/assets" -type f -exec chmod 644 {} + 2>/dev/null || true
 chmod 600 "$APP/.env" || die "chmod .env"
 [ "$ENV_SUM" = "$(md5sum "$APP/.env" | awk '{print $1}')" ] || die ".env изменился при выкладке"
 say "код заменён; .env не изменён; data/ не тронуты"
@@ -176,7 +186,12 @@ say "HTTP: $CODE · индикатор наличия: ${LAMP:-0} · stock-db: $
 [ "$CODE" = "200" ] || die "сайт не ответил 200"
 [ "${LAMP:-0}" -ge 1 ] || die "в сборке нет индикатора наличия"
 printf '%s' "$LIVE" | grep -q '"source"' || die "эндпоинт живого наличия не отвечает"
-PUB="$(curl -fsS -o /dev/null -m 15 -w '%{http_code}' 'https://kilim.site/' 2>/dev/null || true)"
+SITE="$(sed -n 's|^SITE_URL=["'"'"']*\([^"'"'"']*\)["'"'"']*$|\1|p' "$APP/.env" | tail -1)"
+SITE="${SITE:-https://kilim.site}"
+ASSET="$(curl -fsS -o /dev/null -m 15 -w '%{http_code}' "$SITE/assets/pricing.js?probe=$STAMP" 2>/dev/null || true)"
+say "статика через nginx: ${ASSET:-000}"
+[ "${ASSET:-000}" = "200" ] || die "nginx не отдаёт /assets (права или кэш)"
+PUB="$(curl -fsS -o /dev/null -m 15 -w '%{http_code}' "$SITE/" 2>/dev/null || true)"
 say "публичная проверка https://kilim.site/: ${PUB:-000}"
 say "заявок в базе после выкладки: $(leads_count) (до: $LEADS_BEFORE), база не изменялась"
 

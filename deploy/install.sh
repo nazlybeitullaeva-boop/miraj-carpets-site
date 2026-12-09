@@ -110,9 +110,25 @@ RandomizedDelaySec=5m
 [Install]
 WantedBy=timers.target'
 
+write_unit kilim-stock.service '[Unit]
+Description=KILIM: сверка остатков с поставщиками
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/kilim-stock-check
+Nice=15'
+write_unit kilim-stock.timer '[Unit]
+Description=KILIM: сверка остатков каждые 6 часов
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=6h
+AccuracySec=5min
+Persistent=true
+[Install]
+WantedBy=timers.target'
+
 systemctl daemon-reload || die "daemon-reload"
-systemctl enable --now kilim-autodeploy.timer kilim-watchdog.timer kilim-backup.timer >/dev/null 2>&1 || die "не включить таймеры"
-echo "  включены: kilim-autodeploy.timer (5 мин), kilim-watchdog.timer (2 мин), kilim-backup.timer (03:30)"
+systemctl enable --now kilim-autodeploy.timer kilim-watchdog.timer kilim-backup.timer kilim-stock.timer >/dev/null 2>&1 || die "не включить таймеры"
+echo "  включены: kilim-autodeploy.timer (5 мин), kilim-watchdog.timer (2 мин), kilim-backup.timer (03:30), kilim-stock.timer (6 ч)"
 
 step "6. Первая выкладка ветки release"
 if /usr/local/sbin/kilim-deploy; then
