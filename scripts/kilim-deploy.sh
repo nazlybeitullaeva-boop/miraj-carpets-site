@@ -87,7 +87,10 @@ if [ ! -d "$BUILD/.git" ]; then
   runuser -u "$BUILD_USER" -- git init -q "$BUILD"
   runuser -u "$BUILD_USER" -- git -C "$BUILD" remote add origin "$REMOTE"
 fi
-runuser -u "$BUILD_USER" -- git -C "$BUILD" fetch -q --depth=1 origin "$TRUSTED_SHA" || die "не удалось получить коммит $TRUSTED_SHA"
+runuser -u "$BUILD_USER" -- git -C "$BUILD" fetch -q --prune origin '+refs/heads/*:refs/remotes/origin/*' \
+  || die "не удалось получить данные из GitHub"
+runuser -u "$BUILD_USER" -- git -C "$BUILD" cat-file -e "${TRUSTED_SHA}^{commit}" 2>/dev/null \
+  || die "коммит $TRUSTED_SHA отсутствует в репозитории — выкладка отменена"
 runuser -u "$BUILD_USER" -- git -C "$BUILD" checkout -q -f "$TRUSTED_SHA" || die "не удалось перейти на $TRUSTED_SHA"
 HEAD_SHA="$(runuser -u "$BUILD_USER" -- git -C "$BUILD" rev-parse HEAD)"
 [ "$HEAD_SHA" = "$TRUSTED_SHA" ] || die "в сборке не тот коммит ($HEAD_SHA) — выкладка отменена"
