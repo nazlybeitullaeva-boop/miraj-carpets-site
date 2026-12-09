@@ -24,6 +24,7 @@
 <script>(function(){try{var s=localStorage.getItem('kilim-theme');var t=(s==='dark'||s==='light')?s:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;}catch(e){}})();</script>
 <link rel="stylesheet" href="/assets/site.css?v=20261206f"/><link rel="stylesheet" href="/assets/chat.css?v=20261206"/><link rel="stylesheet" href="/assets/theme.css?v=20261206f"/>
 <script src="/assets/theme.js?v=20261206" defer></script>
+<script src="/assets/stock-lamp.js?v=20261209" defer></script>
 <script src="/assets/vendor/lucide.min.js" defer></script><script src="/assets/select.js" defer></script><script>document.addEventListener("DOMContentLoaded",()=>{if(window.lucide)lucide.createIcons();});</script>
 <style>
     html { scroll-behavior: smooth; }
@@ -1302,6 +1303,8 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         return shortShape ? `${base} · ${shortShape}` : base;
       };
       const stockClass = st => st === 'В наличии' ? 'stock-in' : st === 'Под заказ' ? 'stock-order' : 'stock-out';
+      // Фирменный индикатор наличия (ТЗ §5): миниатюрный фонарь вместо точки и emoji.
+      const stockLamp = (st, o) => (window.StockLamp ? window.StockLamp.render(st, Object.assign({ compact: true }, o || {})) : escapeHtml(st));
       grid.innerHTML = shown.map(p => {
         const isFav = state.favorites.has(p.id);
         const st = stockSummary(p);
@@ -1324,7 +1327,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
                 <div class="space-y-1">
                   <div class="text-[15px] sm:text-base font-semibold text-ink-900">${(()=>{const sp=shownPrice(p);return sp.min===null?fmtPrice(null):fmtPrice(sp.min)+unit(p.sizes[0])+(sp.label?' <span class="text-[11px] font-normal text-ink-500 whitespace-nowrap">'+escapeHtml(sp.label)+'</span>':'');})()}${p.sale?' <span class="ml-1 text-[10px] uppercase tracking-wider text-oxblood-700 font-semibold">Sale</span>':''}</div>
                   <div class="flex items-center justify-between gap-2">
-                    <span class="stock-ind ${stockClass(st)}"><span class="stock-dot" aria-hidden="true"></span>${escapeHtml(st)}</span>
+                    <span class="stock-ind ${stockClass(st)}">${stockLamp(st)}</span>
                     ${p.pricePerM2?`<span class="hidden sm:inline text-[10px] text-ink-500/80">${fmtPrice(p.pricePerM2)}/м²</span>`:''}
                   </div>
                 </div>
@@ -1495,7 +1498,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 
             <div class="bg-white rounded-2xl border border-ivory-200 p-4 mb-4">
               <div class="text-lg sm:text-xl font-semibold text-ink-900">${fmtPrice(sz.retailPrice)}${sz.perMeter?'<span class="text-sm font-normal text-ink-500"> за 1 м длины · рулон режется на нужную длину</span>':''}</div>
-              <div class="text-xs text-ink-500 mt-1">${escapeHtml(sz.stockStatus)}${p.pricePerM2 ? ' · ' + fmtPrice(p.pricePerM2) + ' за м²' : ''}</div>
+              <div class="text-xs text-ink-500 mt-1 flex items-center gap-2 flex-wrap">${stockLamp(sz.stockStatus, { qty: sz.stockQty, full: true })}${p.pricePerM2 ? '<span>· ' + fmtPrice(p.pricePerM2) + ' за м²</span>' : ''}</div>
             </div>
             ${/Нет в наличии/.test(sz.stockStatus||'')?`<div id="pm-wait" class="mb-4 p-3.5 rounded-xl bg-ivory-100 border border-gold-400/50">
               <div class="text-sm font-semibold text-ink-900">Этого размера сейчас нет в наличии</div>

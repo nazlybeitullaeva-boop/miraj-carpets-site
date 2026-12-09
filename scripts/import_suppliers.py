@@ -64,9 +64,12 @@ for host in HOSTS:
        shape=values.get('FORMA','');shape={'P':'прямоугольный','OV':'овальный','D':'ковровая дорожка','K':'круглый','KR':'круглый','KV':'квадратный'}.get(shape,shape);dm=re.search(r'(\d+(?:,\d+)?)x(\d+(?:,\d+)?)',str(values.get('RAZMER') or ''))
        if dm and dm[1]==dm[2] and shape in ('овальный','прямоугольный'):shape='круглый' if shape=='овальный' else 'квадратный'  # equal sides: round / square
        qty=variant.get('inStock')
+       # Actual quantity in pieces, when the supplier gives a number. Not invented: None means "unknown".
+       try: qty_num=int(float(qty)) if qty not in (None,'') else None
+       except (TypeError,ValueError): qty_num=None
        # Sold-out sizes stay on the site marked as such; the owner can override any status in the cabinet.
-       stock='Нет в наличии' if qty is not None and float(qty or 0)<=0 else ('В наличии у поставщика' if float(qty or 0)>0 else 'Наличие уточняется')
-       sizes.append({'label':str(label)+' м'+(' · '+str(shape) if shape else ''),'retailPrice':None,'stockStatus':stock,'supplierVariantId':str(variant['id'])})
+       stock='Нет в наличии' if qty_num is not None and qty_num<=0 else ('В наличии у поставщика' if qty_num is not None else 'Наличие уточняется')
+       sizes.append({'label':str(label)+' м'+(' · '+str(shape) if shape else ''),'retailPrice':None,'stockStatus':stock,'stockQty':qty_num,'supplierVariantId':str(variant['id'])})
       gallery=[]
       preview=item.get('preview') or {};src=preview.get('SRC')
       for photo in ([{'src':src}] if src else [])+item.get('gallery',[]):
