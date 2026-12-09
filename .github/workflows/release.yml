@@ -1,0 +1,62 @@
+name: Release · выкладка на VPS
+# Два пути, оба без ручной работы владельца:
+#  1) основной (по умолчанию): сервер сам забирает ветку release каждые 5 минут
+#     (таймер kilim-autodeploy) — секретов в GitHub нет вообще;
+#  2) моментальный: если в GitHub Secrets добавлен DEPLOY_SSH_KEY (ключ deploy),
+#     этот workflow дополнительно дергает выкладку сразу после зелёных тестов.
+on:
+  push:
+    branches: [release]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production
+    steps:
+      - name: Моментальная выкладка (если добавлен ключ deploy)
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER_NAME: ${{ secrets.DEPLOY_USER }}
+        run: |
+          if [ -z "${SSH_KEY:-}" ] || [ -z "${HOST:-}" ]; then
+            echo "DEPLOY_SSH_KEY не задан — выкладку сделает таймер на сервере (до 5 минут). Секреты не нужны."
+            exit 0
+          fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          ssh -i ~/.ssh/id_deploy -o BatchMode=yes -o ConnectTimeout=15 "${USER_NAME:-deploy}@$HOST" 'sudo -n /usr/local/sbin/kilim-deploy'
+
+      - name: Проверка сайта после выкладки
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -fsS -o /dev/null -m 10 -w '%{http_code}' https://kilim.site/ || true)
+            echo "попытка $i: HTTP ${code:-000}"
+            [ "$code" = "200" ] && exit 0
+            sleep 10
+          done
+          echo "сайт не ответил 200 — смотрите /var/log/kilim-deploy.log на сервере" >&2
+          exit 1
