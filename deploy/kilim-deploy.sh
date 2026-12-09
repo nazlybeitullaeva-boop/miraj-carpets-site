@@ -181,11 +181,16 @@ PAGE="$(curl -fsS -m 10 "http://127.0.0.1:$PORT/" 2>/dev/null || true)"
 CODE="$(curl -fsS -o /dev/null -m 10 -w '%{http_code}' "http://127.0.0.1:$PORT/" 2>/dev/null || true)"
 CODE="${CODE:-000}"
 LAMP="$(printf '%s' "$PAGE" | grep -c 'stock-lamp' || true)"
-LIVE="$(curl -fsS -m 10 -X POST "http://127.0.0.1:$PORT/api/catalog" -H 'content-type: application/json' -H 'x-requested-with: Mirazh' -d '{"action":"stock-db","ids":["kovry-opt-48492"]}' 2>/dev/null || true)"
-say "HTTP: $CODE · индикатор наличия: ${LAMP:-0} · stock-db: $(printf '%s' "$LIVE" | head -c 90)"
+# Живое наличие проверяем настоящим идентификатором варианта из каталога, а не выдуманным:
+# раньше проверка всегда видела пустой ответ и не замечала сломанную базу остатков.
+LIVE="$(node "$APP/deploy/health-probe.cjs" "$APP/data/catalog.json" "$PORT" 2>/dev/null || true)"
+say "HTTP: $CODE · индикатор наличия: ${LAMP:-0} · наличие в базе: $(printf '%s' "$LIVE" | head -c 160)"
 [ "$CODE" = "200" ] || die "сайт не ответил 200"
 [ "${LAMP:-0}" -ge 1 ] || die "в сборке нет индикатора наличия"
-printf '%s' "$LIVE" | grep -q '"source"' || die "эндпоинт живого наличия не отвечает"
+printf '%s' "$LIVE" | grep -q '"source":"db"' || die "живое наличие из базы не отвечает"
+if printf '%s' "$LIVE" | grep -q '"found":0'; then
+  say "  внимание: в базе пока нет подтверждённых остатков (сверка ещё не прошла)"
+fi
 SITE="$(sed -n 's|^SITE_URL=["'"'"']*\([^"'"'"']*\)["'"'"']*$|\1|p' "$APP/.env" | tail -1)"
 SITE="${SITE:-https://kilim.site}"
 ASSET="$(curl -fsS -o /dev/null -m 15 -w '%{http_code}' "$SITE/assets/pricing.js?probe=$STAMP" 2>/dev/null || true)"
