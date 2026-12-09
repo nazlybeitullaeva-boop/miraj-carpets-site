@@ -18,7 +18,8 @@ ENV_FILE="${ENV_FILE:-/etc/kilim.env}"
 BACKUP_DIR="${BACKUP_DIR:-/var/backups/kilim}"
 PORT="${PORT:-3000}"
 
-DRY=0; SEED=1
+DRY=0; SEED=1; SUDO=""
+if [ "$(id -u)" != "0" ] && command -v sudo >/dev/null; then SUDO="sudo"; fi   # деплой-пользователю разрешён только systemctl
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY=1 ;;
@@ -84,8 +85,8 @@ else
 fi
 
 step "7. Перезапуск сервиса"
-run systemctl restart "$SERVICE"
-run systemctl --no-pager --lines=15 status "$SERVICE" || true
+run $SUDO systemctl restart "$SERVICE"
+run $SUDO systemctl --no-pager --lines=15 status "$SERVICE" || true
 
 step "8. Проверка после выкладки"
 if [ "$DRY" = "1" ]; then
@@ -95,7 +96,7 @@ else
   code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/" || echo 000)
   echo "  GET / → HTTP $code"
   [ "$code" = "200" ] || die "сайт не отвечает 200 (journalctl -u $SERVICE -n 80)"
-  systemctl list-timers 'kilim*' --no-pager || true
+  $SUDO systemctl list-timers 'kilim*' --no-pager || true
   echo "  не забыть: CRM → «Инфраструктура» → «Состояние системы» должно быть заполнено"
 fi
 
