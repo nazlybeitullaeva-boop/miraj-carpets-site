@@ -63,7 +63,8 @@ test('the model is told which carpet is open; its order with a phone goes to the
     assert.match(facts, /СЕЙЧАС СМОТРИТ/); assert.ok(facts.includes('?product=' + encodeURIComponent(carpet.id)));
     // Готовность к покупке по выбранному ковру: заявка уходит владельцу сразу, даже без телефона
     // (покупатель на связи в этом чате), но телефон для доставки всё равно запрашиваем.
-    assert.equal(r.data.askContact, true, 'no phone yet: the site asks for the phone for delivery');
+    // Telegram-first: клиент передан Кемалу, данные больше не собираем (адрес и оплату согласует он).
+    assert.equal(r.data.askContact, false, 'after the handoff nothing more is collected');
     assert.ok(r.data.lead && r.data.lead.number, 'hot lead reaches the owner without waiting for the phone');
     reply.order.phone = '89161112233'; reply.answer = 'Спасибо, Ильдар!';
     r = await request({ action: 'chat', text: 'Ильдар, 89161112233', visitorId: 'visitor-sc04', productId: carpet.id, size: carpet.sizes[0].label }, '10.1.0.4');

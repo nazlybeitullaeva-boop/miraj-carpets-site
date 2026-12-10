@@ -80,6 +80,30 @@ test('адреса владельца: если основной не найде
 test('покупателю не говорят «передала», если уведомление владельцу не ушло', () => {
   const t = H.buyerText({ number: 'З-1', contact: '@Kemal_Mark_X', notified: false });
   assert.doesNotMatch(t, /передала ваш заказ/);
-  assert.match(t, /в кабинете у Кемала/);
+  assert.match(t, /может прийти с задержкой/, 'обещание без подтверждённой доставки не даём');
   assert.match(t, /@Kemal_Mark_X/);
+});
+
+test('Telegram-first: фото ковра, личная ссылка Кемала и способ ответить покупателю', () => {
+  const H2 = require('../lib/sales-handoff.cjs');
+  const contacts = { ownerTelegram: 'Kemal_Mark_X' };
+  assert.equal(H2.ownerHandle(contacts), '@Kemal_Mark_X — https://t.me/Kemal_Mark_X');
+  const toBuyer = H2.buyerText({ number: 'З-1', contact: H2.ownerHandle(contacts) });
+  assert.match(toBuyer, /https:\/\/t\.me\/Kemal_Mark_X/, 'покупатель получает личную ссылку');
+  const card = H2.ownerCard({ lead: { number: 'З-2', total: 21600 }, items: [{ id: 'x', name: 'AMANA', sku: 'A1', size: '2x3 м', qty: 2, price: 10800, photo: 'https://p/x.jpg' }], buyer: { name: 'Ильдар', telegram: 'ildar_k', city: 'Казань' }, siteUrl: 'https://kilim.site' });
+  assert.match(card, /Количество и наличие: 2 шт\./);
+  assert.match(card, /Фото: https:\/\/p\/x\.jpg/);
+});
+
+test('уведомление с фото уходит фотографией с подписью-карточкой', async () => {
+  const N = require('../lib/notify.cjs');
+  const calls = [];
+  const fetchImpl = async (url, o) => { calls.push({ url: String(url), body: JSON.parse(o.body) }); return { ok: true, status: 200, json: async () => ({ ok: true, result: { message_id: 4242 } }) }; };
+  const r = await N.sendPhotoToChat('777', 'https://p/x.jpg', '🔥 КАРТОЧКА', { fetchImpl, keyboard: { inline_keyboard: [] } });
+  assert.equal(r.ok, true);
+  assert.equal(r.captionSent, true);
+  assert.match(calls[0].url, /sendPhoto/);
+  assert.equal(calls[0].body.photo, 'https://p/x.jpg');
+  assert.equal(calls[0].body.caption, '🔥 КАРТОЧКА');
+  assert.ok(calls[0].body.reply_markup, 'кнопка идёт вместе с фото');
 });
