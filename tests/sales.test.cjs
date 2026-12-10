@@ -48,10 +48,10 @@ test('a buyer who does not know what they want: one or two questions about what 
   const st = await stateOf(r.id); assert.equal(st.stage, 'needs'); assert.equal(st.prefs.room, 'Гостиная');
 });
 
-test('first selection: 5–6 options as numbered photos without long descriptions; «не то» → what exactly; new options never repeat rejected ones', async () => {
+test('first selection: up to 3 options as numbered photos without long descriptions; «не то» → what exactly; new options never repeat rejected ones', async () => {
   const say = buyer();
   let r = await say('Нужен ковёр 2 на 3 в гостиную, бежевый');
-  assert.ok(r.album, 'photos as an album'); const n = r.album.body.media.length; assert.ok(n >= 5 && n <= 6, 'options: ' + n);
+  assert.ok(r.album, 'photos as an album'); const n = r.album.body.media.length; assert.ok(n >= 1 && n <= 3, 'options: ' + n);
   assert.match(r.album.body.media[1].caption, /^2\. /, 'each photo is numbered'); assert.ok(r.album.body.media.every(m => m.caption.length < 80), 'no long descriptions');
   assert.ok(r.order.indexOf('sendMediaGroup') < r.order.indexOf('sendMessage'), 'photos first, then «какой номер ближе?»');
   assert.match(r.text, /1\) .+ ₽/); assert.doesNotMatch(r.text, /плотность|основа|узлов/i);
@@ -60,7 +60,7 @@ test('first selection: 5–6 options as numbered photos without long description
   assert.match(r.text, /Что именно не подошло/); assert.ok(!r.album);
   r = await say('Хочется посветлее, без коричневого');
   const st = await stateOf(r.id);
-  assert.equal(st.stage, 'refine'); assert.ok(st.batch.length > 0); assert.ok(st.batch.every(id => !first.includes(id)), 'rejected models are not shown again');
+  assert.equal(st.stage, 'selection'); assert.ok(st.batch.length > 0); assert.ok(st.batch.every(id => !first.includes(id)), 'rejected models are not shown again');
   assert.ok(st.prefs.avoid.includes('Коричневый')); assert.equal(st.prefs.room, 'Гостиная', 'preferences are remembered');
 });
 
@@ -77,7 +77,7 @@ test('interest in one model: one main photo as a separate attachment + a structu
   if (!(p.specs && p.specs.base)) assert.doesNotMatch(r.text, /Основа:/, 'a missing characteristic is not invented');
   r = await say('А можно ещё фото?');
   const more = r.album ? r.album.body.media : r.photo ? [r.photo.body] : [];
-  assert.equal((await stateOf(r.id)).stage, 'presentation');
+  assert.equal((await stateOf(r.id)).stage, 'interest');
   const firstPhoto = (await stateOf(r.id)).sent[p.id];
   r = await say('Пришлите ещё фото, пожалуйста');
   const again = (await stateOf(r.id)).sent[p.id];
@@ -109,7 +109,7 @@ test('discounts: never offered first, not discussed before a carpet is chosen, o
   r = await say('3');
   assert.doesNotMatch(r.text, /скидк/i, 'the card does not mention discounts');
   r = await say('Беру, а скидку сделаете?');
-  assert.equal((await stateOf(r.id)).stage, 'terms');
+  assert.equal((await stateOf(r.id)).stage, 'negotiation');
   assert.match(r.text, /Скидка 10%/, 'the owner\'s rule, without the model');
   // The owner changes the rules in the cabinet: the manager uses them at once, no code.
   let set = await request({ action: 'sales-rules', rules: { discount: { enabled: true, percent: 5, conditions: 'при оплате сразу' }, pickCount: 5 } }, key);
@@ -119,10 +119,10 @@ test('discounts: never offered first, not discussed before a carpet is chosen, o
   r = await say('Сделайте 15%, пожалуйста');
   assert.match(r.text, /Обращение/);
   const ask = (await pool().query("SELECT * FROM mirazh_leads WHERE details->>'telegramChat'=$1", [String(r.id)])).rows.at(-1);
-  assert.match(ask.details.comment, /Причина: индивидуальная скидка/); assert.match(ask.details.comment, /Товар: /); assert.match(ask.details.comment, /Этап: 8\. Согласование условий/);
+  assert.match(ask.details.comment, /Причина передачи: индивидуальная скидка/); assert.match(ask.details.comment, /Выбранный ковёр: /); assert.match(ask.details.comment, /Этап воронки: \d+\. Согласование цены/);
   assert.equal(ask.details.items.length, 1, 'the carpet of interest is attached');
   set = await request({ action: 'sales-rules', rules: { discount: { enabled: true, percent: 10, conditions: 'при оформлении заказа в течение суток после консультации или при покупке двух ковров; скидки не суммируются' } } }, key);
-  const ro = await request({ action: 'sales-rules' }, key); assert.equal(ro.data.rules.pickCount, 6);
+  const ro = await request({ action: 'sales-rules' }, key); assert.equal(ro.data.rules.pickCount, 3);
 });
 
 test('with the model: compact stage-aware facts, no discounts in early prompts, the order moves to checkout; unknown answers are handed over', async () => {
@@ -132,14 +132,14 @@ test('with the model: compact stage-aware facts, no discounts in early prompts, 
     model.next = { answer: 'Подобрал серые ковры 2х3 из Турции. Какой номер ближе?', handoff: false };
     let r = await say('Есть серый турецкий ковёр 2 на 3?');
     const prompt = model.prompts.at(-1);
-    assert.match(prompt, /ЭТАП ПРОДАЖИ: 3\. Подбор/); assert.doesNotMatch(prompt, /Скидка 10%/, 'no discount facts before a carpet is chosen');
+    assert.match(prompt, /ЭТАП ВОРОНКИ: 3\. Персональный подбор/); assert.doesNotMatch(prompt, /Скидка 10%/, 'no discount facts before a carpet is chosen');
     assert.doesNotMatch(prompt, /АССОРТИМЕНТ ЦЕЛИКОМ/, 'the whole-range overview only when nothing matched'); assert.ok(prompt.length < 4000, 'short facts: ' + prompt.length);
     assert.match(r.text, /Какой номер ближе\?\n\n1\) /, 'the numbered list with live prices is added by code');
     await say('первый');
     model.next = { answer: 'Отлично, оформляем. Напишите имя, телефон и город.', handoff: false, intent: 'order', order: { productId: (await stateOf(r.id)).focus.id, size: '2x3', qty: 1, name: 'Ольга', city: 'Москва', delivery: 'courier' } };
     r = await say('Хочу оформить заказ, доставка по Москве');
     assert.match(model.prompts.at(-1), /ПРАВИЛА СКИДОК/); assert.match(model.prompts.at(-1), /Клиент ВЫБРАЛ этот ковёр/);
-    assert.match(r.text, /Заказ З-\d{6}-\d{4} оформлен/); assert.equal((await stateOf(r.id)).stage, 'checkout');
+    assert.match(r.text, /Заказ З-\d{6}-\d{4} оформлен/); assert.equal((await stateOf(r.id)).stage, 'ready', 'legacy checkout maps to ready in the 12-stage funnel');
     // An ordinary question the model wanted to hand over: answered by the manager himself (lib/escalation.cjs).
     model.next = { answer: 'не знаю', handoff: true };
     r = await say('А ковёр выдержит робот-пылесос с мойкой каждый день?');
@@ -149,7 +149,7 @@ test('with the model: compact stage-aware facts, no discounts in early prompts, 
     r = await say('Позовите, пожалуйста, владельца');
     assert.match(r.text, /Обращение|владел/);
     const ask = (await pool().query("SELECT * FROM mirazh_leads WHERE details->>'telegramChat'=$1", [String(r.id)])).rows.at(-1);
-    assert.match(ask.details.comment, /Этап: /); assert.equal(ask.details.items.length, 1);
+    assert.match(ask.details.comment, /Этап воронки: /); assert.equal(ask.details.items.length, 1);
   } finally { delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; model.next = null; }
 });
 

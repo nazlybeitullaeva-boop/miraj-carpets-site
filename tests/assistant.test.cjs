@@ -45,7 +45,7 @@ test('site chat without an AI key: answers by rules, hands the rest to the AI ma
   assert.equal(r.data.handoff, false); assert.match(r.data.reply, /сначала подберём ковёр/); assert.doesNotMatch(r.data.reply, /10%|скидк/i);
   r = await request(api, { action: 'chat', text: 'Можно вернуть ковёр, если не подойдёт?', visitorId: 'visitor-0001' });
   assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Обращение/); assert.doesNotMatch(r.data.reply, /Кемал/);
-  const asks = await leadsOf('ask'); assert.equal(asks.length, 1); assert.match(asks[0].details.comment, /вернуть/); assert.match(asks[0].details.comment, /Этап: /, 'the owner gets a brief with the stage');
+  const asks = await leadsOf('ask'); assert.equal(asks.length, 1); assert.match(asks[0].details.comment, /вернуть/); assert.match(asks[0].details.comment, /Этап воронки: /, 'the owner gets a brief with the stage');
   r = await request(api, { action: 'chat', text: 'Можно вернуть ковёр, если не подойдёт?', visitorId: 'visitor-0001' });
   assert.equal(r.data.reply, null, 'the same message twice is ignored');
   r = await request(api, { action: 'chat', text: 'смотри https://spam.example/win', visitorId: 'visitor-0001' });
