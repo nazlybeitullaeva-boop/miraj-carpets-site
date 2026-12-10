@@ -2,7 +2,7 @@
 const crypto = require('node:crypto');
 const core = require('../lib/payments/core.cjs');
 const a = require('../lib/auth.cjs');
-const { db } = require('../lib/db.cjs');
+const { db, configured } = require('../lib/db.cjs');
 const { paymentConfig } = require('../lib/payments/config.cjs');
 const notifyLib = require('../lib/notify.cjs');
 
@@ -24,9 +24,12 @@ async function runJobs() {
   const reconcile = await core.reconcile();
   await core.reminders(); await core.reports();
   let backInStock = null;
-  try { if (require('../lib/db.cjs').configured()) backInStock = await require('./catalog.js').backInStock(await require('../lib/db.cjs').db()); } catch {}
+  try { if (configured()) backInStock = await require('./catalog.js').backInStock(await db()); } catch {}
+  // After the daily supplier import: one short Telegram note about genuinely new collections.
+  let newCollections = null;
+  try { if (configured()) newCollections = await require('../lib/collection-intake.cjs').scanAndNotify(await db(), notifyLib.notify); } catch {}
   await core.deliverSafe();
-  return { ok: true, reconcile, backInStock };
+  return { ok: true, reconcile, backInStock, newCollections };
 }
 const csv = v => { const s = v === null || v === undefined ? '' : String(v); return /[",;\n]/.test(s) || /^[=+\-@]/.test(s) ? '"' + s.replace(/^([=+\-@])/, "'$1").replace(/"/g, '""') + '"' : s; };
 

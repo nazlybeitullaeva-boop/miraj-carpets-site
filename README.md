@@ -54,6 +54,7 @@ Production собирается автоматически из ветки `main
 - [docs/AUTOMATION-AUDIT.md](docs/AUTOMATION-AUDIT.md) — аудит пути покупателя: что мешает продажам, что автоматизировано, что включить владельцу.
 - [docs/LAUNCH.md](docs/LAUNCH.md) — что владелец подключает сам: Telegram-бот, ИИ, домен, фото в интерьере.
 - [docs/STOCK-SYNC.md](docs/STOCK-SYNC.md) — ежедневное обновление каталога и наличия от поставщиков.
+- [docs/ASSORTMENT-TELEGRAM.md](docs/ASSORTMENT-TELEGRAM.md) — новая коллекция целиком в Telegram: фото поставщика, выбор моделей, цена за м², характеристики, сводка и публикация после «да».
 - [docs/PAYMENTS.md](docs/PAYMENTS.md) — модуль ЮKassa. Код готов, но **выключен**: оплата сейчас идёт переводом в переписке.
 - [docs/AI-MANAGER-PROMPT.md](docs/AI-MANAGER-PROMPT.md) — полный промт ИИ-менеджера, база знаний о коврах, скрипты продаж и ответы на возражения, карта автоматизации пути клиента.
 - [docs/SALES-PLAYBOOK.md](docs/SALES-PLAYBOOK.md) — как продаёт ИИ-менеджер: выводы из 540 переписок на Авито.

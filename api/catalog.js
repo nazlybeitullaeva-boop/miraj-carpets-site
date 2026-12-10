@@ -90,12 +90,14 @@ module.exports=async(req,res)=>{
         res.setHeader('Content-Type',ph.mime);res.setHeader('Cache-Control','public, max-age=86400, s-maxage=31536000, immutable');res.setHeader('X-Content-Type-Options','nosniff');
         return res.end(Buffer.from(ph.data,'base64'));
       }
-      if(!configured())return res.json({publications:[],pricing:await effectivePricing(null),contacts:contacts(),photoAccess:photoAccess(),stock:{},manual:[],photos:{},roomPreview:room.enabled()});
+      if(!configured())return res.json({publications:[],pricing:await effectivePricing(null),contacts:contacts(),photoAccess:photoAccess(),stock:{},manual:[],photos:{},specs:{},roomPreview:room.enabled()});
       const p=await db();
       if(customerAssistantEnabled())await telegram.ensure(p,SITE);
       const r=await p.query('SELECT product_id,content FROM mirazh_publications');
       let hits=[];try{hits=await crm.hits(p);}catch{}
-      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:{...contacts(),bot:customerAssistantEnabled()?await botName(p):null},hits,photoAccess:photoAccess(),...await stock.publicData(p),roomPreview:room.enabled()});
+      // Characteristics Kemal confirmed in Telegram are merged by the storefront over data/collections.json.
+      const specs=(await p.query("SELECT value FROM mirazh_settings WHERE key='collection-specs'")).rows[0]?.value||{};
+      return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:{...contacts(),bot:customerAssistantEnabled()?await botName(p):null},hits,photoAccess:photoAccess(),...await stock.publicData(p),specs,roomPreview:room.enabled()});
     }
     if(req.method!=='POST')throw a.fail(405,'Метод не поддерживается');
     a.safeRequest(req);const body=req.body||{};
