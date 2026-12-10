@@ -1205,16 +1205,18 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     }
     function renderPicks() {
       const box = document.getElementById('picks'); if (!box || !PRODUCTS.length) return;
-      box.replaceChildren(...PICKS.filter(([k]) => k === 'all' || PRODUCTS.some(p => hasPick(p, k))).map(([k, t]) => {
+      // Counters must match what the catalogue can actually show: a carpet without a real photo is never rendered.
+      const shown = PRODUCTS.filter(hasRealPhoto);
+      box.replaceChildren(...PICKS.filter(([k]) => k === 'all' || shown.some(p => hasPick(p, k))).map(([k, t]) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'pick' + (state.pick === k ? ' on' : ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(state.pick === k));
-        const n = k === 'all' ? PRODUCTS.length : PRODUCTS.filter(p => hasPick(p, k)).length; b.innerHTML = `${t} <small>${n}</small>`;
+        const n = k === 'all' ? shown.length : shown.filter(p => hasPick(p, k)).length; b.innerHTML = `${t} <small>${n}</small>`;
         b.onclick = () => { state.pick = k; renderPicks(); renderCatalog(); }; return b; }));
     }
     const ROOM_TILES = [['Гостиная', '/assets/gemini/photo-003.jpg'], ['Спальня', '/assets/gemini/photo-011.jpg'], ['Детская', '/assets/gemini/room-kids.jpg'], ['Прихожая', '/assets/gemini/photo-009.jpg']];
     function renderRooms() {
       const box = document.getElementById('room-tiles'); if (!box || !PRODUCTS.length) return;
       box.replaceChildren(...ROOM_TILES.map(([room, img]) => {
-        const list = PRODUCTS.filter(p => (p.rooms || []).includes(room)); if (!list.length) return null;
+        const list = PRODUCTS.filter(p => hasRealPhoto(p) && (p.rooms || []).includes(room)); if (!list.length) return null;
         const cover = img || imgSrc((list.find(p => !p.photos[0].src.startsWith('/assets/')) || list[0]).photos[0].src, 640);
         const b = document.createElement('button'); b.type = 'button'; b.className = 'room-tile';
         b.innerHTML = `<img src="${cover}" alt="${room}" loading="lazy"><span class="room-name">${room === 'Прихожая' ? 'Прихожая и коридор' : room}</span><span class="room-count">${list.length} ковров</span>`;
@@ -1960,13 +1962,11 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         let specs=null;try{const r=await fetch('/data/collections.json');if(r.ok)specs=await r.json();}catch{}
         // Characteristics confirmed by the owner in Telegram (new collections) come with the catalogue data.
         if(editorial.specs){specs=specs||{collections:{}};specs.collections={...(specs.collections||{}),...editorial.specs};}
-        let genManifest={};try{const r=await fetch('/assets/interiors/manifest.json?v=20261207',{signal:AbortSignal.timeout(4000)});if(r.ok)genManifest=await r.json();}catch{}
-        window.KILIM_GEN_MANIFEST=genManifest;
         window.KILIM_AI_TRYON=Boolean(editorial.roomPreview);
-        // Owner's own products and photos, then generated 5-scene interiors & details, then stock statuses set in the cabinet.
+        // Owner's own photos (the one AI interior per carpet lives here), then the supplier originals, then stock.
         for(const p of catalog){const src=(p.photos||[]).map(x=>x&&x.src).find(x=>/^https:\/\/(kovry-opt\.ru|carpet\.msk\.ru)\//.test(x||''));if(src)CATALOG_SRC[p.id]=src;}
         for(const own of editorial.manual||[])catalog.push({...own,photos:[]});
-        for(const p of catalog){const mine=(editorial.photos||{})[p.id]||[];const access=editorial.photoAccess||{};const own=mine.map(ph=>({src:'/api/catalog?photo='+encodeURIComponent(ph.id),label:ph.label})),inside=own.filter(ph=>/интерьер/i.test(ph.label||'')).map(ph=>({...ph,isAi:true,ai:true})),gen=genManifest[p.id]||{},genInside=gen.aiVerified?(gen.interiors||[]).filter(x=>x&&x.ai).slice(0,1).map(ph=>({...ph,isAi:true,ai:true})):[],rest=[...own.filter(ph=>!/интерьер/i.test(ph.label||'')),...(p.photos||[]).filter(x=>x&&x.src&&!x.src.includes('photo-unavailable')&&(!/^https:\/\//.test(x.src)||access[new URL(x.src).hostname]!==false))];const dedup=arr=>{const s=new Set();return arr.filter(x=>{if(!x||!x.src||s.has(x.src))return false;s.add(x.src);return true;});};p.carpetPhotos=dedup(rest);p.interiorPhotos=dedup([...inside,...genInside]).slice(0,1);p.photos=dedup([...p.carpetPhotos,...p.interiorPhotos]);if(!p.photos.length)p.photos=[{src:'/assets/photo-unavailable.svg',label:'Фото ожидается'}];}
+        for(const p of catalog){const mine=(editorial.photos||{})[p.id]||[];const access=editorial.photoAccess||{};const own=mine.map(ph=>({src:'/api/catalog?photo='+encodeURIComponent(ph.id),label:ph.label})),inside=own.filter(ph=>/интерьер/i.test(ph.label||'')).map(ph=>({...ph,isAi:true,ai:true})),rest=[...own.filter(ph=>!/интерьер/i.test(ph.label||'')),...(p.photos||[]).filter(x=>x&&x.src&&!x.src.includes('photo-unavailable')&&(!/^https:\/\//.test(x.src)||access[new URL(x.src).hostname]!==false))];const dedup=arr=>{const s=new Set();return arr.filter(x=>{if(!x||!x.src||s.has(x.src))return false;s.add(x.src);return true;});};p.carpetPhotos=dedup(rest);p.interiorPhotos=dedup(inside).slice(0,1);p.photos=dedup([...p.carpetPhotos,...p.interiorPhotos]);if(!p.photos.length)p.photos=[{src:'/assets/photo-unavailable.svg',label:'Фото ожидается'}];}
         const STOCK_TEXT={in:'В наличии',order:'Под заказ',out:'Нет в наличии'},stockSet=editorial.stock||{};
         PRODUCTS.push(...MirazhPricing.prepare(catalog,pricing,specs).filter(p=>(stockSet[p.baseId]||{}).status!=='hidden').map(p=>{const o=stockSet[p.baseId];if(o){p.sizes=p.sizes.map(sz=>{const st=(o.sizes||{})[sz.label]||o.status;return st&&STOCK_TEXT[st]?{...sz,stockStatus:STOCK_TEXT[st]}:sz;});}return p;}));
 
