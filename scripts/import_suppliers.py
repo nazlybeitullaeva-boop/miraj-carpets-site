@@ -91,6 +91,10 @@ for old in previous:
   old['sizes']=[{**s,'stockStatus':'Нет в наличии'} for s in old['sizes']];all_products[old['id']]=old
 if previous and len(all_products)<len(previous)*0.6:
  raise RuntimeError(f'Import looks incomplete: {len(all_products)} products vs {len(previous)} before; catalog left unchanged')
+# Collections are counted from the supplier's own property; genuinely new arrivals are compared with the previous catalog.
+from import_report import collection_stats, new_collections
+stats, unassigned = collection_stats(list(all_products.values()))
+fresh = new_collections(previous, list(all_products.values()))
 Path('data/catalog.json').write_text(json.dumps(list(all_products.values()),ensure_ascii=False),encoding='utf-8')
-Path('data/import-report.json').write_text(json.dumps({'sources':report,'products':len(all_products),'pricesIncluded':False,'importDate':datetime.date.today().isoformat()},ensure_ascii=False,indent=2),encoding='utf-8')
+Path('data/import-report.json').write_text(json.dumps({'sources':report,'products':len(all_products),'collections':len(stats),'withoutCollection':unassigned,'newCollections':fresh,'pricesIncluded':False,'importDate':datetime.date.today().isoformat()},ensure_ascii=False,indent=2),encoding='utf-8')
 print('COMPLETE',len(all_products))

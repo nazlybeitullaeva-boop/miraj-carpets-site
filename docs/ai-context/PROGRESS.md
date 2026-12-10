@@ -34,6 +34,13 @@
 - **Seasonal Launch Guard (`5ce3685`, 2026-12-04):**
   - Added `CUSTOMER_ASSISTANT=0` default gate routing all customer consultations directly to Кемаль (`@Kemal_Mark_X` / `+7 978 798-13-05`), verified with `tests/customer-contact.test.cjs` (**167/167 tests passing**).
 
+## 1a. Collection intake in Telegram (2026-12-10)
+- **`lib/collection-intake.cjs` + `lib/collection-specs.cjs`:** new collections from the daily supplier import are announced once in Telegram; Kemal sees the supplier's original photos (through `/api/product?img=`), picks individual models, names the retail price per m², answers the characteristics questions (known supplier data offered for confirmation), gets a short summary and publishes only after «да». Unselected models are hidden, the price list gets exactly one confirmed row, characteristics are stored in `mirazh_settings.collection-specs` and merged into the storefront (`index.html`) and the AI manager (`lib/ai.cjs`).
+- **Assortment commands:** «новые коллекции», «покажи …», «цена … N», «скрой/верни …», «ассортимент» — all with deterministic parsing and explicit confirmation. Buyers can never reach this mode.
+- **Import report:** `scripts/import_report.py` adds `newCollections` (collection = supplier property `KOLLEKTSIYA`, never the product name) and no prices; `/api/finance?cron=1` announces them.
+- **CI:** `npm run test:sync` gates the daily stock sync (catalogue, pricing, intake, import report). The full suite is reported but no longer blocks stock updates.
+- Tests: `tests/collection-intake.test.cjs`, `tests/collection-intake-telegram.test.cjs`, `tests/import-report.test.cjs`; docs: `docs/ASSORTMENT-TELEGRAM.md`.
+
 ## 2. Implemented Locally by Codex — NOT Yet Committed/Merged (`kilim-ai-recovery`, 2026-12-04/05)
 - **`AI_PIPELINE=semantic-v1` refactor** (`lib/dialogue.cjs`, `lib/semantic-consult.cjs`, `docs/KILIM-SEMANTIC-REFACTOR.md`, `scripts/evaluate-semantic.cjs`, `scripts/score-semantic.cjs`, `tests/semantic-*.cjs`): structured semantic parsing, quote-verified slot updates, pre-ranking hard filters, multi-intent coverage. Passes **327/327** unit tests locally; heavy live benchmark (`semantic-heavy-dec05.json`) hit 100% primary intent & 100% context retention with 0% fallback.
 - **Room Preview («Примерить в моей комнате») hardening** (`lib/room-preview.cjs`, `index.html`, `tests/room-audit.test.cjs`, `tests/e2e/room-audit.cjs`): strict image/base64/Sharp validation, 50s `AbortSignal` deadline, accurate availability check for text-only reseller keys, desktop & mobile unconfigured UX explanation.

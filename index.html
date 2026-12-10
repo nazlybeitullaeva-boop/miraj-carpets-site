@@ -1958,6 +1958,8 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         if(!pricing){const r=await fetch('/data/pricing.json');if(!r.ok)throw Error();pricing=await r.json();}
         for(const row of editorial.publications||[]){const p=catalog.find(p=>p.id===row.product_id);if(p&&row.content){if(row.content.title)p.name=row.content.title;if(row.content.description)p.editorialDescription=row.content.description;}}
         let specs=null;try{const r=await fetch('/data/collections.json');if(r.ok)specs=await r.json();}catch{}
+        // Characteristics confirmed by the owner in Telegram (new collections) come with the catalogue data.
+        if(editorial.specs){specs=specs||{collections:{}};specs.collections={...(specs.collections||{}),...editorial.specs};}
         let genManifest={};try{const r=await fetch('/assets/interiors/manifest.json?v=20261207',{signal:AbortSignal.timeout(4000)});if(r.ok)genManifest=await r.json();}catch{}
         window.KILIM_GEN_MANIFEST=genManifest;
         window.KILIM_AI_TRYON=Boolean(editorial.roomPreview);
