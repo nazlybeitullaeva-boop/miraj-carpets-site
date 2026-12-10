@@ -114,6 +114,11 @@ module.exports=async(req,res)=>{
       // Bots fill the hidden "website" field: answer as if accepted, store nothing.
       if(body.website)return res.json({ok:true,number:'З-'+new Date().toISOString().slice(2,10).replace(/-/g,'')+'-'+String(1000+Math.floor(Math.random()*9000))});
       await a.limit('lead-ip:'+ip,20);const phone=String(body.phone||'').replace(/\D/g,'');if(phone.length>=10)await a.limit('lead-phone:'+phone.slice(-10),10);const p=await db();
+      // Последняя проверка наличия перед обещанием товара: своя база, при сомнении — карточка поставщика.
+      if(String(body.kind||'')==='order'&&Array.isArray(body.items)&&body.items.length){
+        const gate=await require('../lib/stock-gate.cjs').checkOrder({pool:p,items:body.items,catalog:require('../data/catalog.json')});
+        if(!gate.ok)throw a.fail(409,'Этого размера сейчас нет у поставщика: '+gate.blocked.map(b=>b.size).filter(Boolean).join(', ')+'. Выберите другой размер или напишите консультанту — подберём похожий.');
+      }
       return res.json({ok:true,...await leads.create(p,body,await effectivePricing(p))});
     }
     if(body.action==='room-preview'){// public: «Примерить в моей комнате» — the buyer's room photo with the chosen carpet (photo is not stored)

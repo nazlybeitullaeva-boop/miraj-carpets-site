@@ -47,11 +47,12 @@ test('подтверждённые остатки попадают в катал
   assert.equal(byId['101'].stockQty, 3);
   assert.equal(byId['102'].stockStatus, 'Нет в наличии');
   assert.equal(byId['103'].stockStatus, 'Наличие уточняется');
-  assert.equal(byId['999'].stockStatus, 'Наличие уточняется');
-  // нулевой остаток — это «нет в наличии», а не подтверждённая продажа
+  assert.equal(byId['999'].stockStatus, 'Нет в наличии', 'размера нет в полном обходе — заказать нельзя');
+  // нулевой остаток и размер, которого нет в списке кабинета, — это «нет в наличии»;
+  // «уточняется» остаётся только там, где нет ни числа, ни признака заказа
   assert.equal(stats.confirmed, 1);
-  assert.equal(stats.outOfStock, 1);
-  assert.equal(stats.unverified, 2);
+  assert.equal(stats.outOfStock, 2);
+  assert.equal(stats.unverified, 1);
   assert.equal(byId['101'].stockCheckedAt, '2026-12-09T22:00:00Z');
 });
 
@@ -104,8 +105,8 @@ test('оборванный обход не превращает подтверж
   // полный обход: варианта нет в выборке → честно «уточняется»
   const full = make();
   let st = S.applyToCatalog(full, { 'kovry-opt.ru': new Map() }, '2026-12-09T23:00:00Z');
-  assert.equal(full[0].sizes[0].stockStatus, 'Наличие уточняется');
-  assert.equal(st.unverified, 1);
+  assert.equal(full[0].sizes[0].stockStatus, 'Нет в наличии');
+  assert.equal(st.outOfStock, 1);
   // неполный обход: держим последнее подтверждение
   const partial = make();
   st = S.applyToCatalog(partial, { 'kovry-opt.ru': live }, '2026-12-09T23:00:00Z', { partialHosts: new Set(['kovry-opt.ru']) });
@@ -159,13 +160,25 @@ test('правила наличия: ноль и «нельзя купить» �
     ['e', { qty: null, canBuy: null }]  // ничего не известно
   ]);
   const catalog = mk();
-  const st = S.applyToCatalog(catalog, { 'kovry-opt.ru': live }, '2026-12-10T00:00:00Z', { absent: new Set(['f']) });
+  const st = S.applyToCatalog(catalog, { 'kovry-opt.ru': live }, '2026-12-10T00:00:00Z');
   const by = Object.fromEntries(catalog[0].sizes.map(s => [s.supplierVariantId, s]));
   assert.equal(by.a.stockStatus, 'В наличии у поставщика');
   assert.equal(by.b.stockStatus, 'Нет в наличии');
   assert.equal(by.c.stockStatus, 'Нет в наличии', 'canBuy=false — заказать нельзя');
   assert.equal(by.d.stockStatus, 'В наличии у поставщика');
   assert.equal(by.e.stockStatus, 'Наличие уточняется');
-  assert.equal(by.f.stockStatus, 'Нет в наличии', 'карточки нет и поиск пуст — товара нет');
+  assert.equal(by.f.stockStatus, 'Нет в наличии', 'размера нет в полном обходе — заказать нельзя');
   assert.equal(st.outOfStock, 3);
+});
+
+test('сомнение из резолвера — единственный источник «Наличие уточняется» при полном обходе', () => {
+  const catalog = [{ id: 'p', supplier: 'carpet.msk.ru', sizes: [
+    { label: '1', supplierVariantId: 'x' }, { label: '2', supplierVariantId: 'y' }
+  ] }];
+  const st = S.applyToCatalog(catalog, { 'carpet.msk.ru': new Map() }, '2026-12-10T00:00:00Z', { doubt: new Set(['y']) });
+  const by = Object.fromEntries(catalog[0].sizes.map(s => [s.supplierVariantId, s]));
+  assert.equal(by.x.stockStatus, 'Нет в наличии');
+  assert.equal(by.y.stockStatus, 'Наличие уточняется');
+  assert.equal(st.outOfStock, 1);
+  assert.equal(st.unverified, 1);
 });
