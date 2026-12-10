@@ -16,17 +16,17 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # .npmrc задаёт серверный кэш /srv/kilim-build (на VPS он нужен из-за read-only HOME).
-    # На раннере GitHub такого каталога нет — подменяем кэш только для CI, сам .npmrc не трогаем.
-    env:
-      npm_config_cache: ${{ runner.temp }}/npm-cache
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
+      # .npmrc задаёт серверный кэш /srv/kilim-build (на VPS он нужен из-за read-only HOME).
+      # На раннере GitHub такого каталога нет — подменяем кэш только для этого шага.
       - run: npm ci --no-audit --no-fund
+        env:
+          npm_config_cache: ${{ runner.temp }}/npm-cache
       - run: npm test
       - name: Проверка, что наличие не выдаётся без подтверждения
         run: node --test tests/stock-honesty.test.cjs
