@@ -5,7 +5,12 @@ from urllib.parse import urljoin,urlparse
 from concurrent.futures import ThreadPoolExecutor
 sys.stdout.reconfigure(encoding='utf-8')
 # Credentials come from the environment (GitHub Actions secrets) or are typed in; they are never stored.
-login=os.environ.get('SUPPLIER_LOGIN') or input('Supplier login: '); password=os.environ.get('SUPPLIER_PASSWORD') or input('Supplier password: ')
+from import_guard import ImportSetupError, ImportDropError, credentials, check_supplier_drops
+login, password = credentials()
+if not (login and password) and sys.stdin.isatty():
+ login = login or input('Supplier login: '); password = password or input('Supplier password: ')
+if not (login and password):
+ print('::error::Не заданы секреты поставщика SUPPLIER_LOGIN / SUPPLIER_PASSWORD. Каталог не изменён. Инструкция: docs/STOCK-SYNC.md');sys.exit(2)
 previous=json.loads(Path('data/catalog.json').read_text(encoding='utf-8')) if Path('data/catalog.json').exists() else []
 # Full rebuild: sizes and products the supplier no longer has stay on the site as "Нет в наличии".
 all_products={};report=[]
@@ -82,8 +87,14 @@ for host in HOSTS:
   queue=list(dict.fromkeys(queue))
  report.append({'host':host,'pages':len(seen)})
 all_products={k:v for k,v in all_products.items() if v['sizes']}
-# Products the supplier no longer lists are kept as "Нет в наличии" instead of disappearing.
 imported={urlparse(h).hostname for h in HOSTS}
+# Guard BEFORE restoring old products: a supplier that silently returned an empty page must stop the
+# import instead of marking the whole catalogue as sold out.
+try:
+ check_supplier_drops(previous, list(all_products.values()), imported)
+except ImportDropError as exc:
+ print('::error::'+str(exc));sys.exit(1)
+# Products the supplier no longer lists are kept as "Нет в наличии" instead of disappearing.
 for old in previous:
  if old['id'] not in all_products and old.get('supplier') not in imported:
   all_products[old['id']]=old;continue
