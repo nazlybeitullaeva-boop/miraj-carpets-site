@@ -61,7 +61,10 @@ test('the model is told which carpet is open; its order with a phone goes to the
     assert.equal(r.status, 200, JSON.stringify(r.data));
     const facts = sent[0].contents.at(-1).parts[0].text;
     assert.match(facts, /СЕЙЧАС СМОТРИТ/); assert.ok(facts.includes('?product=' + encodeURIComponent(carpet.id)));
-    assert.equal(r.data.askContact, true, 'no phone yet: the site shows the contact form'); assert.equal(r.data.lead, null);
+    // Готовность к покупке по выбранному ковру: заявка уходит владельцу сразу, даже без телефона
+    // (покупатель на связи в этом чате), но телефон для доставки всё равно запрашиваем.
+    assert.equal(r.data.askContact, true, 'no phone yet: the site asks for the phone for delivery');
+    assert.ok(r.data.lead && r.data.lead.number, 'hot lead reaches the owner without waiting for the phone');
     reply.order.phone = '89161112233'; reply.answer = 'Спасибо, Ильдар!';
     r = await request({ action: 'chat', text: 'Ильдар, 89161112233', visitorId: 'visitor-sc04', productId: carpet.id, size: carpet.sizes[0].label }, '10.1.0.4');
     // A phone in the message is handled before the model: request created at once.
