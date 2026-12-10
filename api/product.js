@@ -54,12 +54,22 @@ module.exports=async(req,res)=>{
  const seo=require('../lib/seo.cjs'),cSlug=seo.colSlug(p.collection);
  const countrySlug=p.country==='Иран'?'iranskie-kovry':p.country==='Китай'?'kitajskie-kovry':'tureckie-kovry';
  const countryAdj=p.country==='Иран'?'иранский':p.country==='Китай'?'китайский':'турецкий';
- const fs=require('node:fs'),path=require('node:path');
- let gen={};try{const mp=path.join(__dirname,'..','assets','interiors','manifest.json');if(fs.existsSync(mp))gen=(JSON.parse(fs.readFileSync(mp,'utf8'))||{})[p.id]||{};}catch{}
- const seenPh=new Set(),gallery=[...(p.photos||[]),...(gen.interiors||[])].filter(x=>{if(!x||!x.src||seenPh.has(x.src))return false;seenPh.add(x.src);return true;});
- const name=edit.title||p.name,description=edit.description||`${p.name} — ${countryAdj} ковёр коллекции ${p.collection}. Материал: ${p.material}. Доступно ${p.sizes.length} размеров, 5 интерьерных ракурсов и виртуальная примерка в вашей комнате по фото. Доставка по Москве и всей России.`;
+ // One owner photo of the carpet in an interior, if it was really generated from this carpet's original photo.
+ // The old template manifest (5 collaged «rooms» per carpet) is deliberately not used: those are not this carpet's interiors.
+ let interior=null;
+ if(configured()){try{
+  const ph=await(await db()).query("SELECT id,label FROM mirazh_photos WHERE product_id=$1 AND label ILIKE '%интерьер%' ORDER BY position,created_at DESC LIMIT 1",[p.id]);
+  if(ph.rows[0])interior={src:'/api/catalog?photo='+encodeURIComponent(ph.rows[0].id),label:ph.rows[0].label||'Интерьер',isInterior:true};
+ }catch{}}
+ const seenPh=new Set(),raw=[...(p.photos||[]),...(interior?[interior]:[])].filter(x=>{if(!x||!x.src||seenPh.has(x.src))return false;seenPh.add(x.src);return true;});
+ // The wholesaler's site refuses anonymous requests: when the server has its login, photos go through
+ // the authenticated proxy (also resized and cached). Without a login the direct URL stays, as before.
+ const canProxy=!!(process.env.SUPPLIER_LOGIN&&process.env.SUPPLIER_PASSWORD);
+ const gallery=raw.map(x=>canProxy&&/^https:\/\/(kovry-opt\.ru|carpet\.msk\.ru)\//.test(x.src)?{...x,src:'/api/product?img='+encodeURIComponent(x.src)+'&w=1080'}:x);
+ const interiorText=interior?' и фото ковра в интерьере':'';
+ const name=edit.title||p.name,description=edit.description||`${p.name} — ${countryAdj} ковёр коллекции ${p.collection}. Материал: ${p.material}. Доступно ${p.sizes.length} размеров${interiorText} и виртуальная примерка в вашей комнате по фото. Доставка по Москве и всей России.`;
  const seoTitle=edit.seoTitle||`${name} — купить ${countryAdj} ковёр ${p.collection}${prices.length?' от '+rub(Math.min(...prices)):''} | Kilim`;
- const seoDescription=edit.seoDescription||`${p.name} (${p.collection}, ${p.country}). ${prices.length?'Цены от '+rub(Math.min(...prices))+'. ':''}${p.sizes.length} размеров, фото в интерьере и виртуальная примерка. Доставка по Москве и России.`;
+ const seoDescription=edit.seoDescription||`${p.name} (${p.collection}, ${p.country}). ${prices.length?'Цены от '+rub(Math.min(...prices))+'. ':''}${p.sizes.length} размеров${interiorText}, виртуальная примерка по фото. Доставка по Москве и России.`;
  let reviews=[];try{reviews=(await require('../lib/reviews.cjs').list()).filter(r=>r.productId===p.id);}catch{}
  const rated=reviews.filter(r=>Number(r.rating)>0);
  const avgRating=rated.length?Number((rated.reduce((s,r)=>s+Number(r.rating),0)/rated.length).toFixed(1)):null;

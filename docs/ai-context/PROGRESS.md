@@ -34,6 +34,9 @@
 - **Seasonal Launch Guard (`5ce3685`, 2026-12-04):**
   - Added `CUSTOMER_ASSISTANT=0` default gate routing all customer consultations directly to Кемаль (`@Kemal_Mark_X` / `+7 978 798-13-05`), verified with `tests/customer-contact.test.cjs` (**167/167 tests passing**).
 
+## 0. Production audit (2026-12-10, `arena/754d900d-miraj-carpets-site`)
+Полный отчёт: `docs/ai-context/REPORT-AUDIT-2026-12-10.md`. Коротко: `npm test` 380/380, `npm run test:sync` 35/35; добавлены защита импорта по каждому поставщику, понятное падение без секретов, уведомление владельцу о сбое, согласованные счётчики витрины; шаблонные «интерьеры» убраны из кода витрины и SSR-карточек (на VPS ещё не опубликованы). Публичный сайт — VPS 150.241.85.47, не Vercel; интерьеры не сгенерированы; живые диалоги и Telegram не проверялись из песочницы.
+
 ## 1a. Collection intake in Telegram (2026-12-10)
 - **`lib/collection-intake.cjs` + `lib/collection-specs.cjs`:** new collections from the daily supplier import are announced once in Telegram; Kemal sees the supplier's original photos (through `/api/product?img=`), picks individual models, names the retail price per m², answers the characteristics questions (known supplier data offered for confirmation), gets a short summary and publishes only after «да». Unselected models are hidden, the price list gets exactly one confirmed row, characteristics are stored in `mirazh_settings.collection-specs` and merged into the storefront (`index.html`) and the AI manager (`lib/ai.cjs`).
 - **Assortment commands:** «новые коллекции», «покажи …», «цена … N», «скрой/верни …», «ассортимент» — all with deterministic parsing and explicit confirmation. Buyers can never reach this mode.

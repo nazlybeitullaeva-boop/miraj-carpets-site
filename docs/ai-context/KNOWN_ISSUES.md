@@ -53,3 +53,10 @@
 2. **`callback_query` needs one webhook re-connect:** `allowed_updates` now includes it, but Telegram only receives new update types after `setWebhook` runs again — owner presses «Подключить бота» in the cabinet (or the next `ensure()` does it).
 3. **Spec editing via chat (ТЗ §7 «правка характеристик») not implemented:** no spec-override subsystem exists anywhere (cabinet edits prices/stock/photos/copy only). Closest available: owner replies are auto-saved into the self-learning KB; catalog specs remain supplier-sourced.
 4. **New-collection alerts use category `system`** in the notification centre (no dedicated category, to keep `notifications` prefs schema untouched).
+
+## Updated 2026-12-10 (Production audit on `arena/754d900d-miraj-carpets-site`)
+1. **Публичный сайт — VPS, не Vercel.** `kilim.site` → 150.241.85.47 (Москва, AS202831), домен не переключается на Vercel-deployment. Успешный Vercel build не публикует изменения на сайт. Точную ревизию на VPS определить нельзя; `/api/catalog` там без поля `specs` из PR #44. Публикация требует SSH (у агента ключей нет). Инструкция: `docs/STOCK-SYNC.md`.
+2. **Шаблонные интерьеры живы в проде.** `/assets/interiors/manifest.json` существует на VPS, но отсутствует в Git (создан локальным скриптом). Карточки товаров показывают по 5 коллажей. Код магазина и SSR-карточки уже не используют манифест (максимум одно реальное фото из хранилища владельца), но на VPS это не опубликовано. Реальная генерация не выполнялась — нет доступа к фото поставщика, БД и серверу.
+3. **Секретов поставщика нет** — доказано запуском workflow 48635428063 (шаг «Check supplier secrets»). Импорт стоит с 2026-11-28.
+4. **`CRON_SECRET` в Vercel не проверен** (нет токена/CLI). При его отсутствии оба cron молча получают 401; проверка — Vercel → Cron Jobs.
+5. **Защита импорта усилена:** порог 60 % теперь считается по каждому поставщику до восстановления старых товаров; ноль товаров = ошибка. См. `scripts/import_guard.py`, `tests/import-guard.test.cjs`.
