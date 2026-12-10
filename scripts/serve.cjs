@@ -127,8 +127,8 @@ function scheduler() {
     setInterval(drainDelay, 2500).unref();
   }
 }
-// Остатки у поставщиков: работает независимо от SCHEDULER. Первый прогон через минуту, далее
-// каждые STOCK_SYNC_HOURS (по умолчанию 6 ч). Без доступов просто пишет об этом в журнал.
+// Остатки у поставщиков: работает независимо от SCHEDULER. Полный обход — раз в сутки
+// в 04:00 по Москве (STOCK_SYNC_AT/STOCK_SYNC_TZ). Без доступов просто пишет об этом в журнал.
 function startStockSync() {
   if (process.env.STOCK_SYNC === 'off') { console.log('[stock-sync] отключено через STOCK_SYNC=off'); return; }
   try {
@@ -138,7 +138,7 @@ function startStockSync() {
     sync.start({ appDir: root, getPool: () => require('../lib/db.cjs').db(), log: m => console.log(m) });
   } catch (e) { console.error('[stock-sync] не запущен: ' + e.message); }
 }
-// Аудит наличия (разведка карточек поставщика) — отдельно от синхронизации, не чаще раза в 30 минут.
+// Аудит наличия (разведка карточек поставщика) — отдельно от синхронизации, раз в сутки в 05:00 МСК.
 function startStockAudit() {
   if (process.env.STOCK_AUDIT === 'off') return;
   try {

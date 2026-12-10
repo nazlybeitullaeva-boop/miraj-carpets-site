@@ -46,7 +46,22 @@ async function context(p){
   const note=async n=>{await notify(p,n);try{await deliver(p);}catch{}};
   // Live data for the ИИ-менеджер: owner photos and videos per product, and the owner's sales rules (discounts, options, notes).
   return {pool:p,contacts:contacts(),effectivePricing:()=>Promise.resolve(pricing),stock:pub.stock,photos:pub.photos,videos:pub.videos,rules:await sales.loadRules(p),limit:a.limit,siteUrl:SITE,
-    createLead:body=>leads.create(p,body,pricing),notify:note,send:(chat,text)=>telegram.send(chat,text)};
+    // Перед оформлением заказа — свежая проверка наличия и количества у поставщика,
+    // не дожидаясь ежедневного обхода: своя база, при сомнении — живая карточка кабинета.
+    createLead:async body=>{
+      if(String(body&&body.kind||'')==='order'&&Array.isArray(body.items)&&body.items.length){
+        const g=await require('../lib/stock-gate.cjs').checkOrder({pool:p,items:body.items,catalog:require('../data/catalog.json')});
+        if(!g.ok){
+          const b=g.blocked[0]||{};
+          const text=b.reason==='qty'
+            ? 'Сейчас у поставщика '+b.have+' шт. в размере '+b.size+', а нужно '+b.want+'. Подтвердим частями или предложим другой размер.'
+            : 'Этого размера сейчас нет у поставщика: '+g.blocked.map(x=>x.size).filter(Boolean).join(', ')+'. Выберите другой размер — подберём похожий.';
+          throw Object.assign(new Error(text),{stockBlocked:true,gate:g});
+        }
+        if(g.pending&&g.pending.length)body.stockPending=true;
+      }
+      return leads.create(p,body,pricing);
+    },notify:note,send:(chat,text)=>telegram.send(chat,text)};
 }
 async function backInStock(p){try{const c=await context(p);return await waitlist.check(p,{notify:c.notify,send:telegram.configured()?c.send:null});}catch{return null;}}
 // Defaults from the owner's price list, overridden by prices the owner saved in the cabinet.
