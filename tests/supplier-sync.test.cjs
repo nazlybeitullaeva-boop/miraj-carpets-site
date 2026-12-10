@@ -171,14 +171,12 @@ test('правила наличия: ноль и «нельзя купить» �
   assert.equal(st.outOfStock, 3);
 });
 
-test('сомнение из резолвера — единственный источник «Наличие уточняется» при полном обходе', () => {
+test('полный обход решает судьбу всех размеров: отсутствие в каталоге = нет в наличии', () => {
   const catalog = [{ id: 'p', supplier: 'carpet.msk.ru', sizes: [
     { label: '1', supplierVariantId: 'x' }, { label: '2', supplierVariantId: 'y' }
   ] }];
-  const st = S.applyToCatalog(catalog, { 'carpet.msk.ru': new Map() }, '2026-12-10T00:00:00Z', { doubt: new Set(['y']) });
-  const by = Object.fromEntries(catalog[0].sizes.map(s => [s.supplierVariantId, s]));
-  assert.equal(by.x.stockStatus, 'Нет в наличии');
-  assert.equal(by.y.stockStatus, 'Наличие уточняется');
-  assert.equal(st.outOfStock, 1);
-  assert.equal(st.unverified, 1);
+  const st = S.applyToCatalog(catalog, { 'carpet.msk.ru': new Map() }, '2026-12-10T00:00:00Z');
+  assert.equal(catalog[0].sizes.every(s => s.stockStatus === 'Нет в наличии'), true);
+  assert.equal(st.outOfStock, 2);
+  assert.equal(st.unverified, 0);
 });
