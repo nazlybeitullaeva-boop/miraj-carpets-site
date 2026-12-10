@@ -6,7 +6,7 @@
 **Base:** `main` at `5a696808ab7d935b723390559a09502e2c8eab2b`  
 **PR:** [#50 — Harden image processing and add multi-dialogue consultation regression](https://github.com/nazlybeitullaeva-boop/miraj-carpets-site/pull/50)  
 **Current PR status at handoff:** OPEN, Vercel preview check passed, GitHub reports `mergeable: MERGEABLE`, `mergeStateStatus: CLEAN`. The PR has deliberately NOT been merged.  
-**Head commit:** `fbeb6733dc273ff8adc985cfcbdd6fc857627b7e` (before this handoff file; update this reference after committing the handoff file).
+**Head commit (handoff committed):** `7370b8776efd10f2ec085181ac5bdbf9c18e3493`.
 
 ## 1. Summary / outcome
 
