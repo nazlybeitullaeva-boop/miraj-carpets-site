@@ -1,5 +1,14 @@
 # Kilim — Session Handoff
 
+> **Updated:** 2026-12-10 (Automation Sprint on `arena/18f7cc76-miraj-carpets-site`, from `main` @ `d72d71a`)
+>
+> **Current state (2026-12-10):**
+> - **`npm test` → 365/365 PASS.** Two commits: `dcd96db` (15 baseline test fixes), `f0b6c9b` (ТЗ §1–§14 automation).
+> - Full ТЗ report: **`docs/ai-context/REPORT-TZ-2026-12-10.md`** (what/limits/where-to-verify). New module pair: `lib/hot.cjs` (§9 handover) + `lib/new-collections.cjs` (§2/§3/§13).
+> - **Blockers for the owner (external):** repository secrets `SUPPLIER_LOGIN`/`SUPPLIER_PASSWORD`/`VERCEL_DEPLOY_HOOK` are missing (daily supplier sync fails at login for 10+ days — see KNOWN_ISSUES); one bot re-connect so `callback_query` reaches the webhook.
+> - §7 spec-editing via chat intentionally not built (no spec-override subsystem anywhere) — documented as limitation.
+> - The pre-existing sections below describe the 2026-12-05 onboarding state and remain useful context.
+
 > **Updated:** 2026-12-05 04:30 MSK (Antigravity onboarding from Codex/Claude Code)
 > **GitHub `origin/main` HEAD:** `5ce3685c2fd1927a4b4d9b3c9718e78fa577c6f9` (*Route seasonal customer consultations to Kemal until assistant release*)
 > **Deadline:** 2026-12-06

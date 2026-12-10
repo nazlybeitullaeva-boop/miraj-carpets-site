@@ -45,3 +45,11 @@
    - `docs/DEVELOPER.md` omits 13 newer DB tables and `/reviews` routing.
    - `docs/LAUNCH.md` assumes `AI_MANAGER_TELEGRAM` is live on buttons (overridden by `5ce3685` `CUSTOMER_ASSISTANT=0`).
    - Always treat `docs/ai-context/*` + actual code as the source of truth.
+
+## Updated 2026-12-10 (Automation Sprint)
+1. **Supplier sync secrets are MISSING — daily run fails at the login prompt (10+ days, pre-existing).**
+   - Reproduced locally: empty `SUPPLIER_LOGIN`/`SUPPLIER_PASSWORD` → `EOFError` in `scripts/import_suppliers.py` line 8 → exit 1, exactly like every scheduled run (`gh run list` shows failures at «Import catalog from supplier»).
+   - **Fix (owner, one time):** add repository secrets `SUPPLIER_LOGIN`, `SUPPLIER_PASSWORD`, `VERCEL_DEPLOY_HOOK` per `docs/STOCK-SYNC.md`. Code + cron (`0 1 * * *`, 04:00 MSK) are ready; nothing else blocks §1/§13 end-to-end.
+2. **`callback_query` needs one webhook re-connect:** `allowed_updates` now includes it, but Telegram only receives new update types after `setWebhook` runs again — owner presses «Подключить бота» in the cabinet (or the next `ensure()` does it).
+3. **Spec editing via chat (ТЗ §7 «правка характеристик») not implemented:** no spec-override subsystem exists anywhere (cabinet edits prices/stock/photos/copy only). Closest available: owner replies are auto-saved into the self-learning KB; catalog specs remain supplier-sourced.
+4. **New-collection alerts use category `system`** in the notification centre (no dedicated category, to keep `notifications` prefs schema untouched).
