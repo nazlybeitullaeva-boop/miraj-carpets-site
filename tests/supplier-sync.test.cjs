@@ -48,7 +48,9 @@ test('подтверждённые остатки попадают в катал
   assert.equal(byId['102'].stockStatus, 'Нет в наличии');
   assert.equal(byId['103'].stockStatus, 'Наличие уточняется');
   assert.equal(byId['999'].stockStatus, 'Наличие уточняется');
-  assert.equal(stats.confirmed, 2);
+  // нулевой остаток — это «нет в наличии», а не подтверждённая продажа
+  assert.equal(stats.confirmed, 1);
+  assert.equal(stats.outOfStock, 1);
   assert.equal(stats.unverified, 2);
   assert.equal(byId['101'].stockCheckedAt, '2026-12-09T22:00:00Z');
 });
@@ -141,4 +143,29 @@ test('сессия кабинета истекает на середине — �
     assert.ok(res.diag.pages >= 2, 'обход продолжился после повторного входа');
     assert.ok(res.variants.length >= 2);
   } finally { try { srv.close(); } catch {} }
+});
+
+test('правила наличия: ноль и «нельзя купить» — нет в наличии, нет числа и нет признака — уточняется', () => {
+  const mk = () => [{ id: 'p', supplier: 'kovry-opt.ru', sizes: [
+    { label: '1', supplierVariantId: 'a' }, { label: '2', supplierVariantId: 'b' },
+    { label: '3', supplierVariantId: 'c' }, { label: '4', supplierVariantId: 'd' },
+    { label: '5', supplierVariantId: 'e' }, { label: '6', supplierVariantId: 'f' }
+  ] }];
+  const live = new Map([
+    ['a', { qty: 4, canBuy: true }],    // количество есть
+    ['b', { qty: 0, canBuy: true }],    // ноль
+    ['c', { qty: 7, canBuy: false }],   // кабинет запрещает заказ
+    ['d', { qty: null, canBuy: true }], // заказать можно, число не сообщено
+    ['e', { qty: null, canBuy: null }]  // ничего не известно
+  ]);
+  const catalog = mk();
+  const st = S.applyToCatalog(catalog, { 'kovry-opt.ru': live }, '2026-12-10T00:00:00Z', { absent: new Set(['f']) });
+  const by = Object.fromEntries(catalog[0].sizes.map(s => [s.supplierVariantId, s]));
+  assert.equal(by.a.stockStatus, 'В наличии у поставщика');
+  assert.equal(by.b.stockStatus, 'Нет в наличии');
+  assert.equal(by.c.stockStatus, 'Нет в наличии', 'canBuy=false — заказать нельзя');
+  assert.equal(by.d.stockStatus, 'В наличии у поставщика');
+  assert.equal(by.e.stockStatus, 'Наличие уточняется');
+  assert.equal(by.f.stockStatus, 'Нет в наличии', 'карточки нет и поиск пуст — товара нет');
+  assert.equal(st.outOfStock, 3);
 });
