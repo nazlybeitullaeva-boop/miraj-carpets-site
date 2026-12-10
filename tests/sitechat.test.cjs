@@ -44,11 +44,19 @@ test('a phone number typed in the chat becomes a request with the carpet and the
   assert.match(l.details.comment, /Клиент: Сколько стоит/); assert.match(l.details.comment, /Перезвоните мне/);
 });
 
-test('"хочу заказать" asks for contacts in the chat (one-tap form), creates nothing yet', async () => {
+test('«хочу заказать» по выбранному ковру сразу передаётся Кемалу — без анкеты', async () => {
+  // Telegram-first: имя и телефон больше не собираем, оплату и адрес согласует владелец в своём Telegram.
   const before = (await leads()).length;
   const r = await request({ action: 'chat', text: 'Хочу заказать', visitorId: 'visitor-sc02', productId: carpet.id, size: carpet.sizes[0].label }, '10.1.0.2');
-  assert.equal(r.data.askContact, true); assert.match(r.data.reply, /имя и телефон/); assert.deepEqual(r.data.products, [carpet.id]);
-  assert.equal((await leads()).length, before);
+  assert.equal(r.data.askContact, false, 'форму контактов не показываем');
+  assert.ok(r.data.lead && r.data.lead.number, 'заявка создана и ушла владельцу');
+  assert.match(r.data.reply, /З-\d{6}-\d{4}/);
+  assert.match(r.data.reply, /https:\/\/t\.me\/Kemal_Mark_X/, 'покупатель получает личную ссылку Кемала');
+  assert.doesNotMatch(r.data.reply, /имя и телефон/);
+  const rows = await leads();
+  assert.equal(rows.length, before + 1);
+  assert.equal(rows.at(-1).kind, 'order');
+  assert.equal(rows.at(-1).details.visitorId, 'visitor-sc02');
 });
 
 test('the model is told which carpet is open; its order with a phone goes to the CRM', async () => {
