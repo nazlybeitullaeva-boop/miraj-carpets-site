@@ -117,7 +117,14 @@ module.exports=async(req,res)=>{
       // Последняя проверка наличия перед обещанием товара: своя база, при сомнении — карточка поставщика.
       if(String(body.kind||'')==='order'&&Array.isArray(body.items)&&body.items.length){
         const gate=await require('../lib/stock-gate.cjs').checkOrder({pool:p,items:body.items,catalog:require('../data/catalog.json')});
-        if(!gate.ok)throw a.fail(409,'Этого размера сейчас нет у поставщика: '+gate.blocked.map(b=>b.size).filter(Boolean).join(', ')+'. Выберите другой размер или напишите консультанту — подберём похожий.');
+        if(!gate.ok){
+          const b=gate.blocked[0]||{};
+          const text=b.reason==='qty'
+            ? 'Сейчас у поставщика '+b.have+' шт. в размере '+b.size+', а нужно '+b.want+'. Подтвердим частями или предложим другой размер.'
+            : 'Этого размера сейчас нет у поставщика: '+gate.blocked.map(x=>x.size).filter(Boolean).join(', ')+'. Выберите другой размер или напишите консультанту — подберём похожий.';
+          throw a.fail(409,text);
+        }
+        if(gate.pending&&gate.pending.length)body.stockPending=true;
       }
       return res.json({ok:true,...await leads.create(p,body,await effectivePricing(p))});
     }

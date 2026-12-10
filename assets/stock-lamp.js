@@ -61,12 +61,18 @@
     'html[data-theme="dark"] .sl--unknown{--sl-shade:#393530;--sl-shade-2:#332F2A;--sl-stroke:#5C564E;--sl-label:#A49B91}',
     /* мягкое дыхание света только у «в наличии» и «осталось мало» */
     '.sl-halo{opacity:0;transition:opacity .5s ease}',
+    /* включённая лампа: тёплое золотистое свечение вокруг (деликатное, без «неона») */
+    '.sl--in .sl-svg{filter:drop-shadow(0 0 4px rgba(255,196,92,.55)) drop-shadow(0 0 10px rgba(255,178,64,.28))}',
+    '.sl--low .sl-svg{filter:drop-shadow(0 0 3px rgba(255,196,92,.32))}',
+    '.sl--out .sl-svg,.sl--order .sl-svg,.sl--unknown .sl-svg{filter:none}',
+    '.sl-core-glow{opacity:.9;animation:sl-shimmer 5.2s ease-in-out infinite}',
+    '@keyframes sl-shimmer{0%,100%{opacity:.72}50%{opacity:1}}',
     '.sl--in .sl-halo{opacity:1;animation:sl-breathe 4.6s ease-in-out infinite}',
     '.sl--low .sl-halo{opacity:.55;animation:sl-breathe 6.4s ease-in-out infinite}',
     '@keyframes sl-breathe{0%,100%{opacity:.45}50%{opacity:1}}',
     '.sl--in .sl-ray,.sl--low .sl-ray{opacity:.5}',
     '.sl--low .sl-ray:nth-of-type(3){display:none}',
-    '@media (prefers-reduced-motion: reduce){.sl-halo{animation:none!important}.sl--in .sl-halo{opacity:.85}.sl--low .sl-halo{opacity:.45}}',
+    '@media (prefers-reduced-motion: reduce){.sl-halo,.sl-core-glow{animation:none!important}.sl--in .sl-halo{opacity:.85}.sl--low .sl-halo{opacity:.45}.sl-core-glow{opacity:.9}}',
     '@media (max-width:420px){.sl-lab{font-size:10.5px}}',
     /* компактный вариант для сетки каталога */
     '.rug-card .sl{gap:6px}'
@@ -75,6 +81,11 @@
   // Общие градиенты: один SVG-спрайт на документ, чтобы тысячи карточек не дублировали defs.
   var DEFS = '<svg id="sl-defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden"><defs>' +
     '<radialGradient id="sl-glow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#FFD98A" stop-opacity=".55"/><stop offset="55%" stop-color="#FFD98A" stop-opacity=".22"/><stop offset="100%" stop-color="#FFD98A" stop-opacity="0"/></radialGradient>' +
+    // свет внутри плафона: горячий центр, мягкий к краям
+    '<radialGradient id="sl-core" cx="50%" cy="58%" r="52%"><stop offset="0%" stop-color="#FFFCF0" stop-opacity="1"/><stop offset="45%" stop-color="#FFE9A8" stop-opacity=".95"/><stop offset="100%" stop-color="#F0C878" stop-opacity="0"/></radialGradient>' +
+    // тёплый отсвет на полу под фонарём
+    '<radialGradient id="sl-pool" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#FFCE7A" stop-opacity=".5"/><stop offset="100%" stop-color="#FFCE7A" stop-opacity="0"/></radialGradient>' +
+    '<filter id="sl-bloom" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.5"/></filter>' +
     '</defs></svg>';
 
   var ensured = false;
@@ -111,11 +122,18 @@
       : '<path d="M6.1 5.6h11.8l2.1 7.2c-2.5 1.1-4.6 1.5-8 1.5s-5.5-.4-8-1.5z" fill="var(--sl-shade)" stroke="var(--sl-stroke)" stroke-width="1" stroke-linejoin="round"/>' +
         // мягкая тень у нижней кромки абажура — глубина без второго градиента
         '<path d="M4.1 12.8c2.5 1.1 4.6 1.5 7.9 1.5s5.5-.4 8-1.5" fill="none" stroke="var(--sl-shade-2)" stroke-width="1.6" stroke-linecap="round" opacity=".85"/>';
-    var core = lit ? '<ellipse cx="12" cy="10.6" rx="3.2" ry="2.1" fill="var(--sl-core)" opacity=".92"/>' : '';
+    var core = lit ? '<ellipse cx="12" cy="10.6" rx="' + (strong ? 3.6 : 3.2) + '" ry="' + (strong ? 2.3 : 2.1) + '" fill="var(--sl-core)" opacity="1"/>' : '';
     var offMark = key === 'out' ? '<path d="M9.3 11.3h5.4" stroke="var(--sl-body)" stroke-width="1.1" stroke-linecap="round" opacity=".6"/>' : '';
     var askMark = key === 'unknown' ? '<text x="12" y="12.3" text-anchor="middle" font-size="6.4" font-family="Georgia,serif" fill="var(--sl-body)" opacity=".8">?</text>' : '';
-    var halo = lit ? '<circle cx="12" cy="10.2" r="' + (key === 'in' ? 12.4 : 9.4) + '" fill="url(#sl-glow)" class="sl-halo"/>'
-      + '<ellipse cx="12" cy="27.2" rx="' + (key === 'in' ? 6.2 : 4.8) + '" ry="1.6" fill="url(#sl-glow)" class="sl-halo" opacity=".55"/>' : '';
+    var strong = key === 'in';
+    var halo = lit
+      // деликатный ореол вокруг плафона + расплывчатый блик (два слоя дают мягкий объём)
+      ? '<circle cx="12" cy="10.2" r="' + (strong ? 12.8 : 9.4) + '" fill="url(#sl-glow)" class="sl-halo"/>'
+        + '<circle cx="12" cy="10.2" r="' + (strong ? 8.6 : 6.4) + '" fill="url(#sl-glow)" class="sl-halo" filter="url(#sl-bloom)" opacity=".55"/>'
+        // тёплый отсвет на полу
+        + '<ellipse cx="12" cy="27.4" rx="' + (strong ? 7.4 : 5) + '" ry="' + (strong ? 2 : 1.6) + '" fill="url(#sl-pool)" class="sl-halo" opacity=".6"/>'
+      : '';
+    var coreGlow = strong ? '<ellipse cx="12" cy="10.4" rx="5.4" ry="3.4" fill="url(#sl-core)" class="sl-core-glow"/>' : '';
     return '<svg class="sl-svg" width="' + w + '" height="' + h + '" viewBox="0 0 24 30" aria-hidden="true" focusable="false">' +
       halo +
       rays +
@@ -124,7 +142,7 @@
       '<path d="M9.2 27.2c.4-1.4.5-2.3.5-3.3h4.6c0 1 .1 1.9.5 3.3" fill="none" stroke="var(--sl-stroke)" stroke-width=".95" stroke-linejoin="round"/>' +
       // стойка
       '<path d="M12 14.2v9.6" stroke="var(--sl-body)" stroke-width="1" stroke-linecap="round" fill="none" opacity=".85"/>' +
-      shade + core + offMark + askMark +
+      coreGlow + shade + core + offMark + askMark +
       // верхушка
       '<path d="M9.7 5.6c.5-1.4 1.2-2 2.3-2s1.8.6 2.3 2" fill="none" stroke="var(--sl-stroke)" stroke-width=".95" stroke-linecap="round"/>' +
       '<circle cx="12" cy="2.2" r="1" fill="' + (lit ? 'var(--sl-shade)' : 'var(--sl-body)') + '" stroke="var(--sl-stroke)" stroke-width=".75"/>' +

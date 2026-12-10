@@ -180,3 +180,14 @@ test('полный обход решает судьбу всех размеро�
   assert.equal(st.outOfStock, 2);
   assert.equal(st.unverified, 0);
 });
+
+test('JS-объект поставщика разбирается как данные, без исполнения кода', () => {
+  const S2 = require('../lib/supplier-sync.cjs');
+  const obj = "{ items: [ {id: 5, name: 'Amana', inStock: '3', canBuy: true, }, ], }";
+  const parsed = S2.parseItems(`<script>var d = ${obj};</script>`);
+  assert.equal(parsed.items[0].name, 'Amana');
+  // вредоносный код не исполняется: попытка выйти за пределы данных не даёт результата
+  const evil = "{ items: [ {id: 1, name: (function(){return process.env.SUPPLIER_PASSWORD})()} ] }";
+  const parsedEvil = S2.parseItems(`<script>var d = ${evil};</script>`);
+  assert.equal(parsedEvil, null, 'код не выполняется, блок отбрасывается');
+});
