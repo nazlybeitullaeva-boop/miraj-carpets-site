@@ -55,11 +55,11 @@ module.exports=async(req,res)=>{
  const countrySlug=p.country==='Иран'?'iranskie-kovry':p.country==='Китай'?'kitajskie-kovry':'tureckie-kovry';
  const countryAdj=p.country==='Иран'?'иранский':p.country==='Китай'?'китайский':'турецкий';
  const fs=require('node:fs'),path=require('node:path');
- let gen={};try{const mp=path.join(__dirname,'..','assets','interiors','manifest.json');if(fs.existsSync(mp))gen=(JSON.parse(fs.readFileSync(mp,'utf8'))||{})[p.id]||{};}catch{}
- const seenPh=new Set(),gallery=[...(p.photos||[]),...(gen.interiors||[])].filter(x=>{if(!x||!x.src||seenPh.has(x.src))return false;seenPh.add(x.src);return true;});
- const name=edit.title||p.name,description=edit.description||`${p.name} — ${countryAdj} ковёр коллекции ${p.collection}. Материал: ${p.material}. Доступно ${p.sizes.length} размеров, 5 интерьерных ракурсов и виртуальная примерка в вашей комнате по фото. Доставка по Москве и всей России.`;
+ let gen={};try{const mp=path.join(__dirname,'..','assets','curated-interiors','manifest.json');if(fs.existsSync(mp))gen=JSON.parse(fs.readFileSync(mp,'utf8'))||{};}catch{}
+ const gallery=P.productGallery(p.photos,P.approvedInterior(p,gen));
+ const name=edit.title||p.name,description=edit.description||`${p.name} — ${countryAdj} ковёр коллекции ${p.collection}. Материал: ${p.material}. Доступно ${p.sizes.length} размеров, виртуальная примерка в вашей комнате по фото. Доставка по Москве и всей России.`;
  const seoTitle=edit.seoTitle||`${name} — купить ${countryAdj} ковёр ${p.collection}${prices.length?' от '+rub(Math.min(...prices)):''} | Kilim`;
- const seoDescription=edit.seoDescription||`${p.name} (${p.collection}, ${p.country}). ${prices.length?'Цены от '+rub(Math.min(...prices))+'. ':''}${p.sizes.length} размеров, фото в интерьере и виртуальная примерка. Доставка по Москве и России.`;
+ const seoDescription=edit.seoDescription||`${p.name} (${p.collection}, ${p.country}). ${prices.length?'Цены от '+rub(Math.min(...prices))+'. ':''}${p.sizes.length} размеров и виртуальная примерка. Доставка по Москве и России.`;
  let reviews=[];try{reviews=(await require('../lib/reviews.cjs').list()).filter(r=>r.productId===p.id);}catch{}
  const rated=reviews.filter(r=>Number(r.rating)>0);
  const avgRating=rated.length?Number((rated.reduce((s,r)=>s+Number(r.rating),0)/rated.length).toFixed(1)):null;

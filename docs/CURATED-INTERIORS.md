@@ -1,0 +1,5 @@
+# Curated interiors / KILIM
+
+The public gallery shows the original product photo first, then at most one explicitly approved interior, then the remaining authentic photos. No legacy template, old AI manifest or unlabeled approval fallback. Old photos are retained for rollback/owner review, not deleted from the database.
+
+The manifest is keyed by base product ID and the exact Russian shape label, with an entry containing `approved: true`, `sku`, `source` (exact original photo URL), and `src` (local image in /assets/curated-interiors/<product-id>/<name>.webp). Publish only after comparing the actual image to the original for pattern, color, shape, border, pile, fringe, physical scale, natural floor contact, and lighting. Do not copy competitor photography. The empty manifest is intentional: no images have been reviewed or produced in this change. Different shape variants require distinct approved images. The generation and virtual try-on services are unchanged. No paid image generation is triggered.

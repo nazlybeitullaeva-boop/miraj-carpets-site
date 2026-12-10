@@ -125,5 +125,24 @@
     for (const p of out) if (!Number.isFinite(p.minPrice)) p.minPrice = null;
     return out;
   }
-  return { key, BUDGET, isBudget, PREMIUM, isPremium, segment, table, area, sizePrice, perMeter, runnerWidth, prepare, colors, designs, pile, rooms, DESIGN_LIST };
+  // Only explicitly reviewed photos tied to this exact carpet, shape and original source.
+  // An absent or invalid approval is intentionally not replaced by a generic room.
+  function approvedInterior(p, manifest) {
+    const shape = p.shape && SHAPE_SLUG[p.shape] ? p.shape : shapeOf(p.sizes?.[0]?.label);
+    const id = p.baseId || p.id;
+    const entry = manifest?.[id]?.[shape];
+    const originals = p.carpetPhotos || p.photos || [];
+    if (!entry || entry.approved !== true || entry.sku !== p.sku || !originals.some(x => x && x.src === entry.source)) return null;
+    if (typeof entry.src !== 'string' || !/^\/assets\/curated-interiors\/[A-Za-z0-9_%.-]+\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|webp|png)$/i.test(entry.src) || entry.src.includes('..')) return null;
+    return { src: entry.src, label: 'Интерьер · визуализация', ai: true, isAi: true };
+  }
+  function isInteriorPhoto(p) {
+    return !!(p && (p.ai || p.isAi || /интерьер|ai-визуализац/i.test(p.label || '') || /\/assets\/(?:interiors(?:-ai)?|curated-interiors)\//i.test(p.src || '')));
+  }
+  function productGallery(originals, interior) {
+    const seen = new Set();
+    const photos = (originals || []).filter(p => p && p.src && !isInteriorPhoto(p) && !seen.has(p.src) && seen.add(p.src));
+    return interior && photos.length ? [photos[0], interior, ...photos.slice(1)] : photos;
+  }
+  return { approvedInterior, isInteriorPhoto, productGallery, key, BUDGET, isBudget, PREMIUM, isPremium, segment, table, area, sizePrice, perMeter, runnerWidth, prepare, colors, designs, pile, rooms, DESIGN_LIST };
 });
