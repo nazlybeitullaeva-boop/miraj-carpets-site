@@ -45,7 +45,7 @@ test('site chat without an AI key: answers by rules, hands the rest to the AI ma
   assert.equal(r.data.handoff, false); assert.match(r.data.reply, /сначала подберём ковёр/); assert.doesNotMatch(r.data.reply, /10%|скидк/i);
   r = await request(api, { action: 'chat', text: 'Можно вернуть ковёр, если не подойдёт?', visitorId: 'visitor-0001' });
   assert.equal(r.data.handoff, true); assert.match(r.data.reply, /Обращение/); assert.doesNotMatch(r.data.reply, /Кемал/);
-  const asks = await leadsOf('ask'); assert.equal(asks.length, 1); assert.match(asks[0].details.comment, /вернуть/); assert.match(asks[0].details.comment, /Этап: /, 'the owner gets a brief with the stage');
+  const asks = await leadsOf('ask'); assert.equal(asks.length, 1); assert.match(asks[0].details.comment, /вернуть/); assert.match(asks[0].details.comment, /Этап воронки: /, 'the owner gets a brief with the stage');
   r = await request(api, { action: 'chat', text: 'Можно вернуть ковёр, если не подойдёт?', visitorId: 'visitor-0001' });
   assert.equal(r.data.reply, null, 'the same message twice is ignored');
   r = await request(api, { action: 'chat', text: 'смотри https://spam.example/win', visitorId: 'visitor-0001' });
@@ -107,12 +107,15 @@ test('site chat: the buyer agrees on a carpet — the order is created in the CR
   global.fetch = async () => ({ ok: true, json: async () => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ answer: 'Условия заказа: VIERE 2,4х3,4.', handoff: false, intent: 'order', order: { productId: p.id, size: '2.4х3.4', qty: 1, name: 'Анна', phone: '+7 900 000-00-00', city: 'Москва', delivery: 'courier' } }) }] } }] }) });
   try {
     let r = await request(api, { action: 'chat', text: 'Да, этот VIERE 2,4 на 3,4 подходит, меня зовут Анна, телефон я уже писала выше, доставка по Москве', visitorId: 'visitor-order-1', ip: '10.0.1.1' });
-    assert.equal(r.status, 200, JSON.stringify(r.data)); assert.match(r.data.reply, /Заказ З-\d{6}-\d{4} оформлен, сумма/);
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    // §9: one exact handover line instead of the model's reply; the lead carries what the client already said.
+    assert.equal(r.data.reply, require('../lib/hot.cjs').REPLY);
     const orders = (await leadsOf('order')).filter(l => l.details.visitorId === 'visitor-order-1');
     assert.equal(orders.length, 1); assert.match(orders[0].details.items[0].size, /^2,4x3,4 м/);
+    assert.equal(orders[0].details.hot, true); assert.equal(orders[0].name, 'Анна'); assert.equal(orders[0].details.region, 'Москва');
     r = await request(api, { action: 'chat', text: 'Да, всё верно, только уточните ещё раз по доставке и подъёму на этаж, пожалуйста', visitorId: 'visitor-order-1', ip: '10.0.1.1' });
     assert.doesNotMatch(r.data.reply, /Заказ З-/, 'no duplicate order');
-    assert.equal((await leadsOf('order')).filter(l => l.details.visitorId === 'visitor-order-1').length, 1);
+    assert.equal((await leadsOf('order')).filter(l => l.details.visitorId === 'visitor-order-1').length, 1, 'the open hot order is reused, never duplicated');
   } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
 });
 
@@ -186,9 +189,11 @@ test('Telegram AI manager: order from the chat, payment by transfer goes to the 
   const hook = update => request(api, update, { 'x-telegram-bot-api-secret-token': secret }, 'POST', { hook: 'telegram' });
   try {
     await hook({ message: { chat: { id: 701, type: 'private' }, from: { id: 701, first_name: 'Ахмед', username: 'ahmed_k' }, text: 'Беру BIANCA F427AC 3 на 4' } });
-    const reply = sent.find(x => x.m === 'sendMessage').body.text; assert.match(reply, /Заказ З-\d{6}-\d{4} оформлен/);
+    const reply = sent.find(x => x.m === 'sendMessage').body.text; assert.equal(reply, require('../lib/hot.cjs').REPLY, '§9: the one exact confirmation line');
     const typing = sent.findIndex(x => x.m === 'sendChatAction'); assert.ok(typing >= 0 && typing < sent.findIndex(x => x.m === 'sendMessage'), '«печатает…» shown before the answer'); assert.equal(sent[typing].body.action, 'typing');
-    let order = (await leadsOf('order')).find(l => l.details.chatKey === 'tg:701'); assert.ok(order, 'order created from the chat'); assert.equal(order.total, 30000); assert.equal(order.details.telegramUser, 'ahmed_k');
+    let order = (await leadsOf('order')).find(l => l.details.chatKey === 'tg:701'); assert.ok(order, 'the hot lead is created from the chat'); assert.equal(order.total, 30000); assert.equal(order.details.telegramUser, 'ahmed_k'); assert.equal(order.details.hot, true);
+    const alert = (await global.__mirazhTestPool.query("SELECT * FROM mirazh_notifications WHERE dedupe_key=$1", ['lead:' + order.id])).rows[0];
+    assert.ok(alert && alert.title.startsWith('Покупатель готов к оплате'), '§8 compact alert'); assert.ok(alert.photo && alert.reply_markup.inline_keyboard[0].length === 2);
     sent.length = 0; model = { answer: 'Спасибо!', handoff: false, intent: 'none' };
     await hook({ message: { chat: { id: 701, type: 'private' }, from: { id: 701, username: 'ahmed_k' }, text: 'Перевёл 30 000 ₽' } });
     assert.match(sent.find(x => x.m === 'sendMessage').body.text, /Оплату по заказу З-.* на 30\s000 ₽ записали/);

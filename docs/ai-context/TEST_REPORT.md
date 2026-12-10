@@ -1,6 +1,9 @@
 # Kilim — Test & Verification Report
 
-> **Last executed:** 2026-12-05 (Node.js v24.19.0 on Windows, in-memory `pg-mem`, offline/no network)
+> **Last executed:** 2026-12-10 (Node.js v22.22.3, Linux sandbox, in-memory `pg-mem`, offline/no network)
+> **Current branch `arena/18f7cc76-miraj-carpets-site`:** **365 / 365 PASS** (`npm test`, ~39 s) — commits `dcd96db` + `f0b6c9b`.
+> Baseline before the Automation Sprint was **345/360** (15 known failures); all fixed with zero regressions.
+> New: `tests/tz-automation.test.cjs` (5 tests: ТЗ §1/§2/§3/§7/§9/§12/§13/§14); order tests updated to §9 hot handover (`sitechat`, `assistant`, `sales`).
 
 ## 1. Automated Unit Tests (`npm test` → `node --test tests/*.test.cjs`)
 

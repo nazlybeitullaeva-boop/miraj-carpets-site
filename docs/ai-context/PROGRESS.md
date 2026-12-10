@@ -1,6 +1,7 @@
 # Kilim — Completed Work & Project Progress
 
 > Verified against `origin/main` (`5ce3685`), `kilim-ai-recovery`, and test suites as of **2026-12-05**.
+> **Updated 2026-12-10 (Automation Sprint, branch `arena/18f7cc76-miraj-carpets-site`):** see §4 below and `REPORT-TZ-2026-12-10.md`.
 
 ## 1. Completed & Deployed on `origin/main` (`5ce3685`)
 - **Storefront & Discovery (`index.html`, `assets/*`):**
@@ -48,3 +49,8 @@
 - Audited all 4 local git worktrees, remote branches, live code, DB schema, supplier data, and recent Codex audit outputs.
 - Created clean permanent worktree `C:\Users\h4lhar\Documents\miraj-carpets-site` on branch `kilim/ai-context` from `origin/main` (`5ce3685`).
 - Established persistent memory under `docs/ai-context/` + `AGENTS.md` + `GEMINI.md` + `.agents/rules/kilim-session-context.md`.
+
+## 4. Automation Sprint (2026-12-10, `arena/18f7cc76-miraj-carpets-site`)
+- **Baseline fixed (`dcd96db`):** all 15 previously failing tests repaired — extractReferences size/spelling guards, cache-hit TDZ crash, 12-stage funnel labels, prompt budgets, discount line format, manager КРАТКОСТЬ section, gemini model-id validation, pickMedia caps, readyToPick size-only. `npm test` → 360/360.
+- **ТЗ §1–§14 (`f0b6c9b`):** hot buyer handover (`lib/hot.cjs`, exact §9 line, no contact/requisite collection, open-order reuse), compact §8 owner alert with photo + 2 URL buttons (schema `photo`/`reply_markup`), new-collection pipeline (`lib/new-collections.cjs`: raw-catalog detection, baseline/dedupe/decisions, one batch DM with exactly 5 buttons, callback owner-authz in `telegram.cjs`, mandatory §3 price-per-m² question with live verification + audit undo), plain-text owner controls (price/undo/«новые коллекции»/stock tool behind «да»), sync cron → `0 1 * * *` + vercel `15 1 * * *` collections cron. New `tests/tz-automation.test.cjs`. **`npm test` → 365/365.**
+- **Known blocker:** supplier secrets (`SUPPLIER_LOGIN`/`SUPPLIER_PASSWORD`/`VERCEL_DEPLOY_HOOK`) are absent — the daily sync has failed at the login prompt for 10+ days (pre-existing; reproduction in `REPORT-TZ-2026-12-10.md` §1).

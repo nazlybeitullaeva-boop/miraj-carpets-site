@@ -3,7 +3,7 @@
 name: Sync supplier stock
 on:
   schedule:
-    - cron: '23 3 * * *'   # 06:23 Moscow time
+    - cron: '0 1 * * *'   # 04:00 Moscow time (owner's request: daily supplier sync)
   workflow_dispatch: {}
 permissions:
   contents: write

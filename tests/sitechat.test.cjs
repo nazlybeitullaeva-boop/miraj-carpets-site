@@ -44,11 +44,25 @@ test('a phone number typed in the chat becomes a request with the carpet and the
   assert.match(l.details.comment, /Клиент: Сколько стоит/); assert.match(l.details.comment, /Перезвоните мне/);
 });
 
-test('"хочу заказать" asks for contacts in the chat (one-tap form), creates nothing yet', async () => {
+test('"хочу заказать" hands the buyer to Kemal (§9): one exact line, a hot lead, the compact §8 alert', async () => {
   const before = (await leads()).length;
   const r = await request({ action: 'chat', text: 'Хочу заказать', visitorId: 'visitor-sc02', productId: carpet.id, size: carpet.sizes[0].label }, '10.1.0.2');
-  assert.equal(r.data.askContact, true); assert.match(r.data.reply, /имя и телефон/); assert.deepEqual(r.data.products, [carpet.id]);
-  assert.equal((await leads()).length, before);
+  assert.equal(r.data.askContact, false, '§9: no contact form, nothing is collected');
+  assert.equal(r.data.reply, require('../lib/hot.cjs').REPLY);
+  assert.deepEqual(r.data.products, [carpet.id]);
+  assert.ok(r.data.lead && r.data.lead.number);
+  const all = await leads(); const l = all[all.length - 1];
+  assert.equal(all.length, before + 1);
+  assert.equal(l.kind, 'order'); assert.equal(l.details.hot, true); assert.equal(l.details.visitorId, 'visitor-sc02');
+  assert.equal(l.details.items[0].id, carpet.id);
+  const note = (await global.__mirazhTestPool.query("SELECT * FROM mirazh_notifications WHERE dedupe_key=$1", ['lead:' + l.id])).rows[0];
+  assert.ok(note, '§8: the owner alert is persisted');
+  assert.equal(note.title.startsWith('Покупатель готов к оплате'), true);
+  assert.match(note.body, /Ковёр: /); assert.match(note.body, /Наличие: /);
+  assert.ok(note.photo, '§8: the original photo');
+  assert.equal(note.reply_markup.inline_keyboard[0].length, 2);
+  assert.equal(note.reply_markup.inline_keyboard[0][0].text, 'Связаться');
+  assert.equal(note.reply_markup.inline_keyboard[0][1].text, 'Посмотреть');
 });
 
 test('the model is told which carpet is open; its order with a phone goes to the CRM', async () => {
@@ -61,7 +75,8 @@ test('the model is told which carpet is open; its order with a phone goes to the
     assert.equal(r.status, 200, JSON.stringify(r.data));
     const facts = sent[0].contents.at(-1).parts[0].text;
     assert.match(facts, /СЕЙЧАС СМОТРИТ/); assert.ok(facts.includes('?product=' + encodeURIComponent(carpet.id)));
-    assert.equal(r.data.askContact, true, 'no phone yet: the site shows the contact form'); assert.equal(r.data.lead, null);
+    assert.equal(r.data.askContact, false, '§9: the hot buyer is handed over, not asked for contacts');
+    assert.equal(r.data.reply, require('../lib/hot.cjs').REPLY); assert.ok(r.data.lead && r.data.lead.number);
     reply.order.phone = '89161112233'; reply.answer = 'Спасибо, Ильдар!';
     r = await request({ action: 'chat', text: 'Ильдар, 89161112233', visitorId: 'visitor-sc04', productId: carpet.id, size: carpet.sizes[0].label }, '10.1.0.4');
     // A phone in the message is handled before the model: request created at once.
@@ -72,6 +87,7 @@ test('the model is told which carpet is open; its order with a phone goes to the
     const l = (await leads()).at(-1); assert.equal((await leads()).length, before + 1);
     assert.equal(l.kind, 'order'); assert.equal(l.phone, '+79161112233'); assert.equal(l.name, 'Ильдар'); assert.equal(l.details.delivery, 'cdek'); assert.equal(l.details.region, 'Казань');
     assert.ok(l.total > 0, 'price is recalculated on the server');
+    assert.equal(r.data.reply, require('../lib/hot.cjs').REPLY, '§9: the model reply is replaced by the one confirmation line');
   } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
 });
 

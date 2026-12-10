@@ -20,6 +20,13 @@ function cronAllowed(req) {
   const want = process.env.CRON_SECRET, got = String(req.headers?.authorization || '').replace(/^Bearer /, '');
   return !!want && Buffer.byteLength(got) === Buffer.byteLength(want) && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want));
 }
+// §1/§13: the daily new-collection check (vercel cron 15 1 * * * — right after the 04:00 MSK supplier sync).
+async function runCollections() {
+  const p = await db();
+  // RAW catalog: a brand-new collection has no price yet and is invisible to the priced ai.products.
+  const list = require('../data/catalog.json');
+  return require('../lib/new-collections.cjs').run(p, list, { notify: notifyLib.notify, siteUrl: process.env.SITE_URL || '' });
+}
 async function runJobs() {
   const reconcile = await core.reconcile();
   await core.reminders(); await core.reports();
@@ -55,6 +62,7 @@ module.exports = async (req, res) => {
   try {
     const q = req.query || {};
     if (req.method === 'GET' && q.cron === '1') { if (!cronAllowed(req)) throw a.fail(401, 'unauthorized'); return res.json(await runJobs()); }
+    if (req.method === 'GET' && q.cron === 'collections') { if (!cronAllowed(req)) throw a.fail(401, 'unauthorized'); return res.json(await runCollections()); }
     if (!['GET', 'POST'].includes(req.method)) throw a.fail(405, 'Метод не поддерживается');
     a.safeRequest(req);
     const user = await a.actor(req), b = req.body || {};

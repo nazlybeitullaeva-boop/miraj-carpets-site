@@ -52,3 +52,20 @@
 - [ ] Batch AI interior photo generation (`docs/TASK-GEMINI-INTERIORS.md`, `scripts/import-interiors.cjs`) for top 1002 carpets.
 - [ ] Fast-response SLA alerts (15-min unanswered lead reminder via GitHub Actions or VPS cron), abandoned cart opt-in reminders, automated post-delivery review requests, wholesale cost/margin tracking per collection.
 - [ ] Update stale numbers in legacy docs (`README.md`, `docs/DEVELOPER.md`, `docs/LAUNCH.md`) after `main` stabilizes.
+
+---
+
+## Automation Sprint (ТЗ) — 2026-12-10 — DONE except external secrets
+- [x] Fix all 15 baseline test failures (`dcd96db`) → 360/360.
+- [x] §1 sync cron `0 1 * * *` + collections cron `15 1 * * *` (`/api/finance?cron=collections`).
+- [x] §2/§13 new-collection detection (raw catalog), baseline, one batch DM, exactly 5 buttons, dedupe/decisions.
+- [x] §3 mandatory «цену за м²» question; plain-text price apply (batch + per-collection) with §4–§6 live verification.
+- [x] §7 plain-text owner controls: price, «отменить цену» undo, «новые коллекции», stock tool behind «да».
+- [x] §8 compact «Покупатель готов к оплате» alert: photo + Связаться/Посмотреть URL buttons (schema additive).
+- [x] §9 hot handover: exact line, no collection of name/address/floor/intercom, no requisites, open-order reuse.
+- [x] §10/§11 verified existing (12h pause + queue cancel; owner-agent tools/dialogs).
+- [x] §12 owner-only `callback_query` authz, audit history + undo.
+- [x] §14 `tests/tz-automation.test.cjs` + updated order tests → **365/365**.
+- [ ] **Owner action:** add secrets `SUPPLIER_LOGIN`, `SUPPLIER_PASSWORD`, `VERCEL_DEPLOY_HOOK` (blocks the daily sync — failing 10+ days, see KNOWN_ISSUES §1).
+- [ ] **Owner action:** re-connect the bot once so `callback_query` reaches the webhook (cabinet «Подключить бота»).
+- [ ] Optional: spec-editing subsystem for §7 «правка характеристик» (no underlying cabinet feature exists either).
