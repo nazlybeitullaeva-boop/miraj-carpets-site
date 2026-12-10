@@ -134,7 +134,7 @@ module.exports=async(req,res)=>{
       await room.validateImage(room.parseRoomImage(body.image));// validate before spending a limit slot
       const L=room.limits();await roomLimit('room-ip:'+clientIp(req),L.perIp);await roomLimit('room-total',L.total);
       try{return res.json({image:await room.generate(body,fetch,String(req.headers['x-vercel-oidc-token']||''))});}
-      catch(e){if(e.name==='TimeoutError')throw a.fail(504,'Нейросеть отвечает слишком долго. Повторите попытку.');if(e.status===502)throw a.fail(502,'Сервис примерки временно недоступен. Повторите позже.');if(!e.status)console.error('room-preview',e&&e.message);throw e.status?e:a.fail(502,'Не удалось создать примерку. Повторите позже.');}
+      catch(e){if(e.name==='TimeoutError')throw a.fail(504,'Нейросеть отвечает слишком долго. Повторите попытку.');if(e.status===502)throw a.fail(502,'Сервис примерки временно недоступен. Повторите позже.');console.error(JSON.stringify({event:'kilim.room-preview.error',status:e&&e.status||0,message:String(e&&e.message||'').slice(0,300)}));throw e.status?e:a.fail(502,'Не удалось создать примерку. Повторите позже.');}
     }
     if(body.action==='stock-db'){// public: живое наличие из PostgreSQL по вариантам (товар+размер)
       const ids=(Array.isArray(body.ids)?body.ids:[]).filter(x=>/^[\p{L}\p{N}][\p{L}\p{N} ._:·,()\/-]{0,79}$/u.test(String(x))).slice(0,60).map(String);
