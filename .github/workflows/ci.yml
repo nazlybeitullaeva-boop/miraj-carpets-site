@@ -21,7 +21,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
       # .npmrc задаёт серверный кэш /srv/kilim-build (на VPS он нужен из-за read-only HOME).
       # На раннере GitHub такого каталога нет — подменяем кэш только для этого шага.
       - run: npm ci --no-audit --no-fund
