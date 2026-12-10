@@ -139,7 +139,14 @@ test('with the model: compact stage-aware facts, no discounts in early prompts, 
     model.next = { answer: 'Отлично, оформляем. Напишите имя, телефон и город.', handoff: false, intent: 'order', order: { productId: (await stateOf(r.id)).focus.id, size: '2x3', qty: 1, name: 'Ольга', city: 'Москва', delivery: 'courier' } };
     r = await say('Хочу оформить заказ, доставка по Москве');
     assert.match(model.prompts.at(-1), /ПРАВИЛА СКИДОК/); assert.match(model.prompts.at(-1), /Клиент ВЫБРАЛ этот ковёр/);
-    assert.match(r.text, /Заказ З-\d{6}-\d{4} оформлен/); assert.equal((await stateOf(r.id)).stage, 'ready', 'legacy checkout maps to ready in the 12-stage funnel');
+    // §9: the model reply is replaced by the one exact handover line; the lead + §8 alert go to Kemal.
+    assert.equal(r.text, require('../lib/hot.cjs').REPLY);
+    assert.equal((await stateOf(r.id)).stage, 'ready', 'the buyer is ready; payment/delivery is settled by the owner');
+    const hot = (await pool().query("SELECT * FROM mirazh_leads WHERE kind='order' AND details->>'chatKey'=$1 ORDER BY created_at DESC LIMIT 1", ['tg:' + r.id])).rows[0];
+    assert.ok(hot, 'the hot lead exists'); assert.equal(hot.details.hot, true); assert.equal(hot.name, 'Ольга'); assert.equal(hot.details.region, 'Москва');
+    const note = (await pool().query("SELECT * FROM mirazh_notifications WHERE dedupe_key=$1", ['lead:' + hot.id])).rows[0];
+    assert.ok(note && note.title.startsWith('Покупатель готов к оплате'), '§8 compact alert');
+    assert.ok(note.photo && note.reply_markup.inline_keyboard[0].length === 2, 'photo + two buttons');
     // An ordinary question the model wanted to hand over: answered by the manager himself (lib/escalation.cjs).
     model.next = { answer: 'не знаю', handoff: true };
     r = await say('А ковёр выдержит робот-пылесос с мойкой каждый день?');
