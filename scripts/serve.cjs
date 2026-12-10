@@ -138,5 +138,13 @@ function startStockSync() {
     sync.start({ appDir: root, getPool: () => require('../lib/db.cjs').db(), log: m => console.log(m) });
   } catch (e) { console.error('[stock-sync] не запущен: ' + e.message); }
 }
-if (require.main === module) createServer().then(s => { console.log('Listening on', s.address()); if (process.env.SCHEDULER !== 'false') scheduler(); startStockSync(); });
+// Аудит наличия (разведка карточек поставщика) — отдельно от синхронизации, не чаще раза в 30 минут.
+function startStockAudit() {
+  if (process.env.STOCK_AUDIT === 'off') return;
+  try {
+    const audit = require('../lib/stock-audit.cjs');
+    audit.start({ appDir: root, log: m => console.log(m) });
+  } catch (e) { console.error('[stock-audit] не запущен: ' + e.message); }
+}
+if (require.main === module) createServer().then(s => { console.log('Listening on', s.address()); if (process.env.SCHEDULER !== 'false') scheduler(); startStockSync(); startStockAudit(); });
 module.exports = { createServer };
