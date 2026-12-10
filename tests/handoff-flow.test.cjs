@@ -59,23 +59,30 @@ test('общий вопрос о доставке без выбранного к
   assert.doesNotMatch(r.data.reply || '', /передала ваш заказ/);
 });
 
-test('владелец перехватил диалог — ассистент молчит, и диалог можно вернуть', async () => {
+test('перехват владельцем: ассистент молчит и после ответа владельца — только явный возврат', async () => {
   const p = global.__mirazhTestPool, key = 'web:visitor-hot-03';
-  const chat = await ai.loadChat(p, key);
+  const visitor = 'visitor-hot-03';
   await ai.pause(p, key, 12);
-  const paused = await ai.loadChat(p, key);
-  assert.equal(ai.isPaused(paused), true, 'после перехвата ассистент на паузе');
+  assert.equal(ai.isPaused(await ai.loadChat(p, key)), true, 'после перехвата ассистент на паузе');
+  // Ассистент не отвечает в перехваченном диалоге.
+  let r = await request({ action: 'chat', text: 'А сколько ждать доставку?', visitorId: visitor }, '10.2.0.41');
+  assert.equal(r.status, 200);
+  assert.equal(r.data.reply || null, null, 'в перехваченном диалоге ответа нет');
+  // Ответ владельца не снимает паузу: управление возвращают только явно.
   await ai.ownerReply(p, key, 'Ильдар, я на связи — оформляю');
-  const back = await ai.loadChat(p, key);
-  assert.equal(ai.isPaused(back), false, 'ответ владельца возвращает диалог ассистенту');
-  void chat; void paused;
+  assert.equal(ai.isPaused(await ai.loadChat(p, key)), true, 'после ответа владельца ассистент всё ещё молчит');
+  // Явный возврат — кнопка «Вернуть ИИ» в кабинете.
+  await ai.resume(p, key);
+  assert.equal(ai.isPaused(await ai.loadChat(p, key)), false, 'ассистент снова отвечает только после явного возврата');
 });
 
 test('торг по выбранному ковру не оформляет заказ — сначала решение владельца', async () => {
-  const before = (await leads()).length;
+  const orders = async () => (await leads()).filter(x => x.kind === 'order').length;
+  const before = await orders();
   const r = await request({ action: 'chat', text: 'Беру, а скидку сделаете?', visitorId: 'visitor-hot-04', productId: carpet.id, size: carpet.sizes[0].label }, '10.2.0.21');
   assert.equal(r.status, 200);
-  assert.equal((await leads()).length, before, 'заказ не создан до решения по скидке');
+  assert.equal(await orders(), before, 'заказ не создан до решения по скидке');
+  assert.doesNotMatch(r.data.reply || '', /передала ваш заказ/, 'покупателю не обещают оформленный заказ');
 });
 
 test('одновременные обращения разных покупателей не смешиваются и не дублируются', async () => {
@@ -93,4 +100,43 @@ test('одновременные обращения разных покупат�
     const mine = rows.filter(r => ['visitor-par-01', 'visitor-par-02'].includes(r.v));
     assert.equal(mine.length, 2, 'по одной заявке на покупателя');
   } finally { global.fetch = realFetch; }
+});
+
+test('в карточке владельцу есть фото, артикул, размер, цена и ссылка на товар', async () => {
+  const H = require('../lib/sales-handoff.cjs');
+  const card = H.ownerCard({
+    lead: { number: 'З-261210-7777', total: 24000 },
+    items: [{ id: 'kovry-opt-48492', name: 'AMANA 5407A', sku: '5407A', size: '2x3 м', qty: 1, price: 24000, photo: 'https://kovry-opt.ru/upload/amana.jpg' }],
+    buyer: { name: 'ТЕСТ', phone: '+7 978 000-00-00' }, siteUrl: 'https://kilim.site'
+  });
+  assert.match(card, /Фото: https:\/\/kovry-opt\.ru\/upload\/amana\.jpg/);
+  assert.match(card, /Артикул: 5407A/);
+  assert.match(card, /Размер: 2x3 м/);
+  assert.match(card, new RegExp('Стоимость: ' + (24000).toLocaleString('ru-RU').replace(/\s/g, '\\s') + ' ₽'));
+  assert.match(card, /Ссылка на товар: https:\/\/kilim\.site\/\?product=kovry-opt-48492/);
+});
+
+test('тестовая заявка помечается TEST и не путается с настоящим заказом', async () => {
+  const p = global.__mirazhTestPool;
+  const r = await request({ action: 'lead', kind: 'order', name: 'ТЕСТ-проверка', phone: '+7 978 000-33-44',
+    items: [{ id: carpet.id, size: carpet.sizes[0].label, qty: 1 }], comment: 'TEST: проверка передачи горячего клиента' }, '10.2.0.51');
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const row = (await p.query("SELECT details FROM mirazh_leads WHERE number=$1", [r.data.number])).rows[0];
+  assert.equal(row.details.test, true);
+  const n = (await p.query("SELECT title, body FROM mirazh_notifications WHERE dedupe_key LIKE 'lead:%' ORDER BY created_at DESC LIMIT 1")).rows[0];
+  assert.match(n.title, /^🧪 TEST/);
+  assert.match(n.body, /тестовая проверка/);
+  assert.match(n.body, /Фото: |—/, 'фото или честное «—», если у товара нет снимка');
+});
+
+test('торг по выбранному ковру не создаёт заказ, а уходит владельцу на согласование цены', async () => {
+  const p = global.__mirazhTestPool;
+  const visitor = 'visitor-torg-01';
+  await request({ action: 'chat', text: 'Расскажите про этот ковёр', visitorId: visitor, productId: carpet.id, size: carpet.sizes[0].label }, '10.2.0.61');
+  const r = await request({ action: 'chat', text: 'Дайте скидку 20%, тогда беру', visitorId: visitor, productId: carpet.id, size: carpet.sizes[0].label }, '10.2.0.61');
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const rows = (await p.query("SELECT kind, details FROM mirazh_leads WHERE details->>'visitorId'=$1", [visitor])).rows;
+  assert.equal(rows.filter(x => x.kind === 'order').length, 0, 'окончательный заказ не оформлен до согласования цены');
+  const ask = rows.find(x => x.details && x.details.reason === 'discount');
+  assert.ok(ask, 'запрос на согласование цены передан владельцу: ' + JSON.stringify(rows.map(x => x.kind + '/' + (x.details.reason || ''))));
 });

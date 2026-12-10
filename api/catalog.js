@@ -305,6 +305,9 @@ module.exports=async(req,res)=>{
       const cur=(await p.query('SELECT state FROM mirazh_ai_state WHERE chat_key=$1',[ck])).rows[0]?.state||{};
       const pausedUntil=mode==='pause'?Date.now()+24*3600000:null;
       const next={...cur,pausedUntil};
+      // Останавливаем ассистента по-настоящему: раньше запись шла только в состояние для интерфейса,
+      // а проверка паузы читала таблицу чатов — перехват из кабинета не работал.
+      if(mode==='pause'){await require('../lib/ai.cjs').pause(p,ck,24);}else{await require('../lib/ai.cjs').resume(p,ck);}
       await p.query('INSERT INTO mirazh_ai_state(chat_key,state,updated_at) VALUES($1,$2,now()) ON CONFLICT(chat_key) DO UPDATE SET state=EXCLUDED.state,updated_at=now()',[ck,JSON.stringify(next)]);
       let delivered=null;
       if(typeof body.text==='string'&&body.text.trim()){
