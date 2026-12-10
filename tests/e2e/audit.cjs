@@ -90,7 +90,10 @@ const watch = (p, bag) => {
     ok(`${tag}: «Показать ещё»`, (await p.locator('.rug-card').count()) > n0);
     // cart: add, qty, remove, checkout validation
     await p.locator('.rug-card').first().click(); await p.waitForSelector('#product-modal:not(.hidden)');
-    const addBtn = p.locator('#pm-body button', { hasText: /в корзину/i }).first(); await addBtn.click(); await p.waitForTimeout(300);
+    // На телефоне основные кнопки карточки скрыты: внизу закреплена полоса «цена · В корзину · Оформить».
+    // Берём именно видимую кнопку, а не первую в разметке.
+    const addVisible = p.locator('#pm-body button:visible', { hasText: /в корзину/i }).first();
+    await addVisible.click({ timeout: 10000 }); await p.waitForTimeout(400);
     ok(`${tag}: товар в корзине`, (await p.textContent('#cart-count-badge')).trim() === '1');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     await p.evaluate(() => openCheckoutModal()); await p.waitForTimeout(300);
@@ -106,18 +109,28 @@ const watch = (p, bag) => {
     ok(`${tag}: ошибок на витрине нет`, !bag.length, bag.slice(0, 4).join(' | '));
     await p.context().close();
   }
+  // Вход по ключу владельца живёт в свёрнутом блоке <details> с полем #login-key.
+  const loginKey = async o => {
+    await o.goto(B + '/owner.html');
+    await o.locator('summary:has-text("Вход по ключу владельца")').click();
+    await o.fill('#login-key', 'local-e2e-only');
+    await o.click('#key-login-form button[type=submit]');
+    await o.waitForSelector('#crm-shell:not(.hidden)', { timeout: 15000 });
+    await o.waitForTimeout(1200);
+  };
   // owner cabinet: every section
   if (!LIVE) { const c = await b.newContext({ viewport: { width: 1280, height: 900 } }); const o = await c.newPage(); const bag = []; watch(o, bag);
-    await o.goto(B + '/owner.html'); await o.click('.auth-key summary'); await o.fill('#key', 'local-e2e-only'); await o.click('#login-form button'); await o.waitForSelector('#workspace:not([hidden])', { timeout: 15000 }).catch(async () => console.log('LOGIN-1 failed:', (await o.textContent('body')).replace(/\s+/g,' ').slice(0, 300), bag.join(' | '))); await o.waitForTimeout(1500);
-    const secs = await o.$$eval('section[id]', s => s.map(x => x.id).filter(id => id !== 'login'));
-    for (const id of secs) { await o.evaluate(id => document.getElementById(id).scrollIntoView(), id); await o.waitForTimeout(150); }
-    for (const t of await o.$$eval('[data-tab]', x => x.map(e => e.dataset.tab))) { await o.locator(`[data-tab="${t}"]`).first().click().catch(() => {}); await o.waitForTimeout(250); }
-    const txt = await o.textContent('#workspace');
+    await loginKey(o);
+    for (const nav of await o.$$eval('[data-nav]', x => [...new Set(x.map(e => e.dataset.nav))])) {
+      const btn = o.locator(`[data-nav="${nav}"]`).first();
+      if (await btn.isVisible()) { await btn.click().catch(() => {}); await o.waitForTimeout(700); }
+    }
+    const txt = await o.textContent('#crm-main');
     ok('кабинет: все разделы без ошибок', !bag.length && !/undefined|NaN|\[object Object\]/.test(txt), bag.slice(0, 4).join(' | ') + (/undefined|NaN|\[object Object\]/.test(txt) ? ' text: ' + txt.match(/.{40}(undefined|NaN|\[object Object\]).{20}/)?.[0] : ''));
     // XSS: a lead with HTML in the name is shown as text
     await o.request.post(B + '/api/catalog', { headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh', Origin: B }, data: { action: 'lead', kind: 'callback', phone: '+7 978 000-11-22', name: '<img src=x onerror=window.__x=1>Тест' } });
-    await o.reload(); await o.click('.auth-key summary'); await o.fill('#key', 'local-e2e-only'); await o.click('#login-form button'); await o.waitForSelector('#workspace:not([hidden])', { timeout: 15000 }).catch(async () => console.log('LOGIN-2 failed:', (await o.textContent('body')).replace(/\s+/g,' ').slice(0, 300), bag.join(' | '))); await o.waitForTimeout(1500);
-    ok('кабинет: HTML из заявки не выполняется', !(await o.evaluate(() => window.__x)) && /<img src=x/.test(await o.textContent('#leads-list')));
+    await loginKey(o);
+    ok('кабинет: HTML из заявки не выполняется', !(await o.evaluate(() => window.__x)) && /<img src=x/.test(await o.textContent('#crm-main')));
     await c.close(); }
   // API abuse
   if (!LIVE) { const r = await b.newContext(); const q = r.request; const H = { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh', Origin: B };

@@ -19,7 +19,7 @@ const B = 'http://localhost:4180';
     const btn = await p.isVisible('#pm-room-preview'); console.log(name, 'button in card:', btn ? 'OK' : 'FAIL');
     await p.click('#pm-room-preview'); await p.waitForSelector('#room-modal:not(.hidden)');
     console.log(name, 'generate disabled before photo:', await p.isDisabled('#room-generate') ? 'OK' : 'FAIL');
-    await p.setInputFiles('#room-file', path.join(__dirname, '../../assets/hero-living-room.png')); await p.waitForSelector('#room-before:not(.hidden)');
+    await p.setInputFiles('#room-file', path.join(__dirname, '../../assets/gemini/photo-001.jpg')); await p.waitForSelector('#room-before:not(.hidden)');
     console.log(name, 'disabled without consent:', await p.isDisabled('#room-generate') ? 'OK' : 'FAIL');
     await p.check('#room-consent'); await p.click('#room-generate'); await p.waitForSelector('#room-after:not(.hidden)', { timeout: 10000 });
     console.log(name, 'request:', sent && /^data:image\/jpeg;base64,/.test(sent.image) && sent.productId && sent.size ? 'OK' : 'FAIL', sent && sent.productId, sent && sent.size, Math.round(((sent && sent.image.length) || 0) / 1024) + ' KB');
