@@ -51,3 +51,35 @@ test('передача не подтверждается, пока сервер 
   const kb = H.keyboard({ siteUrl: 'https://kilim.site', visitorId: 'visitor-abc123' });
   assert.match(kb.inline_keyboard[0][0].url, /owner\.html#chat=web%3Avisitor-abc123/);
 });
+
+test('адреса владельца: если основной не найден, уведомление уходит на резервный', async () => {
+  const old = { ...process.env };
+  process.env.TELEGRAM_BOT_TOKEN = '123456:' + 'D'.repeat(35);
+  process.env.TELEGRAM_CHAT_ID = '111111';
+  process.env.OWNER_TELEGRAM_IDS = '222222';
+  delete process.env.DEVELOPER_TELEGRAM_IDS;
+  const N = require('../lib/notify.cjs');
+  const tried = [];
+  const fetchImpl = async (url, o) => {
+    const chat = JSON.parse(o.body).chat_id; tried.push(chat);
+    return chat === '111111'
+      ? { ok: false, status: 400, json: async () => ({ description: 'Bad Request: chat not found' }) }
+      : { ok: true, status: 200, json: async () => ({ ok: true }) };
+  };
+  try {
+    const r = await N.sendOwnerTelegram('тест', { fetchImpl, targets: ['111111', '222222'] });
+    assert.equal(r.ok, true, 'резервный адрес принял сообщение');
+    assert.deepEqual(tried, ['111111', '222222']);
+    // Пауза в покупательский чат никогда не отправляется.
+    const blocked = await N.sendOwnerTelegram('тест', { fetchImpl, excludeChatId: '111111', targets: ['111111'] });
+    assert.equal(blocked.ok, false);
+    assert.equal(blocked.reason, 'owner-chat-equals-buyer-chat');
+  } finally { for (const k of Object.keys(process.env)) if (!(k in old)) delete process.env[k]; Object.assign(process.env, old); }
+});
+
+test('покупателю не говорят «передала», если уведомление владельцу не ушло', () => {
+  const t = H.buyerText({ number: 'З-1', contact: '@Kemal_Mark_X', notified: false });
+  assert.doesNotMatch(t, /передала ваш заказ/);
+  assert.match(t, /в кабинете у Кемала/);
+  assert.match(t, /@Kemal_Mark_X/);
+});
