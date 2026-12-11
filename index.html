@@ -1467,7 +1467,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         ? p.carpetPhotos
         : allGallery.filter(g => !g.isAi && !g.ai && !/интерьер|ai-визуализац/i.test(g.label || '') && !/detail-[12]\.webp/i.test(g.src || ''))
       ).map(ph => ({ ...ph, isAi: false, ai: false, cls: ph.cls || 'scale-100 object-center' }));
-      const interior = p.interiorPhotos?.[0];
+      const interior = p.interiorPhotos?.find(photo => photo.interiorSize === sz.label);
       const gallery = carpetGallery;
       if (!gallery.length && allGallery.length) gallery.push({ ...allGallery[0], isAi: false, ai: false });
       if (state.activePhotoIdx >= gallery.length) state.activePhotoIdx = 0;
@@ -1533,7 +1533,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
               <button type="button" id="pm-interior" aria-label="Увеличить фото ковра в интерьере" style="aspect-ratio:4/3" class="block w-full overflow-hidden rounded-xl border border-ivory-200">
                 <img src="${escapeHtml(interior.src)}" loading="lazy" decoding="async" alt="${escapeHtml(p.name)} в интерьере" class="w-full h-full object-contain">
               </button>
-              <p class="text-xs text-ink-500">AI-визуализация</p>
+              <p class="text-xs text-ink-500">${escapeHtml(interior.interiorSize)} · AI-визуализация</p>
             </section>` : ''}
           </div>
 
@@ -2026,7 +2026,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         // Свои фото владельца (там же один настоящий интерьер на ковёр), затем оригиналы поставщика, затем наличие.
         for(const p of catalog){const src=(p.photos||[]).map(x=>x&&x.src).find(x=>/^https:\/\/(kovry-opt\.ru|carpet\.msk\.ru)\//.test(x||''));if(src)CATALOG_SRC[p.id]=src;}
         for(const own of editorial.manual||[])catalog.push({...own,photos:[]});
-        for(const p of catalog){const mine=(editorial.photos||{})[p.id]||[];const access=editorial.photoAccess||{};const own=mine.map(ph=>({src:'/api/catalog?photo='+encodeURIComponent(ph.id),label:ph.label})),inside=own.filter(ph=>ph.label==='Интерьер: проверено').map(ph=>({...ph,isAi:true,ai:true})),rest=[...own.filter(ph=>!/интерьер|ai-визуализац/i.test(ph.label||'')),...(p.photos||[]).filter(x=>x&&x.src&&!x.src.includes('photo-unavailable')&&(!/^https:\/\//.test(x.src)||access[new URL(x.src).hostname]!==false))];const dedup=arr=>{const s=new Set();return arr.filter(x=>{if(!x||!x.src||s.has(x.src))return false;s.add(x.src);return true;});};p.carpetPhotos=dedup(rest);p.interiorPhotos=dedup(inside).slice(0,1);p.photos=p.carpetPhotos.slice();if(!p.photos.length)p.photos=[{src:'/assets/photo-unavailable.svg',label:'Фото ожидается'}];}
+        for(const p of catalog){const mine=(editorial.photos||{})[p.id]||[];const access=editorial.photoAccess||{};const own=mine.map(ph=>({src:'/api/catalog?photo='+encodeURIComponent(ph.id),label:ph.label,interiorSize:ph.interiorSize})),inside=own.filter(ph=>ph.label==='Интерьер: проверено'&&ph.interiorSize).map(ph=>({...ph,isAi:true,ai:true})),rest=[...own.filter(ph=>!/интерьер|ai-визуализац/i.test(ph.label||'')),...(p.photos||[]).filter(x=>x&&x.src&&!x.src.includes('photo-unavailable')&&(!/^https:\/\//.test(x.src)||access[new URL(x.src).hostname]!==false))];const dedup=arr=>{const s=new Set();return arr.filter(x=>{if(!x||!x.src||s.has(x.src))return false;s.add(x.src);return true;});};p.carpetPhotos=dedup(rest);p.interiorPhotos=dedup(inside).slice(0,1);p.photos=p.carpetPhotos.slice();if(!p.photos.length)p.photos=[{src:'/assets/photo-unavailable.svg',label:'Фото ожидается'}];}
         const STOCK_TEXT={in:'В наличии',order:'Под заказ',out:'Нет в наличии'},stockSet=editorial.stock||{};
         PRODUCTS.push(...MirazhPricing.prepare(catalog,pricing,specs).filter(p=>(stockSet[p.baseId]||{}).status!=='hidden').map(p=>{const o=stockSet[p.baseId];if(o){p.sizes=p.sizes.map(sz=>{const st=(o.sizes||{})[sz.label]||o.status;return st&&STOCK_TEXT[st]?{...sz,stockStatus:STOCK_TEXT[st]}:sz;});}return p;}));
 
