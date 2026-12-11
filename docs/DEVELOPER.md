@@ -163,7 +163,7 @@ bash tests/e2e/run.sh    # браузерные сценарии (Playwright), �
 | Задача | Как сделать |
 |---|---|
 | Поменять личность, голос, факты, правила продаж ИИ-менеджера (чат, тексты карточек, анализ — один менеджер) | `lib/manager.cjs`; быстрые ответы и поиск — `lib/ai.cjs`: `rules()`, `handoffReply`. Обновить тесты в `tests/assistant.test.cjs`. |
-| Новый тип заявки | `lib/leads.cjs`: `KINDS` и валидация, хранить как `consult` + `sub`; ярлык в `assets/leads.js`. |
+| Новый тип заявки | `lib/leads.cjs`: `KINDS` и валидация, хранить как `consult` + `sub`; ярлык — в `assets/crm-app.js` (подписи типов заявок). |
 | Новое серверное действие | Новый `if(body.action==='…')` в `api/catalog.js` с `a.permit` для кабинета. Новый файл в `api/` не создавать. |
 | Новая колонка или таблица | `lib/schema.cjs`, только `IF NOT EXISTS`. |
 | Новый SEO-лендинг | `LANDINGS` в `lib/seo.cjs` и ссылка в футере `index.html`. |

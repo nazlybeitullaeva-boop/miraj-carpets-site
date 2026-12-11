@@ -13,7 +13,7 @@
 | Публичный API: страница оплаты и webhook | `api/payment.js` |
 | API CRM: финансы, возвраты, отчёты, задания по расписанию | `api/finance.js` |
 | Страница оплаты для покупателя | `payment.html` |
-| Раздел «Финансы» в кабинете | `owner.html`, `assets/finance.js` |
+| Раздел «Финансы» в кабинете | `owner.html` → `assets/crm-app.js` (`renderFinance`) + `api/finance.js` |
 | Сервер для VPS | `scripts/serve.cjs` |
 
 Как проходит оплата:
