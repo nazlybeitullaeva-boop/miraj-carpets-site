@@ -1,5 +1,7 @@
 # Kilim — Known Issues, Risks & Limitations
 
+- 11.12.2026: на действующем каталоге 1 250 позиций, для 83 нет ссылок на фотографии поставщика. Карточка может содержать варианты разных форм, их соответствие фото проверяется отдельно.
+
 > Verified on **2026-12-05** from live code, git state, and audit outputs.
 
 ## Critical Operational / Repo Risks

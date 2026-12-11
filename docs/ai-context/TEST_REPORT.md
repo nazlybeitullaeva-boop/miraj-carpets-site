@@ -1,5 +1,7 @@
 # Kilim — Test & Verification Report
 
+- 11.12.2026: npm test на ветке интерьерных галерей — 479 тестов пройдено.
+
 > **Last executed:** 2026-12-05 (Node.js v24.19.0 on Windows, in-memory `pg-mem`, offline/no network)
 
 ## 1. Automated Unit Tests (`npm test` → `node --test tests/*.test.cjs`)
