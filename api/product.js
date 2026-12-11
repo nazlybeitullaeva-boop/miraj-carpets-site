@@ -1,5 +1,7 @@
 const catalog=require('../data/catalog.json');const P=require('../assets/pricing.js');const {effectivePricing}=require('./catalog.js');const {db,configured}=require('../lib/db.cjs');
 const escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Русское склонение: 1 размер, 4 размера, 12 размеров (нужно и в описании, и в SEO-тексте).
+const plural=(n,one,few,many)=>{const a=Math.abs(n)%100,b=a%10;return a>10&&a<20?many:b===1?one:b>=2&&b<=4?few:many};
 // Supplier photo proxy. kovry-opt.ru serves photos only to logged-in wholesale accounts, so the
 // server logs in with SUPPLIER_LOGIN / SUPPLIER_PASSWORD (env, never sent to the browser),
 // keeps the session cookie in memory and caches each photo for 30 days.
@@ -67,9 +69,9 @@ module.exports=async(req,res)=>{
  const canProxy=!!(process.env.SUPPLIER_LOGIN&&process.env.SUPPLIER_PASSWORD);
  const gallery=raw.map(x=>canProxy&&/^https:\/\/(kovry-opt\.ru|carpet\.msk\.ru)\//.test(x.src)?{...x,src:'/api/product?img='+encodeURIComponent(x.src)+'&w=1080'}:x);
  const interiorText=interior?' и фото ковра в интерьере':'';
- const name=edit.title||p.name,description=edit.description||`${p.name} — ${countryAdj} ковёр коллекции ${p.collection}. Материал: ${p.material}. Доступно ${p.sizes.length} размеров${interiorText} и виртуальная примерка в вашей комнате по фото. Доставка по Москве и всей России.`;
+ const name=edit.title||p.name,description=edit.description||`${p.name} — ${countryAdj} ковёр коллекции ${p.collection}. Материал: ${p.material}. Доступно ${p.sizes.length} ${plural(p.sizes.length,'размер','размера','размеров')}${interiorText} и виртуальная примерка в вашей комнате по фото. Доставка по Москве и всей России.`;
  const seoTitle=edit.seoTitle||`${name} — купить ${countryAdj} ковёр ${p.collection}${prices.length?' от '+rub(Math.min(...prices)):''} | Kilim`;
- const seoDescription=edit.seoDescription||`${p.name} (${p.collection}, ${p.country}). ${prices.length?'Цены от '+rub(Math.min(...prices))+'. ':''}${p.sizes.length} размеров${interiorText}, виртуальная примерка по фото. Доставка по Москве и России.`;
+ const seoDescription=edit.seoDescription||`${p.name} (${p.collection}, ${p.country}). ${prices.length?'Цены от '+rub(Math.min(...prices))+'. ':''}${p.sizes.length} ${plural(p.sizes.length,'размер','размера','размеров')}${interiorText}, виртуальная примерка по фото. Доставка по Москве и России.`;
  let reviews=[];try{reviews=(await require('../lib/reviews.cjs').list()).filter(r=>r.productId===p.id);}catch{}
  const rated=reviews.filter(r=>Number(r.rating)>0);
  const avgRating=rated.length?Number((rated.reduce((s,r)=>s+Number(r.rating),0)/rated.length).toFixed(1)):null;

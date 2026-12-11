@@ -99,3 +99,21 @@ test('site chat receives a single combined turn and keeps the budget across frag
   assert.equal(chat.state.prefs.budget,25000);
   assert.deepEqual(chat.state.prefs.size,[2,3]);
 });
+
+test('карточки вариантов открывают тот же размер и цену, что названы в ответе', async () => {
+  const r = await request({ action: 'chat', text: 'нужен ковёр 2 на 3 метра до 20000', visitorId: 'visitor-sc-picks' }, '10.1.0.71');
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.ok(Array.isArray(r.data.products) && r.data.products.length, 'варианты предложены');
+  assert.ok(Array.isArray(r.data.picks) && r.data.picks.length, 'к вариантам приложен размер');
+  const lines = r.data.reply.split('\n').filter(l => /^\d+\)/.test(l));
+  assert.equal(lines.length, r.data.picks.length);
+  for (const [i, line] of lines.entries()) {
+    const pick = r.data.picks[i];
+    assert.equal(pick.id, r.data.products[i], 'порядок карточек совпадает с текстом');
+    const dim = String(pick.size).split(' · ')[0];
+    assert.ok(line.includes(dim), `строка «${line}» называет размер ${dim}`);
+    const rub = String(pick.price).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    const flat = line.replace(/[\u00a0\u202f]/g, ' ');
+    assert.ok(flat.includes(rub), `строка «${line}» называет цену ${rub}`);
+  }
+});

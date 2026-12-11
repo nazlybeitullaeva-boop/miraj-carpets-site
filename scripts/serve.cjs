@@ -4,7 +4,7 @@
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const TYPES = { '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.css': 'text/css', '.ico': 'image/x-icon' };
-const STATIC = /^(index\.html|order\.html|owner\.html|sw\.js|owner\.webmanifest|site\.webmanifest|favicon\.ico|owner-calculator\.html|payment\.html|robots\.txt|sitemap\.xml|assets\/[\w./-]+|catalog\/[\w./-]+|data\/(catalog|pricing|collections)\.json)$/;
+const STATIC = /^(index\.html|order\.html|owner\.html|sw\.js|owner\.webmanifest|site\.webmanifest|favicon\.ico|owner-calculator\.html|payment\.html|robots\.txt|sitemap\.xml|assets\/[\w./-]+|catalog\/[\w./-]+|data\/(catalog|pricing|collections|archived-milano)\.json)$/;
 const VERCEL_HEADERS = (require('../vercel.json').headers || []).map(h => ({ re: new RegExp('^' + h.source.replace(/\(\.\*\)/g, '.*') + '$'), headers: h.headers }));
 const SECURITY = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': 'max-age=31536000' };
 // nginx отдаёт /assets напрямую из этого каталога: если права сузились (например, при выкладке),

@@ -225,9 +225,13 @@
         ? `<a href="${escapeHtml(x.url)}" target="_blank" rel="noopener"><img src="${escapeHtml(x.url)}" alt="${escapeHtml(x.caption || '')}" loading="lazy"><span>${escapeHtml(x.caption || '')}</span></a>`
         : `<a class="mc-video" href="${escapeHtml(x.url)}" target="_blank" rel="noopener">▶ ${escapeHtml(x.caption || 'Видео')}</a>`).join('')}</div></div>`;
     }
-    function card(id, i, numbered) {
+    function card(id, i, numbered, picks) {
       const p = product(id); if (!p) return '';
-      const idx = focus && focus.id === id ? focus.sizeIdx : Math.max(0, p.sizes.findIndex(s => s.retailPrice));
+      // Размер, названный в ответе менеджера (picks), важнее «первого с ценой»:
+      // иначе в тексте «2x3 м — 19 800 ₽», а в карточке «3x4 м — 39 600 ₽».
+      const named = picks && typeof picks === 'object' ? picks[id] : null;
+      const namedIdx = named ? p.sizes.findIndex(s => String(s.label) === String(named)) : -1;
+      const idx = namedIdx >= 0 ? namedIdx : focus && focus.id === id ? focus.sizeIdx : Math.max(0, p.sizes.findIndex(s => s.retailPrice));
       const s = p.sizes[idx] || p.sizes[0] || {}, src = (p.photos && p.photos[0] && p.photos[0].src) || '/assets/photo-unavailable.svg';
       return `<div class="mc-row bot"><div class="mc-card"><img src="${escapeHtml(src)}" alt="" loading="lazy"><div class="mc-card-body"><div class="mc-card-name">${numbered ? (i + 1) + '. ' : ''}${escapeHtml(p.name)}</div>
         <div class="mc-card-meta">${escapeHtml(short(s.label))} · ${escapeHtml(fmt(s.retailPrice))}${s.perMeter ? ' за 1 м длины' : ''}</div>
@@ -263,7 +267,7 @@
       for (const m of all) {
         const d = dayLabel(m.at); if (d !== day) { html += `<div class="mc-day">${d}</div>`; day = d; prev = null; }
         if (m.form) { html += `<div class="mc-row bot gap">${contactForm(m)}</div>`; prev = 'form'; continue; }
-        html += `<div class="mc-row ${m.from === 'user' ? 'me' : 'bot'}${prev && prev !== m.from ? ' gap' : ''}">${bubble(m)}</div>` + mediaRow(m.media) + (m.products || []).map((id, i) => card(id, i, m.numbered)).join(''); prev = m.from;
+        html += `<div class="mc-row ${m.from === 'user' ? 'me' : 'bot'}${prev && prev !== m.from ? ' gap' : ''}">${bubble(m)}</div>` + mediaRow(m.media) + (m.products || []).map((id, i) => card(id, i, m.numbered, m.picks)).join(''); prev = m.from;
       }
       if (typing) html += '<div class="mc-row bot gap"><div class="mc-b"><span class="mc-typing"><i></i><i></i><i></i></span></div></div>';
       box.innerHTML = html; renderTop();
@@ -526,7 +530,7 @@
       if (ok) {
         batch.forEach(({message})=>{message.status='read';}); msgs.forEach(x => { if (x.from === 'user' && x.status === 'sent') x.status = 'read'; });
         if (d.reply) {
-          const bot = { from: 'bot', text: String(d.reply), products: Array.isArray(d.products) ? d.products.filter(id => product(id)).slice(0, 6) : [], numbered: !!d.selection, media: Array.isArray(d.media) ? d.media.slice(0, 6) : undefined };
+          const bot = { from: 'bot', text: String(d.reply), products: Array.isArray(d.products) ? d.products.filter(id => product(id)).slice(0, 6) : [], numbered: !!d.selection, media: Array.isArray(d.media) ? d.media.slice(0, 6) : undefined, picks: Array.isArray(d.picks) ? Object.fromEntries(d.picks.filter(x => x && x.id).map(x => [x.id, x.size])) : undefined };
           if (d.lead) { bot.orderUrl = d.lead.token ? location.origin + '/order.html#' + d.lead.token : ''; if (bot.orderUrl) try { localStorage.setItem('mirazh-last-order', bot.orderUrl); } catch {} startPoll(); }
           if (d.handoff) startPoll();
           push(bot);
