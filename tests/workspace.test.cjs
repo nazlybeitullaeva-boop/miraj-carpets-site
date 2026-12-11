@@ -104,10 +104,13 @@ test('owner controls stock, own products and photos; storefront gets them; anony
  const own=r.data.result;assert.deepEqual(own.sizes.map(s=>s.label),['2x3 м · овальный','3x4 м · овальный']);
  const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
  r=await request(api,{action:'photo-add',productId:own.id,data:png,label:'В интерьере'},key);assert.equal(r.status,400);
- r=await request(api,{action:'photo-add',productId:own.id,data:png,label:'Интерьер: проверено'},key);assert.equal(r.status,200,JSON.stringify(r.data));
- r=await request(api,{action:'photo-add',productId:own.id,data:png,label:'Интерьер: проверено'},key);assert.equal(r.status,409,JSON.stringify(r.data));
+ r=await request(api,{action:'photo-add',productId:own.id,data:png,label:'Интерьер: проверено'},key);assert.equal(r.status,400);
+ r=await request(api,{action:'photo-add',productId:own.id,data:png,label:'Интерьер: проверено',interiorSize:'2x3 м · прямоугольный'},key);assert.equal(r.status,400);
+ r=await request(api,{action:'photo-add',productId:own.id,data:png,label:'Интерьер: проверено',interiorSize:own.sizes[0].label},key);assert.equal(r.status,200,JSON.stringify(r.data));
+ r=await request(api,{action:'photo-add',productId:own.id,data:png,label:'Интерьер: проверено',interiorSize:own.sizes[1].label},key);assert.equal(r.status,409,JSON.stringify(r.data));
  r=await request(api,{action:'photo-add',productId:own.id,data:'data:text/html;base64,PGI+'},key);assert.equal(r.status,400);
  r=await request(api,{},{},'GET');assert.equal(r.data.stock[prod.id].sizes[prod.sizes[0].label],'order');assert.equal(r.data.manual[0].name,'TEANA 101 Cream');
+ assert.equal(r.data.photos[own.id][0].interiorSize,own.sizes[0].label);
  const photoId=r.data.photos[own.id][0].id;
  let ct,body;const res={setHeader(k,v){if(k==='Content-Type')ct=v;},status(){return this;},end(b){body=b;},json(){return this;}};
  await api({method:'GET',query:{photo:photoId},headers:{}},res);assert.equal(ct,'image/png');assert.ok(Buffer.isBuffer(body)&&body.length>10);
