@@ -1100,6 +1100,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     // Живое наличие из PostgreSQL (ТЗ §1–4): статус варианта важнее данных каталога.
     // Если база недоступна — остаются данные каталога: «нет данных» никогда не показываем как «нет в наличии».
     const LIVE = new Map();
+    const stockLamp = (st, o) => (window.StockLamp ? window.StockLamp.render(st, Object.assign({ compact: true }, o || {})) : escapeHtml(st));
     const LIVE_LABEL = { in: 'В наличии', low: 'Осталось мало', out: 'Нет в наличии', order: 'Под заказ', unknown: 'Наличие уточняется' };
     function liveOf(p, label) {
       const rows = LIVE.get(p.id); if (!rows || !rows.length) return null;
@@ -1331,7 +1332,6 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       };
       const stockClass = st => st === 'В наличии' ? 'stock-in' : st === 'Под заказ' ? 'stock-order' : 'stock-out';
       // Фирменный индикатор наличия (ТЗ §5): миниатюрный фонарь вместо точки и emoji.
-      const stockLamp = (st, o) => (window.StockLamp ? window.StockLamp.render(st, Object.assign({ compact: true }, o || {})) : escapeHtml(st));
       grid.innerHTML = shown.map(p => {
         const isFav = state.favorites.has(p.id);
         const st = stockSummary(p);
