@@ -1,5 +1,7 @@
 # Kilim — Session Handoff
 
+- 11.12.2026: рабочая ветка codex/kilim-verified-interiors, база production release a1754bf. Защищённая резервная копия старых интерьерных материалов сохранена на VPS. Список статусов обработки находится в progress.json рядом с рабочей копией.
+
 > **Updated:** 2026-12-05 04:30 MSK (Antigravity onboarding from Codex/Claude Code)
 > **GitHub `origin/main` HEAD:** `5ce3685c2fd1927a4b4d9b3c9718e78fa577c6f9` (*Route seasonal customer consultations to Kemal until assistant release*)
 > **Deadline:** 2026-12-06

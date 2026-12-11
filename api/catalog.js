@@ -225,9 +225,9 @@ module.exports=async(req,res)=>{
       a.permit(user,['owner']);let out;await tx(async c=>{out=await sales.saveRules(c,user,body);});return res.json({ok:true,rules:out});}
     const ownerActions={'stock-set':stock.setStock,'video-set':stock.setVideo,'own-save':stock.saveManual,'own-delete':stock.deleteManual,'photo-add':stock.addPhoto,'photo-delete':stock.deletePhoto};
     if(ownerActions[body.action]){a.permit(user,['owner','editor']);let out;await tx(async c=>{out=await ownerActions[body.action](c,user,body);});const back=body.action==='stock-set'?await backInStock(await db()):null;return res.json({ok:true,result:out||null,backInStock:back});}
-    if(body.action==='interior-generate'){a.permit(user,['owner','editor']);const out=await require('../lib/interiors.cjs').generate(await db(),user,body,fetch,String(req.headers['x-vercel-oidc-token']||''));return res.json({ok:true,...out});}
+    if(body.action==='interior-generate'){a.permit(user,['owner','editor']);throw a.fail(410,'Автоматическая генерация фото для каталога отключена');}
     if(body.action==='integrations'){a.permit(user,['owner']);const p=await db(),pay=paymentConfig();
-      return res.json({telegram:await telegram.status(p),ownerChat:!!process.env.TELEGRAM_CHAT_ID,interiors:{configured:require('../lib/interiors.cjs').configured(String(req.headers['x-vercel-oidc-token']||''))},ai:{configured:!!ai.configured(),model:ai.configured()||null,dailyLimit:Number(process.env.AI_DAILY_LIMIT)||400},
+      return res.json({telegram:await telegram.status(p),ownerChat:!!process.env.TELEGRAM_CHAT_ID,interiors:{configured:false},ai:{configured:!!ai.configured(),model:ai.configured()||null,dailyLimit:Number(process.env.AI_DAILY_LIMIT)||400},
         payments:{ready:pay.ready,mode:pay.mode,live:process.env.LIVE_PAYMENTS_ENABLED==='true',problems:pay.problems},contacts:contacts(),supplier:!!(process.env.SUPPLIER_LOGIN&&process.env.SUPPLIER_PASSWORD),site:SITE});}
     // Реестр «Инфраструктура и расходы»: сервер, домен, пакеты ИИ, любые регулярные платежи.
     if(body.action==='infra-list'){a.permit(user,['owner','editor']);const p=await db();return res.json({items:await require('../lib/infra.cjs').list(p),expenses:await require('../lib/infra.cjs').expenses(p,{months:Number(body.months)||1}),sync:await require('../lib/inventory.cjs').lastRun(p).catch(()=>null)});}

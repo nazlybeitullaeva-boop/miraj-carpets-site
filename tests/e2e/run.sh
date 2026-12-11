@@ -6,7 +6,7 @@
 set -u
 cd "$(dirname "$0")/../.."
 OUT="$PWD/tests/e2e/out"; mkdir -p "$OUT"
-node -e "require('sharp')({create:{width:600,height:800,channels:3,background:'#8a3b2a'}}).jpeg().toFile('$OUT/own.jpg')"
+node -e "require('sharp')({create:{width:600,height:800,channels:3,background:'#8a3b2a'}}).jpeg().toFile(require('node:path').resolve('tests/e2e/out/own.jpg'))"
 MANAGER_PHONE="+7 978 000-00-00" MANAGER_TELEGRAM=mirazh_test node scripts/dev-server.cjs > "$OUT/dev-server.log" 2>&1 &
 SERVER=$!; trap 'kill $SERVER 2>/dev/null' EXIT
 for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:4180/ && break; sleep 0.5; done

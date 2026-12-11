@@ -1,5 +1,7 @@
 # Kilim — Technical Decisions Log (ADR)
 
+- 11.12.2026: интерьерная фотография каталога проходит сверку с оригиналом перед загрузкой. Для одного ID допускается одна запись с подписью «Интерьер: проверено».
+
 > Chronological record of binding architectural & product decisions extracted from Git history, code, and audits. Do NOT reverse these without explicit owner/project approval.
 
 | ID | Date | Decision | Rationale & Guardrail |

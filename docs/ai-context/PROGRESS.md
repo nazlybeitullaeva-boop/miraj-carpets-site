@@ -1,5 +1,7 @@
 # Kilim — Completed Work & Project Progress
 
+- 11.12.2026: старый каталог интерьерных коллажей выведен из публичного доступа на VPS. Ветка от release a1754bf отключает генерацию для каталога и добавляет отдельные разделы фотографий.
+
 > Verified against `origin/main` (`5ce3685`), `kilim-ai-recovery`, and test suites as of **2026-12-05**.
 
 ## 1. Completed & Deployed on `origin/main` (`5ce3685`)

@@ -209,25 +209,17 @@ test('Telegram AI manager: order from the chat, payment by transfer goes to the 
   } finally { global.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; delete process.env.GEMINI_API_KEY; delete process.env.GEMINI_CHAT_MODEL; }
 });
 
-test('interiors: the real carpet photo goes to the image model; the result is saved as «Интерьер: …» photo, JPEG, once per room', async () => {
-  process.env.GEMINI_API_KEY = 'unit-key';
-  const png = await require('sharp')({ create: { width: 64, height: 48, channels: 3, background: '#884422' } }).png().toBuffer();
-  const calls = [];
-  global.fetch = async (url, opts) => {
-    const u = String(url); calls.push(u);
-    if (u.includes('/api/product?img=')) return { ok: true, headers: { get: () => 'image/jpeg' }, arrayBuffer: async () => png };
-    const body = JSON.parse(opts.body); assert.ok(body.contents[0].parts[0].inline_data, 'carpet photo is sent'); assert.match(body.contents[0].parts[1].text, /EXACTLY/);
-    return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: png.toString('base64') } }] } }] }) };
-  };
+test('catalog interior generation is disabled before accessing the image provider', async () => {
+  const productId = catalog[0].id;
+  let calls = 0;
+  global.fetch = async () => { calls++; throw Error('unexpected network request'); };
   try {
-    const prod = catalog.find(p => (p.photos || []).some(x => /^https:\/\/(kovry-opt|carpet\.msk)/.test(x.src)));
-    let r = await request(api, { action: 'interior-generate', productId: prod.id, room: 'living' }, key);
-    assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.label, 'Интерьер: гостиная');
-    r = await request(api, { action: 'interior-generate', productId: prod.id, room: 'living' }, key); assert.equal(r.status, 409, 'same room twice is refused');
-    r = await request(api, {}, {}, 'GET'); const ph = r.data.photos[prod.id].find(x => x.label === 'Интерьер: гостиная'); assert.ok(ph);
-    const row = (await global.__mirazhTestPool.query('SELECT mime FROM mirazh_photos WHERE id=$1', [ph.id])).rows[0]; assert.equal(row.mime, 'image/jpeg');
-    r = await request(api, { action: 'interior-generate', productId: prod.id, room: 'bedroom' }); assert.equal(r.status, 401, 'buyers cannot spend the image budget');
-  } finally { global.fetch = realFetch; delete process.env.GEMINI_API_KEY; }
+    let r = await request(api, { action: 'interior-generate', productId }, key);
+    assert.equal(r.status, 410, JSON.stringify(r.data));
+    r = await request(api, { action: 'interior-generate', productId });
+    assert.equal(r.status, 401);
+    assert.equal(calls, 0);
+  } finally { global.fetch = realFetch; }
 });
 
 test('one assistant: an unanswered site question waits in the chat; the owner answers from the cabinet and the buyer sees it there; Telegram answers go to the same chat', async () => {
