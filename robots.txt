@@ -9,6 +9,8 @@ Disallow: /data/
 Disallow: /order.html
 Disallow: /sw.js
 Disallow: /*?product=
+Disallow: /*?q=
+Disallow: /*?preview=
 
 User-agent: Yandex
 Allow: /
@@ -20,7 +22,7 @@ Disallow: /payment.html
 Disallow: /data/
 Disallow: /order.html
 Disallow: /sw.js
-Clean-param: product&utm_source&utm_medium&utm_campaign&utm_content&utm_term&yclid&gclid&fbclid /
+Clean-param: product&q&preview&utm_source&utm_medium&utm_campaign&utm_content&utm_term&yclid&gclid&fbclid /
 
 User-agent: OAI-SearchBot
 Allow: /
