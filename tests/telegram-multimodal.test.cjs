@@ -1,4 +1,5 @@
 'use strict';
+process.env.AI_ASSISTANT_ENABLED = 'true';
 
 const test=require('node:test');
 const assert=require('node:assert/strict');

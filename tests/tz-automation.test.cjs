@@ -1,4 +1,4 @@
-process.env.CUSTOMER_ASSISTANT = '1';
+process.env.AI_ASSISTANT_ENABLED = 'true';
 // ТЗ §1–§14: automation — supplier sync time, owner-only buttons, new-collection detection and
 // decisions, the mandatory price-per-m² flow with live verification, undo, and stock control.
 // Isolated pg-mem data; no network, no real payments.

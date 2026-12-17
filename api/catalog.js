@@ -27,7 +27,7 @@ const clientIp=req=>String(req.headers['x-forwarded-for']||req.socket?.remoteAdd
 
 // Supplier photo hosts the site can show: kovry-opt.ru serves photos only after the server logs in.
 function photoAccess(){return {'kovry-opt.ru':true,'carpet.msk.ru':true};}
-const customerAssistantEnabled=()=>process.env.CUSTOMER_ASSISTANT==='1';
+const customerAssistantEnabled=require('../lib/customer-assistant.cjs');
 function contacts(){
   const assistantEnabled=customerAssistantEnabled();
   const tg=String(process.env.MANAGER_TELEGRAM||'').replace(/^@/,'');
@@ -74,7 +74,7 @@ module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   if(req.query&&req.query.hook==='telegram'){// Telegram webhook: verified by the secret header; retry failures so the durable inbox can resume.
     if(req.method!=='POST'||!telegram.verify(req))return res.status(401).json({ok:false});
-    try{if(configured()){const p=await db();await telegram.handle(req.body||{},{...await context(p),customerAssistant:customerAssistantEnabled(),oidc:String(req.headers['x-vercel-oidc-token']||'')});}}catch(e){console.error('telegram',e&&e.retryable?'retryable':'request-failed');return res.status(503).json({ok:false});}
+    try{if(configured()){const p=await db();await telegram.handle(req.body||{},{...await context(p),oidc:String(req.headers['x-vercel-oidc-token']||'')});}}catch(e){console.error('telegram',e&&e.retryable?'retryable':'request-failed');return res.status(503).json({ok:false});}
     return res.json({ok:true});
   }
   try{
@@ -102,6 +102,7 @@ module.exports=async(req,res)=>{
     if(req.method!=='POST')throw a.fail(405,'Метод не поддерживается');
     a.safeRequest(req);const body=req.body||{};
     // Public forms carry a few short fields: a huge body is junk, not a request (owner photo uploads are not limited here).
+    if(['chat','chat-poll'].includes(body.action)&&!customerAssistantEnabled())return res.status(503).json({error:'Напишите консультанту в Telegram, он поможет с подбором и заказом.',contacts:contacts()});
     const media=body.action==='chat'&&(body.photos!=null||body.voice!=null);// photos / voice message: up to the platform's 4.5 MB body
     if(['lead','chat','chat-poll','track'].includes(body.action)&&Number(req.headers['content-length']||JSON.stringify(body).length)>(media?4500000:32768))throw a.fail(413,media?'Файлы слишком большие — отправьте меньше фото или голосовое покороче':'Слишком длинное сообщение');
     if(['feedback-submit','feedback-withdraw'].includes(body.action)){
@@ -127,7 +128,6 @@ module.exports=async(req,res)=>{
       catch(e){if(e.name==='TimeoutError')throw a.fail(504,'Нейросеть отвечает слишком долго. Повторите попытку.');if(e.status===502)throw a.fail(502,'Сервис примерки временно недоступен. Повторите позже.');if(!e.status)console.error('room-preview',e&&e.message);throw e.status?e:a.fail(502,'Не удалось создать примерку. Повторите позже.');}
     }
     if(body.action==='chat'){// public AI consultation is available only in explicitly enabled releases
-      if(!customerAssistantEnabled())return res.status(503).json({error:'Напишите консультанту в Telegram, он поможет с подбором и заказом.',contacts:contacts()});
       if(!configured())throw a.fail(503,'Чат временно недоступен — напишите нам в Telegram или WhatsApp');
       const visitor=/^[a-z0-9-]{8,40}$/.test(String(body.visitorId||''))?body.visitorId:null;
       if(!visitor)throw a.fail(400,'Обновите страницу');
