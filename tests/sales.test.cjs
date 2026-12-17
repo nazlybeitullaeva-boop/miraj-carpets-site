@@ -1,4 +1,4 @@
-process.env.CUSTOMER_ASSISTANT = '1';
+process.env.AI_ASSISTANT_ENABLED = 'true';
 // Sales flow of the ИИ-менеджер (lib/sales.cjs + lib/ai.cjs + Telegram): the scenarios from the owner's brief.
 const test = require('node:test'), assert = require('node:assert/strict'); const { newDb } = require('pg-mem');
 process.env.NODE_ENV = 'test'; process.env.DATABASE_URL = 'postgres://unit-test'; process.env.OWNER_API_TOKEN = 'unit-owner';

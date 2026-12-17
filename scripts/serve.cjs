@@ -79,7 +79,7 @@ function scheduler() {
   setInterval(tick, 15 * 60000).unref(); setTimeout(tick, 10000).unref();
 
   // Persistent PostgreSQL AI delay queue worker (survives restarts, never blocks HTTP/webhooks)
-  if (process.env.AI_DELAY_WORKER !== 'off') {
+  if (require('../lib/customer-assistant.cjs')() && process.env.AI_DELAY_WORKER !== 'off') {
     const db = require('../lib/db.cjs');
     const aiQueue = require('../lib/ai-queue.cjs');
     const tg = require('../lib/telegram.cjs');
