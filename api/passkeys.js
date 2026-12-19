@@ -1,6 +1,7 @@
 const {randomUUID}=require('node:crypto');const {db,tx}=require('../lib/db.cjs');const a=require('../lib/auth.cjs');
 const rpID=()=>new URL(a.origin()).hostname;
 module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');try{
+ if(process.env.CRM_ENABLED==='0')throw a.fail(410,'Кабинет отключён');
  if(req.method!=='POST')throw a.fail(405,'POST required');a.safeRequest(req);const b=req.body||{};const w=await import('@simplewebauthn/server');const p=await db();
  if(b.action==='register-options'){
   const user=await a.actor(req);if(user.bootstrap)throw a.fail(409,'Сначала создайте личный логин и войдите по паролю');

@@ -192,11 +192,11 @@ section[id] { scroll-margin-top:100px; }
 button {min-height:44px;} input:not([type=checkbox]):not([type=radio]),select,textarea {font-size:16px!important;min-height:48px;max-width:100%;}
 header .shrink-0 {flex-shrink:1;} header .font-script {font-size:25px!important;white-space:nowrap;} header .brand-logo {width:32px;height:32px;} header .brand-sub {white-space:nowrap;letter-spacing:.14em;}
 header button {flex-shrink:0;} header .gap-3 {gap:8px;} header .gap-2 {gap:6px;}
-#product-modal,#checkout-modal,#admin-modal {padding:0!important;} #product-modal>div,#checkout-modal>div,#admin-modal>div {margin:0!important;border-radius:0;min-height:100dvh;}
+#product-modal,#checkout-modal {padding:0!important;} #product-modal>div,#checkout-modal>div>div {margin:0!important;border-radius:0;min-height:100dvh;}
 #pm-body {padding:16px!important;} #checkout-form {padding:16px!important;} #pm-body .text-xs,#checkout-form .text-xs {font-size:14px;line-height:1.5;}
 #pm-body .grid-cols-2 {grid-template-columns:repeat(2,minmax(0,1fr));}
 #cart-drawer>div {height:100dvh;} #cart-items-list {padding:12px;min-height:0;} #cart-items-list .flex {flex-wrap:wrap;} #cart-items-list .truncate {white-space:normal;}
-#co-items-summary .flex {flex-wrap:wrap;} #co-viewer {min-width:0;} #btn-open-admin-fab {display:none;}
+#co-items-summary .flex {flex-wrap:wrap;} #co-viewer {min-width:0;}
 #lb-img {max-width:100%;max-height:70dvh;} .fixed.bottom-5 {bottom:12px;right:12px;max-width:calc(100vw - 24px);}
 h1 {font-size:clamp(30px,8.6vw,44px)!important;} .rug-card .add-btn {min-height:40px;} .rug-card .fav-btn {min-height:0;}
 }
@@ -325,7 +325,7 @@ html.ux-compact-fab .ai-fab:not(.open) .ai-fab-icon{width:36px;height:36px}
 nav[aria-label="Разделы каталога"] a{display:inline-block;padding:7px 2px}
 #cart-items-list .c-dec,#cart-items-list .c-inc{min-width:40px;min-height:40px;font-size:18px}
 #cart-items-list .c-del{min-height:40px;padding:0 6px}
-#cart-close,#pm-close,#checkout-close,#room-close,#admin-close,#info-modal-close{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+#cart-close,#pm-close,#checkout-close,#room-close,#info-modal-close{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
 /* Filters: "show results" button stays visible while the long filter panel is open */
 .ux-filters-done{display:none}
 .lux-filters.open .ux-filters-done{display:flex;position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:6;width:100%;margin-top:14px;align-items:center;justify-content:center;min-height:50px;border-radius:14px;font-weight:600;font-size:15px;color:#150F0D;box-shadow:0 10px 24px -8px rgba(0,0,0,.55)}
@@ -420,7 +420,6 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <svg class="ico-moon w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
 </span>
 </button>
-<button class="col-span-2 px-3.5 py-2.5 rounded-xl gold-cta text-obsidian-900 font-semibold text-left" id="btn-open-admin-mob" style="display:none" type="button">Кабинет владельца (Склад · Импорт · CRM)</button>
 </div>
 </div>
 </div>
@@ -531,7 +530,6 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <!-- Pricing & Markup Notice Banner -->
 <div class="mb-4 px-3 py-2 rounded-xl bg-ivory-100 border border-gold-400/40 text-[11px] sm:text-xs text-ink-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
 <span>Цена указана за выбранный размер ковра. Наличие и доставку владелец магазина подтвердит до оплаты.</span>
-<button class="shrink-0 text-xs font-semibold text-oxblood-700 hover:underline text-left sm:text-right" id="btn-open-admin-inline" style="display:none" type="button">Открыть кабинет владельца →</button>
 </div>
 <!-- Product Grid (Large, Clean Photos, Mobile-First) -->
 <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-2.5 sm:gap-4 lg:gap-5" id="catalog-grid">Загружаем каталог…</div>
@@ -658,7 +656,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <div class="hidden flex justify-center pt-0.5" id="room-retry-wrap"><button class="px-5 py-2.5 rounded-xl bg-[#1C1614] text-[#EFE1BE] text-xs font-medium" id="room-retry-btn" type="button">Повторить AI-примерку</button></div>
 <div class="hidden grid grid-cols-2 gap-2 pt-1 mt-auto" id="room-actions" style="padding-bottom:max(2px,env(safe-area-inset-bottom))">
 <button class="py-2.5 sm:py-3 rounded-xl border border-[#DCD2BF] bg-white hover:bg-ivory-100 text-ink-900 font-medium text-xs sm:text-sm transition" id="room-download-btn" type="button">Сохранить фото</button>
-<button class="py-2.5 sm:py-3 rounded-xl bg-[#1C1614] hover:bg-[#2F2420] text-[#EFE1BE] font-semibold text-xs sm:text-sm transition" id="room-order-btn" type="button">Оформить заказ</button>
+<button class="py-2.5 sm:py-3 rounded-xl bg-[#1C1614] hover:bg-[#2F2420] text-[#EFE1BE] font-semibold text-xs sm:text-sm transition" id="room-order-btn" type="button">Подготовить сообщение</button>
 </div>
 </div>
 </div>
@@ -769,7 +767,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <input class="mt-0.5 rounded accent-obsidian-900 shrink-0" id="co-terms-ack" required="" type="checkbox"/>
 <span>Оплата переводом после подтверждения наличия (без оплаты на сайте), выездной примерки на дому нет — согласен(на) с условиями покупки *</span>
 </label>
-<button class="w-full py-3.5 rounded-xl bg-[#1C1614] hover:bg-[#2F2420] text-[#EFE1BE] font-semibold text-sm transition" type="submit">Оформить заказ</button>
+<button class="w-full py-3.5 rounded-xl bg-[#1C1614] hover:bg-[#2F2420] text-[#EFE1BE] font-semibold text-sm transition" type="submit">Подготовить сообщение</button>
 </div>
 </form>
 <!-- Success Receipt -->
@@ -777,7 +775,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <div class="w-14 h-14 rounded-full bg-emeraldDeep/10 text-emeraldDeep flex items-center justify-center mx-auto">
 <svg class="lucide lucide-check-circle-2 w-8 h-8" data-lucide="check-circle-2" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>
 </div>
-<h4 class="font-display text-3xl text-ink-900">Заказ оформлен</h4>
+<h4 class="font-display text-3xl text-ink-900">Отправьте заказ консультанту</h4>
 <p class="text-sm text-ink-700" id="co-receipt-text"></p>
 <div class="bg-white rounded-xl border border-ivory-200 p-4 text-left text-xs space-y-1.5" id="co-receipt-box"></div>
 <button class="px-6 py-3 rounded-xl bg-obsidian-900 text-gold-200 text-sm font-semibold" id="co-done-btn" type="button">Вернуться в каталог</button>
@@ -802,7 +800,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <input class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-3" id="cb-name" type="text" autocomplete="given-name" placeholder="Имя">
 <select class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3 py-3" id="cb-time"><option value="как можно скорее">Связаться как можно скорее</option><option value="утром">Утром</option><option value="днём">Днём</option><option value="вечером">Вечером</option></select>
 <textarea class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-2.5" id="cb-comment" rows="2" maxlength="300" placeholder="Что ищете? Например: овальный ковёр 2×3 в гостиную"></textarea>
-<button class="mgr-gold w-full" style="padding:14px;border-radius:14px;font-size:15px" id="cb-submit">Жду связи с менеджером</button>
+<button class="mgr-gold w-full" style="padding:14px;border-radius:14px;font-size:15px" id="cb-submit">Запросить звонок в Telegram</button>
 <p class="text-xs text-ink-500 text-center" id="cb-done"></p>
 </form></div></div>
 <div class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto p-3 sm:p-6" id="page-delivery-modal">
@@ -860,7 +858,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <input class="text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-2.5" id="coop-email" placeholder="Email *" required="" type="email"/>
 </div>
 <textarea class="w-full text-sm bg-white border border-ivory-300 rounded-xl px-3.5 py-2.5" id="coop-comment" placeholder="Комментарий..." rows="3"></textarea>
-<button class="cx-btn w-full" type="submit">Отправить заявку</button>
+<button class="cx-btn w-full" type="submit">Написать консультанту</button>
 <div class="hidden p-3 rounded-xl bg-emeraldDeep/10 text-emeraldDeep text-xs" id="coop-success"></div>
 <div class="text-xs text-ink-500">По вопросам сотрудничества звоните или пишите:<div class="flex flex-wrap gap-2 mt-2"><a href="https://t.me/Kemal_Mark_X" data-manager-tg target="_blank" rel="noopener noreferrer" class="cx-chip cx-tg cx-ico cx-i-tg">Telegram</a><a data-manager-wa href="https://wa.me/79787981305" target="_blank" rel="noopener noreferrer" class="cx-chip cx-wa cx-ico cx-i-wa">WhatsApp</a><a data-manager-phone href="tel:+79787981305" class="cx-chip cx-ico cx-i-phone">+7 978 798-13-05</a></div></div>
 </form>
@@ -880,33 +878,6 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 </div>
 </div>
 <input aria-hidden="true" autocomplete="off" id="hp-website" name="website" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" tabindex="-1" type="text"/>
-<div class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm overflow-y-auto p-0 sm:p-5" id="admin-modal">
-<div class="max-w-4xl mx-auto bg-ivory-50 sm:rounded-2xl border border-gold-400/40 shadow-2xl overflow-hidden min-h-screen sm:min-h-0 sm:my-4">
-<div class="bg-obsidian-900 text-white px-5 sm:px-7 py-4 flex items-center justify-between">
-<div>
-<div class="text-[11px] uppercase tracking-widest text-gold-400">Кабинет владельца</div>
-<h3 class="font-display text-2xl">Наличие, наценка, импорт поставщиков и CRM</h3>
-</div>
-<button class="p-1.5 rounded-lg hover:bg-white/10" id="admin-close" type="button"><svg class="lucide lucide-x w-5 h-5" data-lucide="x" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>
-</div>
-<div class="p-5 sm:p-7 space-y-5">
-<div class="bg-white rounded-2xl border border-ivory-200 p-4 sm:p-5 space-y-3">
-<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-<div>
-<h4 class="text-sm font-semibold text-ink-900">Наличие и розничная цена (согласование наценки)</h4>
-<p class="text-xs text-ink-500">Укажите утверждённую розничную цену (₽) и статус наличия — каталог обновится сразу.</p>
-</div>
-<label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-obsidian-900 text-gold-200 text-xs font-semibold shrink-0">
-<svg class="lucide lucide-upload w-3.5 h-3.5" data-lucide="upload" fill="none" height="24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewbox="0 0 24 24" width="24" xmlns="http://www.w3.org/2000/svg"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></svg>
-              Импорт прайса (JSON)
-              <input accept=".json" class="hidden" id="supplier-import-file" type="file"/>
-</label>
-</div>
-<div class="space-y-3 max-h-[55vh] overflow-y-auto pr-1" id="admin-stock-list"></div>
-</div>
-</div>
-</div>
-</div>
 <!-- Info Modal -->
 <div class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" id="info-modal">
 <div class="max-w-md w-full bg-white rounded-2xl border border-ivory-200 shadow-2xl overflow-hidden">
@@ -917,13 +888,10 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <div class="p-5 text-xs sm:text-sm text-ink-700 leading-relaxed space-y-2" id="info-modal-body"></div>
 </div>
 </div>
-<!-- Floating Consultant + Owner Buttons -->
+<!-- Floating consultant link -->
 <div class="fixed bottom-4 right-4 flex flex-col items-end gap-2 mc-dock">
-<div class="hidden mc" id="ai-chat-window" role="dialog" aria-label="Чат с менеджером «Kilim»"></div>
 <div class="flex items-center gap-2">
-<button class="px-4 py-2.5 text-xs text-[#F3E5C8] hover:text-white rounded-full shadow-xl border border-[#D5AC5A]/60 bg-obsidian-900/95 transition" id="btn-open-admin-fab" style="display:none" type="button">Кабинет</button>
 <a class="ai-fab" id="btn-contact-owner" href="https://t.me/Kemal_Mark_X" data-manager-tg target="_blank" rel="noopener noreferrer" aria-label="Написать консультанту в Telegram"><span class="ai-fab-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8M8 13h5"></path></svg></span><span class="ai-fab-text"><b>Написать консультанту</b><small>Telegram</small></span></a>
-<button class="ai-fab" id="btn-toggle-ai-chat" hidden type="button" aria-label="Открыть чат с менеджером"><span class="ai-fab-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M8 9h8M8 13h5"></path></svg><i class="ai-fab-dot"></i></span><span class="ai-fab-text"><b>Менеджер</b><small>онлайн · задайте вопрос</small></span><span class="mc-badge" id="mc-badge" hidden>0</span></button>
 </div>
 </div>
 <!-- Toast -->
@@ -988,23 +956,18 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       try { await navigator.clipboard.writeText(text); showToast('Сообщение скопировано — отправьте его менеджеру'); }
       catch { const box=document.createElement('textarea');box.value=text;document.body.append(box);box.select();const ok=document.execCommand('copy');box.remove();showToast(ok?'Сообщение скопировано':'Не удалось скопировать. Используйте кнопку Telegram.'); }
     }
-    const CONTACTS = { telegram: 'Kemal_Mark_X', phone: '+7 978 798-13-05', assistantEnabled: false };
-    // Every request from the site is stored for the owner's cabinet (prices are recalculated on the server).
-    // Browsing history for the owner's customer card: a random id per browser, no personal data.
-    const VISITOR = (() => { try { let v = localStorage.getItem('mirazh-visitor'); if (!/^[a-z0-9-]{8,40}$/.test(v || '')) { v = 'v-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); localStorage.setItem('mirazh-visitor', v); } return v; } catch { return null; } })();
-    const trackedViews = new Set();
-    function track(kind, productId, extra = {}) {
-      if (!VISITOR) return;
-      if (kind === 'view') { if (trackedViews.has(productId)) return; trackedViews.add(productId); }
-      try { fetch('/api/catalog', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'track', visitorId: VISITOR, kind, productId, ...extra }) }).catch(() => {}); } catch {}
-    }
-    async function sendLead(payload) {
-      try {
-        const r = await fetch('/api/catalog', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'lead', visitorId: VISITOR, website: document.getElementById('hp-website')?.value || '', page: location.href.slice(0, 300), ...payload }), signal: AbortSignal.timeout(8000) });
-        const d = await r.json().catch(() => ({}));
-        if (CONTACTS.assistantEnabled && r.ok && d.number && payload?.kind === 'order') { try { localStorage.setItem('mirazh-chat-wait', String(Date.now())); } catch {} }
-        return r.ok ? d : { error: d.error || 'Не удалось передать заявку' };
-      } catch { return { error: 'Нет связи с сервером' }; }
+    const CONTACTS = { telegram: 'Kemal_Mark_X', phone: '+7 978 798-13-05' };
+    function directRequest(text, target) {
+      const link = document.createElement('a');
+      link.href = telegramShare(text);
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.className = 'block mt-2 underline font-semibold';
+      link.textContent = 'Отправить консультанту в Telegram';
+      target.replaceChildren(link);
+      target.hidden = false;
+      target.classList.remove('hidden');
+      link.click();
     }
     function whatsappLink(text) {
       const digits = String(CONTACTS.phone || '').replace(/\D/g, '').replace(/^8/, '7');
@@ -1346,7 +1309,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       document.querySelectorAll('.fav-btn').forEach(b => b.addEventListener('click', e => {
         e.stopPropagation();
         const id = b.dataset.fav;
-        if (!state.favorites.has(id)) track('fav', (PRODUCTS.find(p => p.id === id) || {}).baseId || id);
+
         state.favorites.has(id) ? state.favorites.delete(id) : state.favorites.add(id);
         updateBadges();
         renderCatalog();
@@ -1393,7 +1356,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     function openProductModal(id, sizeIdx = 0) {
       state.activeProductId = id;
       state.activeSizeIdx = sizeIdx;
-      { const pv = PRODUCTS.find(x => x.id === id); if (pv) track('view', pv.baseId || id); }
+
       state.activePhotoIdx = 0;
       state.activeTab = 'specs';
       renderProductModal();
@@ -1501,10 +1464,9 @@ html.ux-overlay .ai-fab:not(.open){display:none}
             </div>
             ${/Нет в наличии/.test(sz.stockStatus||'')?`<div id="pm-wait" class="mb-4 p-3.5 rounded-xl bg-ivory-100 border border-gold-400/50">
               <div class="text-sm font-semibold text-ink-900">Этого размера сейчас нет в наличии</div>
-              <div class="text-xs text-ink-500 mt-0.5 mb-2.5">Сообщим, как только появится. Или спросите менеджера — подскажет сроки и похожие ковры.</div>
-              <form id="pm-wait-form" class="flex gap-2"><input id="pm-wait-phone" type="tel" required autocomplete="tel" placeholder="Ваш телефон" class="flex-1 min-w-0 text-sm bg-white border border-ivory-300 rounded-xl px-3 py-2.5"><button class="shrink-0 px-4 rounded-xl bg-obsidian-900 text-gold-200 text-sm font-semibold">Сообщить мне</button></form>
-              ${CONTACTS.assistantEnabled && CONTACTS.bot?`<a href="https://t.me/${encodeURIComponent(CONTACTS.bot)}?start=w_${encodeURIComponent(p.id)}__${state.activeSizeIdx}" target="_blank" rel="noopener noreferrer" class="block text-center text-xs font-semibold text-[#1f6aa5] mt-2 underline">или получить уведомление в Telegram</a>`:''}
-              <div id="pm-wait-done" class="hidden text-xs text-emeraldDeep font-medium mt-2"></div>
+
+              <div class="text-xs text-ink-500 mt-0.5 mb-2.5">Уточните дату поступления и похожие размеры у консультанта.</div>
+              <a href="${telegramShare(productInquiry(p,state.activeSizeIdx))}" target="_blank" rel="noopener noreferrer" class="inline-block px-4 py-2 rounded-xl bg-obsidian-900 text-gold-200 text-sm font-semibold">Уточнить наличие в Telegram</a>
             </div>`:''}
 
             <div class="mb-4">
@@ -1525,12 +1487,11 @@ html.ux-overlay .ai-fab:not(.open){display:none}
               ${(p.photos || []).some(ph => ph && ph.src && !ph.src.includes('photo-unavailable')) ? `<button type="button" id="pm-room-preview" class="w-full py-2.5 px-4 rounded-xl border border-gold-400/60 bg-ivory-100 text-ink-900 font-medium text-sm hover:border-gold-500 transition">Примерить в моей комнате</button>` : ''}
               <div class="hidden sm:grid grid-cols-2 gap-2.5">
                 <button type="button" id="pm-add-cart" class="py-3 rounded-xl border border-ivory-300 text-ink-900 bg-white font-semibold text-sm hover:border-gold-500 transition">В корзину</button>
-                <button type="button" id="pm-buy-now" class="py-3 rounded-xl gold-cta text-obsidian-900 font-semibold text-sm transition">Оформить заказ</button>
+                <button type="button" id="pm-buy-now" class="py-3 rounded-xl gold-cta text-obsidian-900 font-semibold text-sm transition">Подготовить сообщение</button>
               </div>
               <div class="pt-1 flex items-center justify-between gap-2 text-xs text-ink-500">
                 <span>Спросить консультанта:</span>
                 <div class="flex items-center gap-1.5">
-                  ${window.openConsultant ? `<button type="button" id="pm-ask-chat" class="px-2.5 py-1.5 rounded-lg border border-ivory-300 bg-white text-ink-800 hover:border-gold-500 transition">Чат</button>` : ''}
                   <a id="pm-share-telegram" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-ivory-300 bg-white text-ink-800 hover:border-gold-500 transition">Telegram</a>
                   <a id="pm-ask-wa" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg border border-ivory-300 bg-white text-ink-800 hover:border-gold-500 transition">WhatsApp</a>
                 </div>
@@ -1576,33 +1537,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       const inquiry = productInquiry(p, state.activeSizeIdx);
       tg.href = telegramShare(inquiry);
       wa.href = whatsappLink(inquiry);
-      const noteConsult = () => {
-        track('consult', p.baseId || p.id, {size:p.sizes[state.activeSizeIdx]?.label});
-        if (CONTACTS.assistantEnabled) sendLead({kind:'consult', items:[{id:p.id,size:p.sizes[state.activeSizeIdx]?.label,qty:1}]});
-      };
-      tg.onclick = noteConsult;
-      wa.onclick = () => { navigator.clipboard?.writeText(inquiry).catch(() => {}); noteConsult(); };
-      document.getElementById('pm-ask-chat')?.addEventListener('click', () => {
-        track('consult', p.baseId || p.id, {size:p.sizes[state.activeSizeIdx]?.label});
-        window.openConsultant({focus:{id:p.id,sizeIdx:state.activeSizeIdx}});
-      });
-      document.getElementById('pm-wait-form')?.addEventListener('submit', async e => {
-        e.preventDefault(); const btn = e.target.querySelector('button:not(.msel-btn)'); btn.disabled = true;
-        const d = await sendLead({ kind: 'waitlist', phone: document.getElementById('pm-wait-phone').value, items: [{ id: p.id, size: p.sizes[state.activeSizeIdx]?.label, qty: 1 }] });
-        const done = document.getElementById('pm-wait-done'); done.classList.remove('hidden');
-        if (d.number) { done.textContent = 'Готово! Как только ковёр появится, мы сообщим вам по этому номеру.'; e.target.classList.add('hidden'); }
-        else { done.textContent = d.error || 'Не получилось сохранить — напишите менеджеру в WhatsApp или Telegram.'; btn.disabled = false; }
-      });
-      document.getElementById('pm-quick')?.addEventListener('click', e => { const f = document.getElementById('pm-quick-form'); f.hidden = !f.hidden; if (!f.hidden) document.getElementById('pm-quick-phone').focus(); });
-      document.getElementById('pm-quick-form')?.addEventListener('submit', async e => {
-        e.preventDefault(); const btn = e.target.querySelector('button:not(.msel-btn)'); btn.disabled = true;
-        const sz = p.sizes[state.activeSizeIdx] || p.sizes[0];
-        const d = await sendLead({ kind: 'order', phone: document.getElementById('pm-quick-phone').value, name: document.getElementById('pm-quick-name').value, comment: 'Быстрый заказ в 1 клик', items: [{ id: p.id, size: sz && sz.label, qty: 1 }] });
-        const done = document.getElementById('pm-quick-done'); done.hidden = false;
-        if (d.number) { e.target.hidden = true; document.getElementById('pm-quick').hidden = true; const url = d.token ? location.origin + '/order.html#' + d.token : ''; try { if (url) localStorage.setItem('mirazh-last-order', url); } catch {}
-          done.innerHTML = `<b>Заказ ${escapeHtml(d.number)} принят!</b> Владелец магазина скоро свяжется с вами.${url ? ` <a href="${url}" target="_blank" class="underline">Мой заказ</a>` : ''}`; }
-        else { done.textContent = d.error || 'Не получилось — напишите нам в Telegram или WhatsApp.'; btn.disabled = false; }
-      });
+      wa.onclick = () => { navigator.clipboard?.writeText(inquiry).catch(() => {}); };
       document.querySelectorAll('#pm-body .sim-card').forEach(b => b.addEventListener('click', () => { openProductModal(b.dataset.id, 0); document.getElementById('product-modal').scrollTop = 0; }));
       document.getElementById('pm-room-preview')?.addEventListener('click', () => openRoomPreview(p.id, state.activeSizeIdx));
       document.getElementById('pm-add-cart').addEventListener('click', () => addToCart(p.id, state.activeSizeIdx));
@@ -1625,7 +1560,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     // ==================== CART & CHECKOUT ====================
     function addToCart(productId, sizeIdx = 0, notify = true) {
       if (!PRODUCTS.some(p => p.id === productId && p.sizes[sizeIdx])) return;
-      { const pp = PRODUCTS.find(p => p.id === productId); track('cart', pp.baseId || productId, { size: pp.sizes[sizeIdx].label }); }
+
       const ex = state.cart.find(i => i.productId === productId && i.sizeIdx === sizeIdx);
       if (ex) ex.qty = Math.min(99,ex.qty+1);
       else state.cart.push({ productId, sizeIdx, qty: 1 });
@@ -1680,8 +1615,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       document.getElementById('btn-proceed-checkout').disabled = !state.cart.length;
 
       if (!state.cart.length) {
-        let last = ''; try { last = localStorage.getItem('mirazh-last-order') || ''; } catch {}
-        wrap.innerHTML = '<div class="text-center py-12 text-xs text-ink-500">Корзина пуста' + (/^https?:\/\/[^"<>]+\/order\.html#[A-Za-z0-9_-]+$/.test(last) ? '<a class="block mt-3 underline font-semibold text-oxblood-700" href="' + last + '">Мой последний заказ</a>' : '') + '</div>';
+        wrap.innerHTML = '<div class="text-center py-12 text-xs text-ink-500">Корзина пуста</div>';
         return;
       }
       wrap.innerHTML = state.cart.map((item, idx) => {
@@ -1792,40 +1726,6 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       }));
     }
 
-    // ==================== OWNER CABINET (PRICE MARKUP + STOCK + JSON IMPORT) ====================
-    function renderAdminStock() {
-      document.getElementById('admin-stock-list').innerHTML = PRODUCTS.map((p, pi) => `
-        <div class="p-3.5 rounded-xl bg-ivory-50 border border-ivory-200 space-y-2.5 text-xs">
-          <div class="font-semibold text-ink-900">${escapeHtml(p.name)} <span class="text-ink-500 font-normal">(${escapeHtml(p.sku)})</span></div>
-          <div class="space-y-2">
-            ${p.sizes.map((s, si) => `
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="w-24 font-medium text-ink-700">${escapeHtml(s.label)}</span>
-                <input type="number" data-ap-pi="${pi}" data-ap-si="${si}" value="${s.retailPrice || ''}" placeholder="Розничная цена ₽" class="adm-price w-36 bg-white border border-ivory-300 rounded-lg px-2.5 py-1.5">
-                <select data-as-pi="${pi}" data-as-si="${si}" class="adm-status bg-white border border-ivory-300 rounded-lg px-2.5 py-1.5">
-                  <option ${s.stockStatus === 'Уточняется у поставщика' ? 'selected' : ''}>Уточняется у поставщика</option>
-                  <option ${s.stockStatus === 'В наличии' ? 'selected' : ''}>В наличии</option>
-                  <option ${s.stockStatus === 'Под заказ' ? 'selected' : ''}>Под заказ</option>
-                  <option ${s.stockStatus === 'Нет в наличии' ? 'selected' : ''}>Нет в наличии</option>
-                </select>
-              </div>`).join('')}
-          </div>
-        </div>`).join('');
-
-      document.querySelectorAll('.adm-price').forEach(inp => inp.addEventListener('change', () => {
-        const v = inp.value.trim();
-        PRODUCTS[Number(inp.dataset.apPi)].sizes[Number(inp.dataset.apSi)].retailPrice = v ? Number(v) : null;
-        renderCatalog(); renderCart();
-        showToast('Розничная цена обновлена');
-      }));
-      document.querySelectorAll('.adm-status').forEach(sel => sel.addEventListener('change', () => {
-        PRODUCTS[Number(sel.dataset.asPi)].sizes[Number(sel.dataset.asSi)].stockStatus = sel.value;
-        renderCatalog();
-        showToast('Статус наличия обновлён');
-      }));
-    }
-
-
     // ==================== MIXED ORDER AND SEARCH ====================
     // Default order mixes countries and price levels (as on altyn-kovri.ru); stable for the day.
     const MIX = new Map();
@@ -1902,7 +1802,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     }
     function applySearch() {
       state.search = document.getElementById('search-overlay-input').value;
-      if (state.search.trim()) track('search', null, { q: state.search.trim().slice(0, 80) }); document.querySelectorAll('#header-search, #mobile-search').forEach(x => x.value = state.search);
+      document.querySelectorAll('#header-search, #mobile-search').forEach(x => x.value = state.search);
       closeSearch(); renderCatalog(); document.getElementById('catalog').scrollIntoView({ behavior: 'smooth' });
     }
 
@@ -1945,17 +1845,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         const catalog=await response.json(); let editorial={publications:[]},pricing=null;
         try { const edits=await fetch('/api/catalog',{signal:AbortSignal.timeout(4000)}); if(edits.ok){editorial=await edits.json();pricing=editorial.pricing||null;HITS=new Set(editorial.hits||[]);Object.assign(CONTACTS,editorial.contacts||{});roomPreview.enabled=editorial.roomPreview===true;} } catch {}
         if (CONTACTS.telegram) document.querySelectorAll('[data-manager-tg]').forEach(a => { a.href = 'https://t.me/' + CONTACTS.telegram; });
-        if (CONTACTS.assistantEnabled) {
-          const chatScript = document.createElement('script');
-          chatScript.src = '/assets/chat.js';
-          chatScript.onload = () => {
-            if (!window.initMirazhChat) return;
-            window.initMirazhChat({visitor:VISITOR,escapeHtml,telegramShare,catalogAnswer,showToast});
-            document.getElementById('btn-toggle-ai-chat').hidden = false;
-            document.getElementById('btn-contact-owner').hidden = true;
-          };
-          document.head.append(chatScript);
-        }
+
         if(CONTACTS.phone)document.querySelectorAll('[data-manager-phone]').forEach(a=>{a.hidden=false;a.href='tel:'+CONTACTS.phone.replace(/[^+0-9]/g,'');a.textContent=CONTACTS.phone;});if(CONTACTS.phone)document.querySelectorAll('[data-manager-wa]').forEach(a=>{a.hidden=false;a.href='https://wa.me/'+CONTACTS.phone.replace(/\D/g,'').replace(/^8/,'7');});
         if(!pricing){const r=await fetch('/data/pricing.json');if(!r.ok)throw Error();pricing=await r.json();}
         for(const row of editorial.publications||[]){const p=catalog.find(p=>p.id===row.product_id);if(p&&row.content){if(row.content.title)p.name=row.content.title;if(row.content.description)p.editorialDescription=row.content.description;}}
@@ -2114,13 +2004,6 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         const hint=document.createElement('p');hint.textContent='Проверьте черновик в Telegram и нажмите «Отправить». Если текст не появился, нажмите «Скопировать сообщение» и вставьте его в чат.';box.append(hint);
         document.getElementById('checkout-form').classList.add('hidden');document.getElementById('checkout-success').classList.remove('hidden');
         try { sessionStorage.removeItem('mirazh-checkout-open'); const saved = JSON.parse(localStorage.getItem('mirazh-checkout-v1') || '{}'); delete saved['co-comment']; localStorage.setItem('mirazh-checkout-v1', JSON.stringify(saved)); } catch {}
-        const v=id=>document.getElementById(id)?.value||'';
-        sendLead({kind:'order',name:v('co-name'),phone:v('co-phone'),email:v('co-email'),region:v('co-region'),delivery:v('co-delivery-method'),address:v('co-address'),comment:v('co-comment'),
-          items:state.cart.map(item=>{const p=PRODUCTS.find(p=>p.id===item.productId);return p?{id:p.id,size:p.sizes[item.sizeIdx]?.label,qty:item.qty}:null;}).filter(Boolean)}).then(d=>{
-          const t=document.getElementById('co-receipt-text');
-          if(d.number){const orderUrl=d.token?location.origin+'/order.html#'+d.token:'';t.textContent=`Заказ ${d.number} принят. `+t.textContent;if(orderUrl){const a=document.createElement('a');a.href=orderUrl;a.target='_blank';a.className='block mt-2 underline font-semibold';a.textContent='Ваш заказ '+d.number+': сумма и статус — сохраните эту ссылку';t.after(a);try{localStorage.setItem('mirazh-last-order',orderUrl);}catch{}}share.href=telegramShare(msg(d.number,orderUrl));wa.href=whatsappLink(msg(d.number,orderUrl));copy.onclick=()=>copyInquiry(msg(d.number,orderUrl));}
-          else t.textContent='Заказ не удалось сохранить на сайте. Отправьте список консультанту кнопкой Telegram или WhatsApp ниже.';
-        });
       });
 
       // Page Modals
@@ -2137,35 +2020,17 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 
       document.getElementById('coop-form').addEventListener('submit', e => {
         e.preventDefault();
-        const box = document.getElementById('coop-success'), form = e.target, v = id => document.getElementById(id)?.value || '';
-        const btn = form.querySelector('button[type=submit],button:not([type])'); if (btn) btn.disabled = true;
-        sendLead({ kind: 'coop', name: v('coop-name'), phone: v('coop-phone'), email: v('coop-email'), role: v('coop-role'), comment: v('coop-comment') }).then(d => {
-          box.textContent = d.number ? `Заявка ${d.number} отправлена. Мы свяжемся с вами в ближайшее время.` : 'Не удалось отправить заявку: ' + d.error + '. Напишите нам в Telegram или позвоните.';
-          box.classList.remove('hidden'); if (d.number) form.reset(); if (btn) btn.disabled = false;
-        });
+        const v=id=>document.getElementById(id)?.value||'';
+        directRequest(['Здравствуйте! Предложение о сотрудничестве.',v('coop-role'),v('coop-name'),v('coop-phone'),v('coop-email'),v('coop-comment')].filter(Boolean).join('\n'),document.getElementById('coop-success'));
       });
 
       // Privacy Modal
       document.querySelectorAll('.info-modal-btn').forEach(b => b.addEventListener('click', () => {
         document.getElementById('info-modal-title').textContent = 'Политика конфиденциальности';
-        document.getElementById('info-modal-body').innerHTML = '<p>Персональные данные обрабатываются исключительно для оформления и доставки заказов в соответствии с ФЗ-152. Чтобы менеджер мог быстрее помочь, сайт запоминает, какие ковры вы смотрели и добавляли в корзину в этом браузере; эти сведения связываются с вашей заявкой только после того, как вы сами её отправите.</p>';
+        document.getElementById('info-modal-body').innerHTML = '<p>Персональные данные обрабатываются исключительно для оформления и доставки заказов в соответствии с ФЗ-152. Сведения о выбранных товарах и контактные данные передаются консультанту, когда вы отправляете сообщение в мессенджере.</p>';
         document.getElementById('info-modal').classList.remove('hidden');
       }));
       document.getElementById('info-modal-close').addEventListener('click', () => document.getElementById('info-modal').classList.add('hidden'));
-
-      // Owner Cabinet
-      const openAdmin = () => {
-        document.getElementById('mobile-menu').classList.add('hidden');
-        renderAdminStock();
-        document.getElementById('admin-modal').classList.remove('hidden');
-        if (window.lucide) lucide.createIcons();
-      };
-      ['btn-open-admin-fab', 'btn-open-admin-mob', 'btn-open-admin-inline'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener('click', openAdmin);
-      });
-      document.getElementById('admin-close').addEventListener('click', () => document.getElementById('admin-modal').classList.add('hidden'));
-      document.getElementById('supplier-import-file').disabled = true;
 
       // Global Escape & Lightbox arrows
       document.addEventListener('keydown', e => {
@@ -2173,7 +2038,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
           if (!document.getElementById('room-modal').classList.contains('hidden')) { closeRoomPreview(); return; }
           if (!document.getElementById('product-modal').classList.contains('hidden')) setProductUrl(null);
           try { sessionStorage.removeItem('mirazh-checkout-open'); } catch {}
-          ['collections-overlay', 'callback-modal', 'lightbox-modal', 'product-modal', 'checkout-modal', 'admin-modal', 'page-delivery-modal', 'page-terms-modal', 'page-cooperation-modal', 'info-modal', 'cart-drawer', 'ai-chat-window'].forEach(id => {
+          ['collections-overlay', 'callback-modal', 'lightbox-modal', 'product-modal', 'checkout-modal', 'page-delivery-modal', 'page-terms-modal', 'page-cooperation-modal', 'info-modal', 'cart-drawer'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.classList.add('hidden');
           });
@@ -2193,13 +2058,10 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         else { t.closest('.fixed').classList.add('hidden'); if (document.getElementById('product-modal').classList.contains('hidden')) document.body.style.overflow = ''; }
       });
       ['collections-overlay', 'callback-modal'].forEach(id => document.getElementById(id).addEventListener('click', e => { if (e.target.id === id) { e.target.classList.add('hidden'); if (document.getElementById('product-modal').classList.contains('hidden')) document.body.style.overflow = ''; } }));
-      document.getElementById('callback-form').addEventListener('submit', async e => {
-        e.preventDefault(); const btn = document.getElementById('cb-submit'); btn.disabled = true; const v = id => document.getElementById(id).value;
-        const cur = !document.getElementById('product-modal').classList.contains('hidden') && PRODUCTS.find(x => x.id === state.activeProductId);
-        const d = await sendLead({ kind: 'callback', phone: v('cb-phone'), name: v('cb-name'), comment: ['Перезвонить ' + v('cb-time'), v('cb-comment')].filter(Boolean).join('. '), items: cur ? [{ id: cur.id, size: (cur.sizes[state.activeSizeIdx] || {}).label, qty: 1 }] : [] });
-        const done = document.getElementById('cb-done');
-        if (d.number) { done.textContent = 'Спасибо! Владелец магазина свяжется с вами ' + v('cb-time') + '.'; done.className = 'text-sm text-center text-emeraldDeep font-semibold'; e.target.querySelectorAll('input,select,textarea,button').forEach(x => x.disabled = true); }
-        else { done.textContent = d.error || 'Не получилось отправить. Напишите нам в Telegram.'; btn.disabled = false; }
+      document.getElementById('callback-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const v=id=>document.getElementById(id)?.value||'';
+        directRequest(['Здравствуйте! Прошу перезвонить '+v('cb-time')+'.',v('cb-name'),v('cb-phone'),v('cb-comment')].filter(Boolean).join('\n'),document.getElementById('cb-done'));
       });
       if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
       restoreUi();
