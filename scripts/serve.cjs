@@ -24,6 +24,7 @@ function createServer({ port = Number(process.env.PORT) || 3000, host = process.
     const u = new URL(req.url, 'http://localhost');
     try {
       let route = u.pathname, query = Object.fromEntries(u.searchParams);
+      if(process.env.CRM_ENABLED==='0'&&/^\/(?:owner(?:\.html|\.webmanifest|-calculator\.html)?|order\.html)\/?$/.test(route)){res.statusCode=410;res.setHeader('Cache-Control','no-store');return res.end('Not found');}
       if (route === '/reviews' || route === '/reviews/') { route='/api/workspace';query.module='reviews';query.view='page'; }
       if (route === '/api/reviews') { route='/api/workspace';query.module='reviews'; }
       if (route === '/api/review-media') { route='/api/workspace';query.module='reviews';query.view='media'; }
@@ -156,5 +157,5 @@ function startSeoAgent() {
     require('../lib/seo-agent.cjs').start({ appDir: root, getPool: () => require('../lib/db.cjs').db(), log: m => console.log(m) });
   } catch (e) { console.error('[seo-agent] не запущен: ' + e.message); }
 }
-if (require.main === module) createServer().then(s => { console.log('Listening on', s.address()); if (process.env.SCHEDULER !== 'false') scheduler(); startStockSync(); startStockAudit(); startSeoAgent(); });
+if (require.main === module) createServer().then(s => { console.log('Listening on', s.address()); if (process.env.CRM_ENABLED!=='0' && process.env.SCHEDULER !== 'false') scheduler(); startStockSync(); startStockAudit(); startSeoAgent(); });
 module.exports = { createServer };

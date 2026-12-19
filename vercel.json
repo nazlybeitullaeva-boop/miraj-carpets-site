@@ -212,6 +212,11 @@
     }
   },
   "redirects": [
+    { "source": "/owner.html", "destination": "/", "permanent": false },
+    { "source": "/owner", "destination": "/", "permanent": false },
+    { "source": "/owner-calculator.html", "destination": "/", "permanent": false },
+    { "source": "/owner.webmanifest", "destination": "/", "permanent": false },
+    { "source": "/order.html", "destination": "/", "permanent": false },
     {
       "source": "/kovry/kovry-krym",
       "destination": "/kovry/kovry-rossiya/",
