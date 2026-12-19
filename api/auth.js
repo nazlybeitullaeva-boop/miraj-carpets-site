@@ -1,6 +1,7 @@
 const {randomUUID,randomBytes}=require('node:crypto');const {db,tx,configured}=require('../lib/db.cjs');const a=require('../lib/auth.cjs');
 async function ensureSetupTable(p){await p.query('CREATE TABLE IF NOT EXISTS mirazh_setup_tokens(token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_by TEXT, expires_at TIMESTAMPTZ NOT NULL, used_at TIMESTAMPTZ, created_at TIMESTAMPTZ DEFAULT now())');}
 module.exports=async(req,res)=>{res.setHeader('Cache-Control','no-store');try{
+ if(process.env.CRM_ENABLED==='0')throw a.fail(410,'Кабинет отключён');
  if(!['GET','POST'].includes(req.method))throw a.fail(405,'Метод не поддерживается');
  a.safeRequest(req);const b=req.body||{};const q=req.query||{};
  if(req.method==='GET'){

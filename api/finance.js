@@ -50,6 +50,7 @@ async function aiSummary(user, q) {
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
+    if(process.env.CRM_ENABLED==='0')throw a.fail(410,'CRM отключена');
     const q = req.query || {};
     if (req.method === 'GET' && q.cron === '1') { if (!cronAllowed(req)) throw a.fail(401, 'unauthorized'); return res.json(await runJobs()); }
     if (!['GET', 'POST'].includes(req.method)) throw a.fail(405, 'Метод не поддерживается');

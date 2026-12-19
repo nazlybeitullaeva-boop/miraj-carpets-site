@@ -27,7 +27,7 @@ const clientIp=req=>String(req.headers['x-forwarded-for']||req.socket?.remoteAdd
 
 // Supplier photo hosts the site can show: kovry-opt.ru serves photos only after the server logs in.
 function photoAccess(){return {'kovry-opt.ru':true,'carpet.msk.ru':true};}
-const customerAssistantEnabled=()=>process.env.CUSTOMER_ASSISTANT==='1';
+const customerAssistantEnabled=()=>process.env.CRM_ENABLED!=='0'&&process.env.CUSTOMER_ASSISTANT==='1';
 function contacts(){
   const assistantEnabled=customerAssistantEnabled();
   const tg=String(process.env.MANAGER_TELEGRAM||'').replace(/^@/,'');
@@ -88,6 +88,7 @@ function validate(b){
 module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   if(req.query&&req.query.hook==='telegram'){// Telegram webhook: verified by the secret header; retry failures so the durable inbox can resume.
+    if(process.env.CRM_ENABLED==='0')return res.json({ok:true});
     if(req.method!=='POST'||!telegram.verify(req))return res.status(401).json({ok:false});
     try{if(configured()){const p=await db();await telegram.handle(req.body||{},{...await context(p),customerAssistant:customerAssistantEnabled(),oidc:String(req.headers['x-vercel-oidc-token']||'')});}}catch(e){console.error('telegram',e&&e.retryable?'retryable':'request-failed');return res.status(503).json({ok:false});}
     return res.json({ok:true});
@@ -96,6 +97,7 @@ module.exports=async(req,res)=>{
     if(req.method==='GET'){
       if(req.query&&req.query.reviews){return res.json({reviews:configured()?await require('../lib/feedback.cjs').published(await db(),String(req.query.reviews).slice(0,120)):[]});}
       if(req.query&&req.query.order){// buyer's own order page (private link)
+        if(process.env.CRM_ENABLED==='0')return res.status(410).json({error:'Уточните статус заказа у консультанта.',contacts:contacts()});
         if(!configured())return res.status(404).json({error:'Заказ не найден'});
         try{return res.json({order:await crm.orderByToken(await db(),req.query.order),contacts:contacts()});}catch(e){return res.status(e.status||503).json({error:e.status?e.message:'Сервис временно недоступен'});}
       }
@@ -109,11 +111,12 @@ module.exports=async(req,res)=>{
       const p=await db();
       if(customerAssistantEnabled())await telegram.ensure(p,SITE);
       const r=await p.query('SELECT product_id,content FROM mirazh_publications');
-      let hits=[];try{hits=await crm.hits(p);}catch{}
+      let hits=[];if(process.env.CRM_ENABLED!=='0'){try{hits=await crm.hits(p);}catch{}}
       return res.json({publications:r.rows,pricing:await effectivePricing(p),contacts:{...contacts(),bot:customerAssistantEnabled()?await botName(p):null},hits,photoAccess:photoAccess(),...await stock.publicData(p),roomPreview:room.enabled()});
     }
     if(req.method!=='POST')throw a.fail(405,'Метод не поддерживается');
     a.safeRequest(req);const body=req.body||{};
+    if(process.env.CRM_ENABLED==='0'&&['lead','chat','chat-poll','track','restock-subscribe','feedback-submit','feedback-withdraw'].includes(body.action))return res.status(410).json({error:'Напишите консультанту в Telegram.',contacts:contacts()});
     // Public forms carry a few short fields: a huge body is junk, not a request (owner photo uploads are not limited here).
     const media=body.action==='chat'&&(body.photos!=null||body.voice!=null);// photos / voice message: up to the platform's 4.5 MB body
     if(['lead','chat','chat-poll','track'].includes(body.action)&&Number(req.headers['content-length']||JSON.stringify(body).length)>(media?4500000:32768))throw a.fail(413,media?'Файлы слишком большие — отправьте меньше фото или голосовое покороче':'Слишком длинное сообщение');
