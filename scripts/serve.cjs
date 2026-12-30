@@ -25,6 +25,11 @@ function createServer({ port = Number(process.env.PORT) || 3000, host = process.
     try {
       let route = u.pathname, query = Object.fromEntries(u.searchParams);
       if(process.env.CRM_ENABLED==='0'&&/^\/(?:owner(?:\.html|\.webmanifest|-calculator\.html)?|order\.html)\/?$/.test(route)){res.statusCode=410;res.setHeader('Cache-Control','no-store');return res.end('Not found');}
+      if (route === '/index.html' || route === '/reviews/' || /^\/(catalog|kovry)\/[\w-]+$/.test(route)) {
+        const canonical = route === '/index.html' ? '/' : route === '/reviews/' ? '/reviews' : route + '/';
+        res.writeHead(308, { Location: canonical + u.search });
+        return res.end();
+      }
       if (route === '/reviews' || route === '/reviews/') { route='/api/workspace';query.module='reviews';query.view='page'; }
       if (route === '/api/reviews') { route='/api/workspace';query.module='reviews'; }
       if (route === '/api/review-media') { route='/api/workspace';query.module='reviews';query.view='media'; }
@@ -72,7 +77,7 @@ function createServer({ port = Number(process.env.PORT) || 3000, host = process.
         res.setHeader('Cache-Control', 'no-cache, must-revalidate');
         return res.end(html);
       }
-      if (rel === 'index.html') res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      if (rel === 'index.html' || rel === 'data/catalog.json') res.setHeader('Cache-Control', 'no-cache, must-revalidate');
       else if (rel.startsWith('assets/')) res.setHeader('Cache-Control', 'public, max-age=2592000');
       fs.createReadStream(file).pipe(res);
     } catch (e) { console.error('request failed', req.method, u.pathname, e.message); if (!res.headersSent) { res.statusCode = 500; res.end('Server error'); } }

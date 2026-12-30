@@ -56,3 +56,5 @@
 - [x] Fast-response SLA alerts (15-min unanswered lead reminder via GitHub Actions or VPS cron) — `lib/sla.cjs`, `scripts/cron.cjs sla`, `tests/sla.test.cjs`.
 - [ ] Abandoned cart opt-in reminders, automated post-delivery review requests, wholesale cost/margin tracking per collection.
 - [ ] Update stale numbers in legacy docs (`README.md`, `docs/DEVELOPER.md`, `docs/LAUNCH.md`) after `main` stabilizes.
+
+2026-12-30 · Verify VPS sync coverage, ZENITH and webmaster access after rollout.

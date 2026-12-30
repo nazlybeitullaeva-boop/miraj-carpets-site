@@ -63,3 +63,42 @@ jobs:
           done
           echo "сайт не ответил 200 — смотрите /var/log/kilim-deploy.log на сервере" >&2
           exit 1
+      - name: Проверка версии витрины, SEO и свежести остатков
+        run: |
+          node <<'NODE'
+          const site = 'https://kilim.site';
+          async function get(path) {
+            const start = Date.now();
+            const r = await fetch(site + path, {signal: AbortSignal.timeout(15000)});
+            const text = await r.text();
+            console.log('Kilim HTTP', path, r.status, Date.now()-start, 'ms', /kilim/i.test(text));
+            return text;
+          }
+          (async () => {
+            let home;
+            for (let i=0;i<24;i++) {
+              home = await get('/');
+              if (home.includes('"OnlineStore"')) break;
+              await new Promise(resolve=>setTimeout(resolve,20000));
+            }
+            console.log('Kilim verification', {yandex:home.includes('yandex-verification'),google:home.includes('google-site-verification')});
+            await get('/reviews');
+            await get('/owner.html');
+            const robots = await get('/robots.txt');
+            const map = await get('/sitemap.xml');
+            const urls = [...map.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
+            console.log('Kilim sitemap', urls.length, new Set(urls).size);
+            const catalog = JSON.parse(await get('/data/catalog.json'));
+            const sizes = catalog.flatMap(p=>p.sizes||[]).filter(s=>s.supplierVariantId);
+            const fresh = s => Date.parse(s.stockCheckedAt) >= Date.now()-30*3600e3;
+            console.log('Kilim sizes',catalog.length,sizes.length,'fresh',sizes.filter(fresh).length,'unknown',sizes.filter(s=>!fresh(s)||/уточн/i.test(s.stockStatus)).length);
+            const zenith = catalog.find(p=>p.name.includes('ZENITH 31444B CREAM-CREAM'));
+            if (!zenith) throw Error('ZENITH 31444B missing');
+            console.log('Kilim ZENITH',zenith.sizes.length,zenith.sizes.filter(fresh).length);
+            const path = '/catalog/'+encodeURIComponent(zenith.id)+'/';
+            const card = await get(path);
+            if (!home.includes('"OnlineStore"') || !robots.includes('Sitemap: '+site+'/sitemap.xml') ||
+                !urls.includes(site+path) || !card.includes('href="'+site+path+'"') || !card.includes('"@type":"Product"'))
+              throw Error('Check VPS release, robots, sitemap and product markup');
+          })().catch(e=>{console.error(e.message.slice(0,120));process.exitCode=1});
+          NODE

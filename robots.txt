@@ -1,6 +1,10 @@
 User-agent: *
 Allow: /
 Allow: /api/product?img=
+Allow: /api/catalog?photo=
+Allow: /data/catalog.json
+Allow: /data/pricing.json
+Allow: /data/collections.json
 Disallow: /api/
 Disallow: /owner.html
 Disallow: /owner-calculator.html
@@ -15,6 +19,10 @@ Disallow: /*?preview=
 User-agent: Yandex
 Allow: /
 Allow: /api/product?img=
+Allow: /api/catalog?photo=
+Allow: /data/catalog.json
+Allow: /data/pricing.json
+Allow: /data/collections.json
 Disallow: /api/
 Disallow: /owner.html
 Disallow: /owner-calculator.html
