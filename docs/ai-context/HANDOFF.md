@@ -41,3 +41,5 @@ Before finishing any engineering session on Kilim, update:
 - [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md) — newly discovered or resolved bugs.
 - [`TEST_REPORT.md`](./TEST_REPORT.md) — latest test counts, commands, and dates.
 - [`HANDOFF.md`](./HANDOFF.md) — current HEAD, active branch, exact next step.
+
+2026-12-30 · Base release 6777585. Check release job and VPS stock sync after deployment. No data replacement.

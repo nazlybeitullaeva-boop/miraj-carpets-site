@@ -47,3 +47,5 @@
    - `docs/DEVELOPER.md` omits 13 newer DB tables and `/reviews` routing.
    - `docs/LAUNCH.md` assumes `AI_MANAGER_TELEGRAM` is live on buttons (overridden by `5ce3685` `CUSTOMER_ASSISTANT=0`).
    - Always treat `docs/ai-context/*` + actual code as the source of truth.
+
+2026-12-30 · VPS data is independent from Git. Repository totals cannot confirm supplier stock.

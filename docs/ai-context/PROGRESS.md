@@ -43,3 +43,5 @@
 - Audited all 4 local git worktrees, remote branches, live code, DB schema, supplier data, and recent Codex audit outputs.
 - Created clean permanent worktree `C:\Users\h4lhar\Documents\miraj-carpets-site` on branch `kilim/ai-context` from `origin/main` (`5ce3685`).
 - Established persistent memory under `docs/ai-context/` + `AGENTS.md` + `GEMINI.md` + `.agents/rules/kilim-session-context.md`.
+
+2026-12-30 · Implemented supplier checks, size reconciliation and fresh offers on release 6777585.
