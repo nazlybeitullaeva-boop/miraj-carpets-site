@@ -10,13 +10,23 @@ const pool = new Pool();
 global.__mirazhTestPool = pool;
 const P = require('../assets/pricing.js');
 
+// The import runs before this test in CI: use two deterministic supplier-shaped models
+// and a matching arrival report, rather than assuming today's live collection is new.
+const collection = 'CI TEST COLLECTION';
 const catalog = require('../data/catalog.json');
+const report = require('../data/import-report.json');
 const priced = new Set(Object.keys(require('../data/pricing.json').collections).map(P.key));
-const suppliers = /^https:\/\/(kovry-opt\.ru|carpet\.msk\.ru)\//;
-const candidates = catalog.filter(p => p.collection && !priced.has(P.key(p.collection)) && (p.photos || []).some(x => suppliers.test(x.src || '')));
-const byCollection = new Map();
-for (const p of candidates) byCollection.set(p.collection, (byCollection.get(p.collection) || 0) + 1);
-const collection = [...byCollection.entries()].find(([, n]) => n >= 2)?.[0] || candidates[0]?.collection;
+assert.ok(!priced.has(P.key(collection)), 'fixture collection must have no retail price');
+assert.ok(!catalog.some(p => P.key(p.collection) === P.key(collection)), 'fixture collection must not collide with supplier data');
+const models = [1, 2].map(n => ({
+  id: 'ci-fixture-model-' + n, sku: 'CI-FIXTURE-' + n, name: collection + ' ' + n,
+  collection, country: 'Иран', properties: { KOLLEKTSIYA: collection },
+  supplier: 'kovry-opt.ru',
+  photos: [{ src: 'https://kovry-opt.ru/upload/ci-fixture-' + n + '.jpg' }],
+  sizes: [{ label: '2x3 м · прямоугольный' }]
+}));
+catalog.push(...models);
+report.newCollections = [{ name: collection, models: 2, photos: 2 }];
 
 const origin = 'https://kilim.site';
 async function request(handler, body, headers = {}, method = 'POST', query) {
