@@ -48,3 +48,8 @@ Before finishing any engineering session on Kilim, update:
 - [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md) — newly discovered or resolved bugs.
 - [`TEST_REPORT.md`](./TEST_REPORT.md) — latest test counts, commands, and dates.
 - [`HANDOFF.md`](./HANDOFF.md) — current HEAD, active branch, exact next step.
+
+
+## 2026-12-31 — ByteUp footer attribution
+- Based on `main` at `2eee687`; attribution changes only. Public VPS `kilim.site` requires separate deployment; SSH connection was denied from current execution environment. Do not overwrite any VPS-local catalog or configuration.
+- Next: deploy only the footer commit after verifying VPS Git state, restart the existing service if required, and smoke-test the live domain.

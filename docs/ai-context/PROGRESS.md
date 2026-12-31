@@ -57,3 +57,8 @@
 - **Baseline fixed (`dcd96db`):** all 15 previously failing tests repaired — extractReferences size/spelling guards, cache-hit TDZ crash, 12-stage funnel labels, prompt budgets, discount line format, manager КРАТКОСТЬ section, gemini model-id validation, pickMedia caps, readyToPick size-only. `npm test` → 360/360.
 - **ТЗ §1–§14 (`f0b6c9b`):** hot buyer handover (`lib/hot.cjs`, exact §9 line, no contact/requisite collection, open-order reuse), compact §8 owner alert with photo + 2 URL buttons (schema `photo`/`reply_markup`), new-collection pipeline (`lib/new-collections.cjs`: raw-catalog detection, baseline/dedupe/decisions, one batch DM with exactly 5 buttons, callback owner-authz in `telegram.cjs`, mandatory §3 price-per-m² question with live verification + audit undo), plain-text owner controls (price/undo/«новые коллекции»/stock tool behind «да»), sync cron → `0 1 * * *` + vercel `15 1 * * *` collections cron. New `tests/tz-automation.test.cjs`. **`npm test` → 365/365.**
 - **Known blocker:** supplier secrets (`SUPPLIER_LOGIN`/`SUPPLIER_PASSWORD`/`VERCEL_DEPLOY_HOOK`) are absent — the daily sync has failed at the login prompt for 10+ days (pre-existing; reproduction in `REPORT-TZ-2026-12-10.md` §1).
+
+
+## 2026-12-31 — ByteUp developer attribution
+- Added a 12 px, responsive, accessible footer credit to customer-facing templates (home, reviews, all landing/collection and product pages, order/payment). Instagram link opens in a new tab; no catalog, stock, sync or SEO metadata changes.
+- Local Chrome checks: 24/24 (8 routes at 320, 390, 1440 px); production deployment still requires VPS access.
