@@ -110,11 +110,11 @@
     const fresh = !!at && Number.isFinite(Date.parse(at)) && (Date.now() - Date.parse(at)) <= STOCK_FRESH_HOURS * 3600e3;
     if (!raw) return 'Наличие уточняется';
     if (qty !== null && Number.isFinite(qty)) {
-      if (qty <= 0) return 'Нет в наличии';
-      if (!fresh) return 'Наличие уточняется';   // число есть, но проверено давно
+      if (!fresh) return 'Наличие уточняется';
+      if (qty <= 0) return 'Нет в наличии';   // число есть, но проверено давно
       return qty <= 2 ? 'Осталось мало' : 'В наличии';
     }
-    if (/^в наличии$/i.test(raw)) return fresh ? 'В наличии' : 'Наличие уточняется';
+    if (/^(в наличии|осталось мало)$/i.test(raw)) return fresh ? raw : 'Наличие уточняется';
     return raw;
   }
   function prepare(products, pricing, specsSource) {
@@ -143,5 +143,5 @@
     for (const p of out) if (!Number.isFinite(p.minPrice)) p.minPrice = null;
     return out;
   }
-  return { key, BUDGET, isBudget, PREMIUM, isPremium, segment, table, area, sizePrice, perMeter, runnerWidth, prepare, colors, designs, pile, rooms, DESIGN_LIST };
+  return { honestStatus, key, BUDGET, isBudget, PREMIUM, isPremium, segment, table, area, sizePrice, perMeter, runnerWidth, prepare, colors, designs, pile, rooms, DESIGN_LIST };
 });
