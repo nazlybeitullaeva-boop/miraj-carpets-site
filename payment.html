@@ -9,7 +9,7 @@ button{font:inherit;width:100%;padding:16px 24px;background:#291418;color:#fff;b
 .spinner{display:inline-block;width:18px;height:18px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px;margin-right:8px}@keyframes s{to{transform:rotate(360deg)}}
 .state{text-align:center}.state .icon{font-size:44px;line-height:1}.ok{color:#1d5c3a}.bad{color:#8d1c30}[hidden]{display:none!important}a{color:#6b2633}p{overflow-wrap:anywhere}
 :focus-visible{outline:3px solid #b18d3d;outline-offset:3px}@media(max-width:480px){h1{font-size:26px}.card{padding:16px}}
-</style></head><body><main>
+</style><link rel="stylesheet" href="/assets/developer-credit.css"></head><body><main>
 <a href="/">← Каталог</a>
 <h1>Оплата заказа</h1><p class="muted" id="subtitle">Загрузка…</p>
 <div id="test-mode" class="badge" hidden>Тестовый режим — деньги не списываются</div>
@@ -19,6 +19,7 @@ button{font:inherit;width:100%;padding:16px 24px;background:#291418;color:#fff;b
 <p class="muted">Оплата проходит на защищённой странице ЮKassa. Данные карты не передаются магазину.</p>
 <button id="pay" type="submit">Оплатить</button><p id="error" class="bad" role="alert"></p></form>
 <p class="muted">Вопросы по заказу — ответьте на сообщение со ссылкой на оплату.</p>
+<footer><div class="developer-credit" lang="en">Designed &amp; developed by <a href="https://www.instagram.com/getbyteup.ai/" target="_blank" rel="noopener noreferrer">ByteUp <span aria-hidden="true">↗</span></a></div></footer>
 </main><script>
 'use strict';
 (()=>{

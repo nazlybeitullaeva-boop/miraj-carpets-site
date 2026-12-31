@@ -60,3 +60,8 @@ node scripts/dev-server.cjs    # http://localhost:4180
 bash tests/e2e/run.sh
 ```
 - Note: Browser E2E suite (`tests/e2e/run.sh`) has NOT yet been re-executed in this Antigravity session — run it before merging pre-delivery PRs.
+
+
+## 2026-12-31 — Footer attribution
+- Isolated Linux unit suite before final duplicate-credit correction: 381/381 passed. Final Windows unit suite: 378/381; 3 supplier import Python tests blocked by `spawnSync python3 EACCES` (no supplier code touched).
+- Local Chrome `tests/e2e/developer-credit.cjs`: 24/24 route/viewport checks passed, including popup target and one credit per footer. External destination used a stub to verify navigation without visiting Instagram.

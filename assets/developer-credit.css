@@ -1,0 +1,15 @@
+/* Understated attribution shared by all customer-facing page footers. */
+.developer-credit-wrap { max-width: 1280px; margin: 0 auto; padding: 0 16px; }
+footer .developer-credit { margin-top: 16px; font-family: inherit; font-size: 12px; font-weight: 400; line-height: 1.6; letter-spacing: .01em; text-align: right; color: #75685b; }
+footer .developer-credit a { display: inline-block; font: inherit; font-weight: 600; color: inherit; text-decoration: none; border: 0; white-space: nowrap; transition: color .18s ease; }
+footer .developer-credit a:hover, footer .developer-credit a:focus-visible { color: #956c29; text-decoration: underline; text-underline-offset: 3px; }
+footer .developer-credit a:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; border-radius: 2px; }
+footer .developer-credit a span { font-size: 12px; }
+html[data-theme="dark"] footer .developer-credit { color: #c9b9a5; }
+footer.carpet-woven-strip .developer-credit, footer.review-footer .developer-credit { color: #c9b9a5; }
+footer.carpet-woven-strip .developer-credit a:hover, footer.review-footer .developer-credit a:hover, html[data-theme="dark"] footer .developer-credit a:hover, html[data-theme="dark"] footer .developer-credit a:focus-visible { color: #e2be72; }
+html[data-theme="dark"] footer.review-footer .developer-credit a { color: inherit !important; }
+html[data-theme="dark"] footer.review-footer .developer-credit a:hover, html[data-theme="dark"] footer.review-footer .developer-credit a:focus-visible { color: #e2be72 !important; }
+@media (min-width: 640px) { .developer-credit-wrap { padding-inline: 24px; } }
+@media (max-width: 639px) { footer .developer-credit { text-align: center; } }
+@media (prefers-reduced-motion: reduce) { footer .developer-credit a { transition: none; } }
