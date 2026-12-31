@@ -21,3 +21,5 @@
 | **ADR-13** | 2026-12-04/05 | **Next-gen `AI_PIPELINE=semantic-v1` + `room-preview` hardening (uncommitted in `kilim-ai-recovery`).** | Replaces fragile regex/keyword priority traps with structured semantic intent parsing, quote-grounded slot updates, pre-ranking filtering, and strict room-image validation + 50s AbortSignal timeout. Kept behind `AI_PIPELINE=semantic-v1` feature flag (OFF by default) pending human QA review and staging verification. |
 
 2026-12-30 · Treat supplier lookup failures as unknown. Do not refresh untouched stock timestamps.
+
+31.12.2026 · Catalog status is for the same variant as shown price and cart. Ambiguous supplier variant labels use the exact supplier snapshot rather than a merged DB row. Failed images are excluded per session, not removed from source data; supplier photo proxy must decode bytes and negotiate MIME.
