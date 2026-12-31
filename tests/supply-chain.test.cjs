@@ -25,12 +25,12 @@ test.before(async () => { await pool().query(require('../lib/schema.cjs')); });
 
 const product = (id, sizes) => ({
   id, name: 'Ковёр ' + id, sku: id.toUpperCase() + '_A', collection: 'Test',
-  supplier: 'kovry-opt', sizes
+  supplier: 'kovry-opt', sizes:sizes.map(s=>({...s,stockCheckedAt:new Date().toISOString()}))
 });
 
 test('склад по вариантам: количество только из данных поставщика, статусы по количеству', () => {
-  assert.equal(inv.statusOf({ qty: 8 }), 'in');
-  assert.equal(inv.statusOf({ qty: 2 }), 'low');
+  assert.equal(inv.statusOf({ qty: 8, checkedAt:new Date().toISOString() }), 'in');
+  assert.equal(inv.statusOf({ qty: 2, checkedAt:new Date().toISOString() }), 'low');
   assert.equal(inv.statusOf({ qty: 0 }), 'out');
   assert.equal(inv.statusOf({ qty: null }), 'unknown', 'нет числа — «уточняется», а не «нет в наличии»');
   assert.equal(inv.statusOf({ qty: null, supplierStatus: 'Нет в наличии' }), 'out', 'поставщик прямо сказал «нет»');
