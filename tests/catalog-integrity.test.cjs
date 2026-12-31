@@ -47,3 +47,14 @@ test('public stock endpoint queries product IDs and proxy validates decoded payl
  assert.match(product,/failOn:'error'/);
  assert.match(product,/setHeader\('Vary','Accept'\)/);
 });
+
+test('supplier sync restores same item originals without replacing existing photographs',()=>{
+ const S=require('../lib/supplier-sync.cjs');
+ const item={preview:{SRC:'/upload/product/a.jpg'},gallery:[{src:'/upload/product/b.jpg'},{src:'/upload/product/a.jpg'},{src:'https://other.invalid/upload/x.jpg'}]};
+ const photos=S.originalPhotos(item,'https://kovry-opt.ru');
+ assert.equal(photos.length,2);
+ const catalog=[{id:'p',supplier:'kovry-opt.ru',photos:[{src:'/assets/photo-unavailable.svg'}]},{id:'other',supplier:'kovry-opt.ru',photos:[]}];
+ const r=S.recoverOriginalPhotos(catalog,{'kovry-opt.ru':{products:[{id:'p',photos}]}});
+ assert.equal(r.candidateOriginalsAdded,2);assert.equal(catalog[0].photos.length,2);assert.equal(catalog[1].photos.length,0);
+ assert.equal(S.recoverOriginalPhotos(catalog,{'kovry-opt.ru':{products:[{id:'p',photos}]}}).candidateOriginalsAdded,0);
+});
