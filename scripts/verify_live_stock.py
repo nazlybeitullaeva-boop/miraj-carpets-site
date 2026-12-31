@@ -80,6 +80,46 @@ def parse(js, key):
     return value
 
 
+def original_photos(item, host):
+    """Only original URLs from the same authorized supplier item."""
+    gallery = item.get('gallery') or []
+    if not isinstance(gallery, list):
+        gallery = []
+    seen, out = set(), []
+    for entry in [item.get('preview')] + gallery:
+        src = entry if isinstance(entry, str) else (entry.get('src') or entry.get('SRC')) if isinstance(entry, dict) else None
+        if not src:
+            continue
+        url = urljoin(host, src)
+        parsed = urlparse(url)
+        if parsed.scheme != 'https' or parsed.hostname != urlparse(host).hostname or not re.match(r'^/upload/[\w./-]+\.(?:jpe?g|png|webp)$', parsed.path, re.I) or url in seen:
+            continue
+        seen.add(url)
+        out.append({'src': url, 'label': 'Фото поставщика ' + str(len(out)+1)})
+    return out
+
+
+def recover_photos(catalog, live_by_host):
+    by_product = {}
+    for host, rows in live_by_host.items():
+        for row in rows.values():
+            if row.get('productKey') and row.get('photos'):
+                by_product.setdefault((host,row['productKey']), {}).update({ph['src']:ph for ph in row['photos']})
+    added = products = 0
+    for p in catalog:
+        candidates = by_product.get((p.get('supplier'),p.get('id')), {})
+        if not candidates:
+            continue
+        photos = [ph for ph in (p.get('photos') or []) if ph.get('src') and 'photo-unavailable' not in ph['src']]
+        known = {ph['src'] for ph in photos}
+        new = [ph for src,ph in candidates.items() if src not in known]
+        if new:
+            p['photos'] = photos + new
+            added += len(new)
+            products += 1
+    return {'candidateOriginalsAdded':added,'productsWithNewOriginals':products}
+
+
 def walk(session, host, country_slugs, limit, pause):
     """Возвращает {supplierVariantId: {qty, label, productKey, name, url}} по всем страницам каталога."""
     from bs4 import BeautifulSoup
@@ -128,6 +168,7 @@ def walk(session, host, country_slugs, limit, pause):
             for item in items:
                 prefix = urlparse(host).hostname.split('.')[0]
                 product_key = prefix + '-' + str(item['id'])
+                photos = original_photos(item, host)
                 propdefs = {str(p['ID']): p for arr in (props or {}).values() for p in arr}
                 for variant in (item.get('products') or {}).values():
                     values = {}
@@ -143,7 +184,7 @@ def walk(session, host, country_slugs, limit, pause):
                     found[str(variant['id'])] = {
                         'qty': qty, 'label': str(label), 'productKey': product_key,
                         'name': item.get('name') or '', 'price': variant.get('price'),
-                        'url': urljoin(host, item.get('url') or ''),
+                        'url': urljoin(host, item.get('url') or ''), 'photos': photos,
                     }
         if limit and len(found) >= limit:
             break
@@ -219,10 +260,10 @@ def apply_to_catalog(catalog, live_by_host, checked_at):
         for s in p.get('sizes') or []:
             vid = str(s.get('supplierVariantId') or '')
             lv = live.get(vid)
-            if not vid or lv is None:
+            if not vid or lv is None or lv.get('productKey') != p.get('id'):
                 s['stockStatus'] = STATUS_UNKNOWN
                 s.pop('stockQty', None)
-                s['stockCheckedAt'] = checked_at
+                # Unverified observations must not replace the last confirmation timestamp.
                 continue
             qty = lv['qty']
             s['stockStatus'] = STATUS_UNKNOWN if qty is None else (STATUS_OUT if qty <= 0 else STATUS_IN)
@@ -268,8 +309,12 @@ def main():
     (REPORTS / ('live-stock-%s.json' % stamp)).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
     if do_apply:
         changed = apply_to_catalog(catalog, live_by_host, checked_at)
-        CATALOG.write_text(json.dumps(catalog, ensure_ascii=False, indent=1), encoding='utf-8')
+        report['photos'] = recover_photos(catalog, live_by_host)
+        tmp = CATALOG.with_suffix('.json.tmp')
+        tmp.write_text(json.dumps(catalog, ensure_ascii=False, indent=1), encoding='utf-8')
+        os.replace(tmp, CATALOG)
         report['appliedToCatalog'] = changed
+        (REPORTS / ('live-stock-%s.json' % stamp)).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
         print(json.dumps({'event': 'live.stock.applied', 'variants': changed, 'catalog': str(CATALOG)}, ensure_ascii=False))
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
