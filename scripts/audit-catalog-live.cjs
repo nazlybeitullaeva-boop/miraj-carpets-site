@@ -1,5 +1,5 @@
 'use strict';
-// Read-only audit. At most three simultaneous requests; no image retries in the same run.
+// Read-only audit. At most two simultaneous requests; no image retries in the same run.
 const fs=require('node:fs/promises');
 const {createHash}=require('node:crypto');
 const sharp=require('sharp');
@@ -25,7 +25,7 @@ async function main(){
  const urls=[...new Set([...sources.values()].flat())];
  const limit=Number(process.env.AUDIT_LIMIT||0);const queue=limit?urls.slice(0,limit):urls;
  let cursor=0;
- await Promise.all(Array.from({length:3},async()=>{
+ await Promise.all(Array.from({length:2},async()=>{
   while(cursor<queue.length){
    const src=queue[cursor++];try{
     const url=/^https:\/\/(carpet\.msk\.ru|kovry-opt\.ru)\//.test(src)?'/api/product?img='+encodeURIComponent(src)+'&w=320':src;
@@ -37,7 +37,7 @@ async function main(){
     const pix=await sharp(bytes,{failOn:'error',limitInputPixels:40000000}).resize(64,64,{fit:'inside'}).removeAlpha().raw().toBuffer();
     results.set(src,{ok:true,hash:createHash('sha256').update(pix).digest('hex')});
    }catch(e){results.set(src,{ok:false,error:String(e.message)});report.photoErrors.push({src,error:String(e.message)});}
-   await pause(500);
+   await pause(1500);
   }
  }));
  for(const [id,urls] of sources){
