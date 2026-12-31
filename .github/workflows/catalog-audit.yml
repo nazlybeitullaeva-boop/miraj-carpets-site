@@ -1,7 +1,5 @@
 name: Kilim catalog audit
 on:
-  schedule:
-    - cron: '45 4 * * *'
   workflow_dispatch:
 permissions:
   contents: read
