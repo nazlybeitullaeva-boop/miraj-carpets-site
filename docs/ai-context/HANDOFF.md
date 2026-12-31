@@ -43,3 +43,5 @@ Before finishing any engineering session on Kilim, update:
 - [`HANDOFF.md`](./HANDOFF.md) — current HEAD, active branch, exact next step.
 
 2026-12-30 · Base release 6777585. Check release job and VPS stock sync after deployment. No data replacement.
+
+31.12.2026 · New feature work starts from current remote release 42aec9439c97fe24584979097ba97980c5ac8d9b, not either stale local directory. Local Git network DNS unavailable; use GitHub connector, and check release CI/VPS before claiming completion.
