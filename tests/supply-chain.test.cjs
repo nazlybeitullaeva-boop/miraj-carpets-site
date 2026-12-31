@@ -253,7 +253,7 @@ test('owner-agent: склад, ожидающие поступления, ток
   const list = await require('../lib/ai.cjs').products(pricing, p);
   const sample = list.find(x => x.sizes.length);
   await inv.applySnapshot(p, inv.snapshotOf([{ id: sample.id, name: sample.name, sku: sample.sku, collection: sample.collection, sizes: [
-    { label: sample.sizes[0].label, stockQty: 1 }, { label: sample.sizes[1] ? sample.sizes[1].label : '2x3 м', stockQty: 0 }
+    { label: sample.sizes[0].label, stockQty: 1, stockCheckedAt:new Date().toISOString() }, { label: sample.sizes[1] ? sample.sizes[1].label : '2x3 м', stockQty: 0, stockCheckedAt:new Date().toISOString() }
   ] }]), { source: 'test-owner' });
   const ctx = { pool: p, effectivePricing: pricing, stock: {}, chatId: '777', fetch: async () => ({ ok: true, json: async () => ({}) }) };
 
