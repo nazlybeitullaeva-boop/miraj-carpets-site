@@ -27,5 +27,6 @@ jobs:
         env:
           npm_config_cache: ${{ runner.temp }}/npm-cache
       - run: npm test
+      - run: python3 tests/verify-stock-photo.py
       - name: Проверка, что наличие не выдаётся без подтверждения
         run: node --test tests/stock-honesty.test.cjs
