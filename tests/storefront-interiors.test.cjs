@@ -10,8 +10,8 @@ test('витрина не запрашивает старый манифест �
   assert.match(html, /\/интерьер\/i\.test\(ph\.label/, 'интерьер берётся только из хранилища владельца');
 });
 
-test('счётчики категорий и комнат считают только показываемые ковры', () => {
-  assert.match(html, /const shown = PRODUCTS\.filter\(hasRealPhoto\)/, 'счётчики используют рендеримые ковры');
+test('счётчики категорий и комнат не скрывают товары без фото', () => {
+  assert.match(html, /const shown = PRODUCTS;/, 'счётчики используют рендеримые ковры');
   assert.match(html, /shown\.length : shown\.filter\(p => hasPick\(p, k\)\)\.length/, '«Все ковры» совпадает с каталогом');
-  assert.match(html, /PRODUCTS\.filter\(p => hasRealPhoto\(p\) && \(p\.rooms \|\| \[\]\)\.includes\(room\)\)/, 'плитки комнат — тоже');
+  assert.match(html, /PRODUCTS\.filter\(p => \(p\.rooms \|\| \[\]\)\.includes\(room\)\)/, 'плитки комнат — тоже');
 });

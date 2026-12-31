@@ -61,3 +61,5 @@ bash tests/e2e/run.sh
 - Note: Browser E2E suite (`tests/e2e/run.sh`) has NOT yet been re-executed in this Antigravity session — run it before merging pre-delivery PRs.
 
 2026-12-30 · 493 tests passed. Local Chrome 390/1440, sitemap 1181 distinct URLs. Local reviews require PostgreSQL.
+
+31.12.2026 · Isolated executable JS checks passed for displayed size/price/status, stock-only filtering, stale quantity and gallery fallback/dedup. Full repository CI and live browser verification pending.

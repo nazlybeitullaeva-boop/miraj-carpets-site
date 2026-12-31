@@ -58,3 +58,5 @@
 - [ ] Update stale numbers in legacy docs (`README.md`, `docs/DEVELOPER.md`, `docs/LAUNCH.md`) after `main` stabilizes.
 
 2026-12-30 · Verify VPS sync coverage, ZENITH and webmaster access after rollout.
+
+31.12.2026 · Catalog: feature branch fixes implemented; CI, VPS deployment, complete image audit and Safari/Android verification remain acceptance gates. Verify shape correspondence of supplier originals independently; do not fabricate photos.

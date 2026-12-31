@@ -45,3 +45,5 @@
 - Established persistent memory under `docs/ai-context/` + `AGENTS.md` + `GEMINI.md` + `.agents/rules/kilim-session-context.md`.
 
 2026-12-30 · Implemented supplier checks, size reconciliation and fresh offers on release 6777585.
+
+31.12.2026 · Catalog hardening based on release 42aec943: exact displayed variant stock/price/cart, product-ID DB query, image decode/format negotiation and bounded fallback, fixed media ratio, read-only audit. Live data before change: 1250 products / 7559 variants.

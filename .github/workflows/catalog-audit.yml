@@ -1,0 +1,28 @@
+name: Kilim catalog audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kilim-catalog-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        env:
+          npm_config_cache: ${{ runner.temp }}/npm-cache
+      - run: node scripts/audit-catalog-live.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catalog-audit
+          path: catalog-audit.json

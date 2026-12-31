@@ -25,12 +25,12 @@ test.before(async () => { await pool().query(require('../lib/schema.cjs')); });
 
 const product = (id, sizes) => ({
   id, name: 'Ковёр ' + id, sku: id.toUpperCase() + '_A', collection: 'Test',
-  supplier: 'kovry-opt', sizes
+  supplier: 'kovry-opt', sizes:sizes.map(s=>({...s,stockCheckedAt:new Date().toISOString()}))
 });
 
 test('склад по вариантам: количество только из данных поставщика, статусы по количеству', () => {
-  assert.equal(inv.statusOf({ qty: 8 }), 'in');
-  assert.equal(inv.statusOf({ qty: 2 }), 'low');
+  assert.equal(inv.statusOf({ qty: 8, checkedAt:new Date().toISOString() }), 'in');
+  assert.equal(inv.statusOf({ qty: 2, checkedAt:new Date().toISOString() }), 'low');
   assert.equal(inv.statusOf({ qty: 0 }), 'out');
   assert.equal(inv.statusOf({ qty: null }), 'unknown', 'нет числа — «уточняется», а не «нет в наличии»');
   assert.equal(inv.statusOf({ qty: null, supplierStatus: 'Нет в наличии' }), 'out', 'поставщик прямо сказал «нет»');
@@ -253,7 +253,7 @@ test('owner-agent: склад, ожидающие поступления, ток
   const list = await require('../lib/ai.cjs').products(pricing, p);
   const sample = list.find(x => x.sizes.length);
   await inv.applySnapshot(p, inv.snapshotOf([{ id: sample.id, name: sample.name, sku: sample.sku, collection: sample.collection, sizes: [
-    { label: sample.sizes[0].label, stockQty: 1 }, { label: sample.sizes[1] ? sample.sizes[1].label : '2x3 м', stockQty: 0 }
+    { label: sample.sizes[0].label, stockQty: 1, stockCheckedAt:new Date().toISOString() }, { label: sample.sizes[1] ? sample.sizes[1].label : '2x3 м', stockQty: 0, stockCheckedAt:new Date().toISOString() }
   ] }]), { source: 'test-owner' });
   const ctx = { pool: p, effectivePricing: pricing, stock: {}, chatId: '777', fetch: async () => ({ ok: true, json: async () => ({}) }) };
 
