@@ -49,3 +49,5 @@
    - Always treat `docs/ai-context/*` + actual code as the source of truth.
 
 2026-12-30 · VPS data is independent from Git. Repository totals cannot confirm supplier stock.
+
+31.12.2026 · Live defect evidence: Paris 3089 PIGEON 80×150 has stockQty=0 while a different size has 1. Stock API incorrectly queried variant_id for product IDs. Multiple PERSIA/LOW RABBIT URLs responded 502 from upstream HTML; later originals succeeded. Cross-shape photo identity and all-image audit remain unresolved pending verification.
