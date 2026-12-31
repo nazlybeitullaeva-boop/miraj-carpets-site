@@ -1,11 +1,34 @@
 {
   "sources": [
     {
+      "host": "https://carpet.msk.ru",
+      "pages": 5
+    },
+    {
       "host": "https://kovry-opt.ru",
-      "pages": 10
+      "pages": 9
     }
   ],
-  "products": 1256,
+  "products": 1302,
+  "collections": 103,
+  "withoutCollection": 0,
+  "newCollections": [
+    {
+      "name": "CURVE",
+      "models": 3,
+      "photos": 3
+    },
+    {
+      "name": "MOSCOW",
+      "models": 7,
+      "photos": 7
+    },
+    {
+      "name": "SANDRA",
+      "models": 6,
+      "photos": 6
+    }
+  ],
   "pricesIncluded": false,
-  "importDate": "2026-11-28"
+  "importDate": "2026-12-31"
 }
