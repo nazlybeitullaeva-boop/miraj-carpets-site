@@ -217,8 +217,9 @@ h1 {font-size:clamp(30px,8.6vw,44px)!important;} .rug-card .add-btn {min-height:
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto;}*,*::before,*::after{transition:none!important;animation:none!important;}}
 </style><style>
-.rug-card-arch-media {aspect-ratio:auto!important;background:#f6f2eb!important;padding:0;}
-.rug-card-arch-media>img {display:block;width:100%;height:auto!important;aspect-ratio:auto 1/1;object-fit:contain!important;}
+.rug-card-arch-media {aspect-ratio:3/4!important;background:#f6f2eb!important;padding:0;flex-shrink:0;}
+.rug-card-arch-media>img {display:block;width:100%;height:100%!important;object-fit:contain!important;}
+.rug-card-arch-media>img,.pm-thumb img,#pm-swipe-area img,#lb-img {font-size:0;color:transparent;}
 #pm-swipe-area img,#co-view-stage img {object-fit:contain!important;}
 #lb-img {object-fit:contain;}
 .rug-card {box-shadow:none;border-color:#e2dac9;}
@@ -903,7 +904,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 <div class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[80] bg-obsidian-900 text-gold-100 border border-gold-400/40 px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm" id="toast">
 <span id="toast-msg"></span>
 </div>
-<script src="/assets/pricing.js?v=20261210a"></script><script src="/assets/mobile-ux.js?v=20261210a" defer></script>
+<script src="/assets/pricing.js?v=20261231catalog"></script><script src="/assets/mobile-ux.js?v=20261210a" defer></script>
 <script>
     // ==================== VERIFIED SUPPLIER CATALOG DATA ====================
     // No fabricated retail prices, no fabricated discounts, no fabricated stock counts, no fabricated reviews.
@@ -932,9 +933,19 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 
     const BACKING_IMG = IMG_BANK.i8;
 
-    function getProductGallery(p) {
-      return p.photos.map(photo => ({...photo, cls:'scale-100 object-center'}));
+    const NO_PHOTO = '/assets/photo-unavailable.svg';
+    const FAILED_PHOTOS = new Set();
+    function usablePhotos(photos) {
+      const seen = new Set();
+      return (photos || []).filter(ph => ph && ph.src && !ph.src.includes('photo-unavailable') && !FAILED_PHOTOS.has(ph.src) && !seen.has(ph.src) && seen.add(ph.src));
     }
+    function getProductGallery(p) {
+      const list = usablePhotos(p.photos);
+      return (list.length ? list : [{src:NO_PHOTO,label:'Фото уточняется'}]).map(photo => ({...photo, cls:'scale-100 object-center'}));
+    }
+    function primaryPhoto(p) { return getProductGallery(p)[0].src; }
+    function markFailed(src) { if (src && src !== NO_PHOTO) FAILED_PHOTOS.add(src); }
+
 
     // Supplier photos go through the site's photo proxy: fetched server-side (no hotlink block)
     // and cached by the CDN. On failure the original URL is tried, then a placeholder.
@@ -947,8 +958,21 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     document.addEventListener('error', e => {
       const el = e.target;
       if (!el || el.tagName !== 'IMG') return;
-      if (el.dataset.orig && el.getAttribute('src') !== el.dataset.orig) { el.src = el.dataset.orig; return; }
-      if (!el.src.endsWith('/assets/photo-unavailable.svg')) { el.src = '/assets/photo-unavailable.svg'; el.classList.add('object-contain'); }
+      if (el.dataset.galleryManaged === '1') return;
+      const orig = el.dataset.orig;
+      const wasFailed = FAILED_PHOTOS.has(orig);
+      if (orig && orig !== NO_PHOTO) markFailed(orig);
+      if (el.id === 'lb-img' && orig && orig !== NO_PHOTO) {
+        state.lbPhotos = usablePhotos(state.lbPhotos);
+        if (!state.lbPhotos.length) state.lbPhotos = [{src:NO_PHOTO,label:'Фото уточняется'}];
+        state.lbIdx = Math.min(state.lbIdx,state.lbPhotos.length-1); renderLightbox(); return;
+      }
+      if (el.closest?.('#pm-swipe-area,.pm-thumb') && orig && orig !== NO_PHOTO && !wasFailed) {
+        const thumb=el.closest('.pm-thumb'); const failedIdx=thumb?Number(thumb.dataset.phIdx):state.activePhotoIdx; if(failedIdx<state.activePhotoIdx)state.activePhotoIdx--;
+        renderProductModal(); return;
+      }
+      if (!el.src.endsWith(NO_PHOTO)) { el.removeAttribute('srcset'); el.dataset.orig = NO_PHOTO; el.src = NO_PHOTO; el.classList.add('object-contain'); }
+      else { el.style.visibility='hidden'; el.alt=''; }
     }, true);
     const fmtPrice = (n) => (n === null || n === undefined) ? 'Стоимость уточняется' : Number(n).toLocaleString('ru-RU') + ' ₽';
     const escapeHtml = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1042,10 +1066,9 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     }
     // Every filter except the size/shape/price of a variant can be skipped: the size chips count with all the OTHER filters (like altyn-kovri.ru).
     function hasRealPhoto(p) {
-      return (p.photos || []).some(ph => ph && ph.src && !ph.src.includes('photo-unavailable') && !/интерьер/i.test(ph.label || ''));
+      return usablePhotos(p.photos).some(ph => !/интерьер/i.test(ph.label || ''));
     }
     function passesFilters(p, skipVariant = false) {
-      if (!hasRealPhoto(p)) return false;
       if (state.category !== 'all' && p.category !== state.category) return false;
       if (state.collection !== 'all' && p.collection !== state.collection) return false;
       if (state.material !== 'all' && p.material !== state.material) return false;
@@ -1054,7 +1077,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       if (state.favsOnly && !state.favorites.has(p.id)) return false;
       if (state.saleOnly && !p.sale) return false;
       if (state.pick !== 'all' && !hasPick(p, state.pick)) return false;
-      if (state.inStockOnly && !p.sizes.some(inStock)) return false;
+      if (state.inStockOnly && !matchingSizes(p).some(i=>inStock(p.sizes[i],p))) return false;
       if (state.color !== 'all' && !(p.colors || []).includes(state.color)) return false;
       if (state.design !== 'all' && !(p.designs || []).includes(state.design)) return false;
       if (state.pile !== 'all' && p.pile !== state.pile) return false;
@@ -1063,15 +1086,16 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       return true;
     }
     function matchesVariant(p) { return matchingSizes(p).length > 0; }
-    const inStock = sz => /^(В наличии|Осталось мало)/.test(sz.stockStatus || '');
+    const inStock = (sz,p) => /^(В наличии|Осталось мало)/.test(variantStock(p,sz).label);
     // Живое наличие из PostgreSQL (ТЗ §1–4): статус варианта важнее данных каталога.
     // Если база недоступна — остаются данные каталога: «нет данных» никогда не показываем как «нет в наличии».
     const LIVE = new Map();
     const LIVE_LABEL = { in: 'В наличии', low: 'Осталось мало', out: 'Нет в наличии', order: 'Под заказ', unknown: 'Наличие уточняется' };
     function liveOf(p, label) {
+      if (!p) return null;
       const rows = LIVE.get(p.baseId || p.id)?.filter(r => {
         const matches = p.sizes.filter(s => s.label === r.size);
-        return matches.length === 1 && !(Date.parse(matches[0].stockCheckedAt) > Date.parse(r.checkedAt));
+        return matches.length === 1 && !matches[0].ownerStock && Number.isFinite(Date.parse(r.checkedAt)) && !(Date.parse(matches[0].stockCheckedAt) > Date.parse(r.checkedAt));
       }); if (!rows || !rows.length) return null;
       const row = label ? rows.find(r => r.size === label) : null;
       return row || (label ? null : rows.reduce((best, r) => (!best || ['in','low','order','unknown','out'].indexOf(r.status) < ['in','low','order','unknown','out'].indexOf(best.status) ? r : best), null));
@@ -1095,28 +1119,37 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       try {
         const r = await fetch('/api/catalog', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'Mirazh' }, body: JSON.stringify({ action: 'stock-db', ids: pending }), signal: AbortSignal.timeout(6000) });
         const d = await r.json();
-        if (d.source !== 'db') { for (const id of pending) LIVE_LOADED.delete(id); return; } // база недоступна: повторим позже, ничего не выдумываем
+        if (d.source !== 'db') { for (const id of pending) LIVE.delete(id); return; } // база недоступна: повторим позже, ничего не выдумываем
         for (const id of pending) LIVE.delete(id);
         for (const v of d.variants || []) {
           const arr = (LIVE.get(v.productId) || []).filter(x => x.size !== v.size);
           arr.push(v); LIVE.set(v.productId, arr);
         }
-        if (liveSignature(list) !== before && typeof renderCatalog === 'function') renderCatalog();
-      } catch { for (const id of pending) LIVE_LOADED.delete(id); }
+        if (liveSignature(list) !== before && typeof renderCatalog === 'function') {
+          renderCatalog();
+          if (!document.getElementById('product-modal').classList.contains('hidden')) renderProductModal();
+          if (!document.getElementById('cart-drawer').classList.contains('hidden')) renderCart();
+          if (!document.getElementById('checkout-modal').classList.contains('hidden')) renderCheckoutItems();
+        }
+      } catch { for (const id of pending) LIVE.delete(id); }
     }
     // Фирменный индикатор наличия (ТЗ §5): миниатюрный фонарь вместо точки и emoji.
     // Живёт на уровне модуля: его используют и сетка каталога, и карточка товара в модальном окне.
     const stockLamp = (st, o) => (window.StockLamp ? window.StockLamp.render(st, Object.assign({ compact: true }, o || {})) : escapeHtml(st));
-    function stockSummary(p) {
-      const live = liveOf(p);
-      if (live) return LIVE_LABEL[live.status] || 'Наличие уточняется';
-      if (p.sizes.some(inStock)) return 'В наличии';
-      if (p.sizes.some(sz => /уточня/i.test(sz.stockStatus || ''))) return 'Наличие уточняется';
-      if (p.sizes.some(sz => /Под заказ/i.test(sz.stockStatus || ''))) return 'Под заказ';
-      return 'Нет в наличии';
+    function variantStock(p, sz) {
+      if (!sz) return {label:LIVE_LABEL.unknown,qty:null};
+      if (sz.ownerStock) return {label:sz.stockStatus,qty:null};
+      const lv = liveOf(p, sz.label);
+      if (lv) {
+        const fresh = Date.parse(lv.checkedAt) >= Date.now()-30*3600e3;
+        return {label:(!fresh && ['in','low','out'].includes(lv.status)) ? LIVE_LABEL.unknown : (LIVE_LABEL[lv.status] || LIVE_LABEL.unknown), qty:fresh?lv.qty:null};
+      }
+      const label = typeof MirazhPricing !== 'undefined' ? MirazhPricing.honestStatus(sz) : (sz.stockStatus || LIVE_LABEL.unknown);
+      return {label,qty:Date.parse(sz.stockCheckedAt)>=Date.now()-30*3600e3?sz.stockQty:null};
     }
+    function stockSummary(p) { return variantStock(p,p.sizes[shownPrice(p).first]).label; }
     function shownPrice(p) {
-      const idx=matchingSizes(p),pool=(idx.length?idx:p.sizes.map((_,i)=>i)).filter(i=>p.sizes[i].retailPrice!==null);
+      const matches=matchingSizes(p),idx=state.inStockOnly?matches.filter(i=>inStock(p.sizes[i],p)):matches,pool=(idx.length?idx:p.sizes.map((_,i)=>i)).filter(i=>p.sizes[i].retailPrice!==null);
       // Like altyn-kovri.ru: the card names the size its price is for (the cheapest of the matching sizes).
       const best=pool.reduce((b,i)=>b===null||p.sizes[i].retailPrice<p.sizes[b].retailPrice?i:b,null);
       return {min:best===null?null:p.sizes[best].retailPrice,many:pool.length>1,first:best!==null?best:(idx.length?idx[0]:0),label:best===null?'':(p.sizes[best].perMeter?'':'за ')+sizeCm(variantFacets(p.sizes[best]).size).replace(/^дорожка /,'ширина ')+' см'};
@@ -1166,27 +1199,35 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     // a horizontal swipe changes it (phone); dots show where you are. Up to 8 photos, interiors right after the main one.
     // Card preview in the catalog shows ONLY product photos of the carpet itself (never room interiors).
     function cardPhotos(p) {
-      const real = p.photos.filter(ph => ph && ph.src && !ph.src.includes('photo-unavailable') && !/интерьер/i.test(ph.label || ''));
-      return real.slice(0, 6).map(ph => imgSrc(ph.src, 640));
+      return usablePhotos(p.photos).filter(ph => !/интерьер/i.test(ph.label || '')).slice(0, 6).map(ph => ph.src);
     }
     const coarsePointer = typeof matchMedia === 'function' && matchMedia('(hover: none)').matches;
     function attachCardGallery(media) {
       let photos = []; try { photos = JSON.parse(media.dataset.gallery || '[]'); } catch {}
-      if (photos.length < 2) return;
       const img = media.querySelector('img'), card = media.closest('.rug-card');
-      const dots = document.createElement('div'); dots.className = 'card-dots';
-      dots.innerHTML = photos.map((_, i) => `<span class="${i ? '' : 'on'}"></span>`).join('');
-      media.append(dots);
+      if (!img) return;
+      img.dataset.galleryManaged='1';
+      const dots = document.createElement('div'); dots.className = 'card-dots'; media.append(dots);
       media.querySelector('.photo-count')?.remove();
       let cur = 0, raf = 0;
-      const show = i => {
-        i = Math.max(0, Math.min(photos.length - 1, i)); if (i === cur) return; cur = i;
-        img.src = photos[i]; img.dataset.orig = '';
-        dots.querySelectorAll('span').forEach((d, j) => d.classList.toggle('on', j === i));
-        if (photos[i + 1]) new Image().src = photos[i + 1];
+      const syncDots = () => { dots.hidden=photos.length<2; dots.innerHTML=photos.length<2?'':photos.map((_,i)=>'<span class="'+(i===cur?'on':'')+'"></span>').join(''); };
+      const show = (i, force=false) => {
+        i = Math.max(0, Math.min(photos.length - 1, i)); if (i === cur && !force) return; cur = i;
+        const src=photos[i] || NO_PHOTO;
+        img.dataset.orig=src; img.removeAttribute('srcset'); img.src=imgSrc(src,640);
+        syncDots();
       };
+      const failed = () => {
+        const src=img.dataset.orig;
+        if (!src || src===NO_PHOTO) { img.alt=''; img.style.visibility='hidden'; return; }
+        markFailed(src); photos=photos.filter(s=>s!==src && !FAILED_PHOTOS.has(s));
+        show(Math.min(cur,photos.length-1),true);
+      };
+      img.addEventListener('error', failed);
+      syncDots();
+      if(img.complete && !img.naturalWidth) failed();
       if (!coarsePointer) {
-        media.addEventListener('mouseenter', () => photos.slice(1, 3).forEach(src => { new Image().src = src; }));
+        media.addEventListener('mouseenter', () => photos.slice(1, 3).forEach(src => { new Image().src = imgSrc(src,640); }));
         media.addEventListener('mousemove', e => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; const r = media.getBoundingClientRect(); show(Math.floor((e.clientX - r.left) / r.width * photos.length)); }); });
         media.addEventListener('mouseleave', () => show(0));
       } else {
@@ -1219,7 +1260,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     function renderPicks() {
       const box = document.getElementById('picks'); if (!box || !PRODUCTS.length) return;
       // Счётчики показывают только то, что витрина реально может отрисовать (у ковра есть живое фото).
-      const shown = PRODUCTS.filter(hasRealPhoto);
+      const shown = PRODUCTS;
       box.replaceChildren(...PICKS.filter(([k]) => k === 'all' || shown.some(p => hasPick(p, k))).map(([k, t]) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'pick' + (state.pick === k ? ' on' : ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(state.pick === k));
         const n = k === 'all' ? shown.length : shown.filter(p => hasPick(p, k)).length; b.innerHTML = `${t} <small>${n}</small>`;
@@ -1231,7 +1272,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
     function renderRooms() {
       const box = document.getElementById('room-tiles'); if (!box || !PRODUCTS.length) return;
       box.replaceChildren(...ROOM_TILES.map(([room, img]) => {
-        const list = PRODUCTS.filter(p => hasRealPhoto(p) && (p.rooms || []).includes(room)); if (!list.length) return null;
+        const list = PRODUCTS.filter(p => (p.rooms || []).includes(room)); if (!list.length) return null;
         const cover = img || imgSrc((list.find(p => !p.photos[0].src.startsWith('/assets/')) || list[0]).photos[0].src, 640);
         const b = document.createElement('button'); b.type = 'button'; b.className = 'room-tile';
         b.innerHTML = `<img src="${cover}" alt="${room}" loading="lazy"><span class="room-name">${room === 'Прихожая' ? 'Прихожая и коридор' : room}</span><span class="room-count">${list.length} ${plural(list.length, 'ковёр', 'ковра', 'ковров')}</span>`;
@@ -1285,13 +1326,13 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       document.getElementById('catalog-more')?.remove();
       const list = PRODUCTS.filter(p => passesFilters(p));
 
-      const noPhoto=p=>p.photos[0].src.includes('photo-unavailable')?1:0,rank=p=>noPhoto(p)*10+({'В наличии':0,'Под заказ':1}[stockSummary(p)]??2);list.sort((a,b)=>rank(a)-rank(b)||(MIX.get(a.id)??0)-(MIX.get(b.id)??0));
+      const noPhoto=p=>primaryPhoto(p)===NO_PHOTO?1:0,rank=p=>noPhoto(p)*10+({'В наличии':0,'Осталось мало':0,'Под заказ':1,'Наличие уточняется':2}[stockSummary(p)]??3);list.sort((a,b)=>rank(a)-rank(b)||(MIX.get(a.id)??0)-(MIX.get(b.id)??0));
       if(state.sort==='name')list.sort((a,b)=>noPhoto(a)-noPhoto(b)||a.name.localeCompare(b.name,'ru',{numeric:true}));
       if(state.sort==='price-asc')list.sort((a,b)=>noPhoto(a)-noPhoto(b)||(shownPrice(a).min??Infinity)-(shownPrice(b).min??Infinity));
       if(state.sort==='price-desc')list.sort((a,b)=>noPhoto(a)-noPhoto(b)||(shownPrice(b).min??-1)-(shownPrice(a).min??-1));
       document.getElementById('catalog-count').textContent = `Найдено ковров: ${list.length}`;
       const grid = document.getElementById('catalog-grid');
-      loadLiveStock(list.slice(0, 60).map(p => p.baseId || p.id));
+      // Fetch the variants that are displayed, after pagination has been resolved.
       if (!list.length) {
         grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-ivory-200 p-10 text-center text-sm text-ink-500">В выбранной категории пока нет загруженных товаров поставщиков.</div>`;
         return;
@@ -1304,6 +1345,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       const cols = Math.max(1, (typeof getComputedStyle === 'function' && grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length : 1) || 1);
       const limit = Math.ceil((state.catalogLimit || 24) / cols) * cols;
       const shown = list.slice(0, limit);
+      const ids=[...new Set(shown.map(p=>p.baseId||p.id))]; for(let i=0;i<ids.length;i+=60)loadLiveStock(ids.slice(i,i+60));
       document.getElementById('catalog-more')?.remove();
       saveUi();
       const shortTitle = p => {
@@ -1323,12 +1365,12 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       // Фирменный индикатор наличия (ТЗ §5): миниатюрный фонарь вместо точки и emoji.
       grid.innerHTML = shown.map(p => {
         const isFav = state.favorites.has(p.id);
-        const st = stockSummary(p);
+        const sp = shownPrice(p), st = variantStock(p,p.sizes[sp.first]).label;
         const title = shortTitle(p);
         return `
           <article class="rug-card open-card overflow-hidden flex flex-col cursor-pointer" data-id="${p.id}">
             <div class="rug-card-arch-media relative aspect-[3/4] bg-[#F7F4EE]" data-gallery="${escapeHtml(JSON.stringify(cardPhotos(p)))}">
-              <img src="${imgSrc(p.photos[0].src,640)}" data-orig="${p.photos[0].src}" alt="${escapeHtml(p.name)}" loading="lazy" class="w-full h-full object-contain hover:scale-[1.02] transition duration-500">
+              <img src="${imgSrc(primaryPhoto(p),640)}" data-orig="${escapeHtml(primaryPhoto(p))}" alt="${escapeHtml(p.name)}" loading="lazy" class="w-full h-full object-contain hover:scale-[1.02] transition duration-500">
               <button type="button" data-fav="${p.id}" aria-label="Избранное" class="fav-btn absolute top-2 right-2 w-7 h-7 rounded-full bg-white/80 backdrop-blur-sm border border-[#E7DEC9]/70 flex items-center justify-center transition ${isFav ? 'text-oxblood-700' : 'text-ink-500/80 hover:text-ink-900'}">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.75"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
               </button>
@@ -1341,7 +1383,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
               </div>
               <div class="mt-auto pt-2.5 sm:pt-3 border-t border-[#EFE9DC] space-y-2.5">
                 <div class="space-y-1">
-                  <div class="text-[15px] sm:text-base font-semibold text-ink-900">${(()=>{const sp=shownPrice(p);return sp.min===null?fmtPrice(null):fmtPrice(sp.min)+unit(p.sizes[0])+(sp.label?' <span class="text-[11px] font-normal text-ink-500 whitespace-nowrap">'+escapeHtml(sp.label)+'</span>':'');})()}${p.sale?' <span class="ml-1 text-[10px] uppercase tracking-wider text-oxblood-700 font-semibold">Sale</span>':''}</div>
+                  <div class="text-[15px] sm:text-base font-semibold text-ink-900">${(()=>{const sp=shownPrice(p);return sp.min===null?fmtPrice(null):fmtPrice(sp.min)+unit(p.sizes[sp.first])+(sp.label?' <span class="text-[11px] font-normal text-ink-500 whitespace-nowrap">'+escapeHtml(sp.label)+'</span>':'');})()}${p.sale?' <span class="ml-1 text-[10px] uppercase tracking-wider text-oxblood-700 font-semibold">Sale</span>':''}</div>
                   <div class="flex items-center justify-between gap-2">
                     <span class="stock-ind ${stockClass(st)}">${stockLamp(st)}</span>
                     ${p.pricePerM2?`<span class="hidden sm:inline text-[10px] text-ink-500/80">${fmtPrice(p.pricePerM2)}/м²</span>`:''}
@@ -1368,7 +1410,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         updateBadges();
         renderCatalog();
       }));
-      document.querySelectorAll('.add-btn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); addToCart(b.dataset.add, 0); }));
+      document.querySelectorAll('.add-btn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); addToCart(b.dataset.add, firstMatch(b.dataset.add)); }));
       if (shown.length < list.length) {
         const more = document.createElement('button'); more.id='catalog-more'; more.type='button';
         more.className='block mx-auto my-6 px-6 py-3 rounded-xl border border-ivory-300';
@@ -1379,8 +1421,10 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 
     // ==================== LIGHTBOX (ZOOM + SWIPE) ====================
     function openLightbox(photos, startIdx = 0) {
-      state.lbPhotos = photos;
-      state.lbIdx = startIdx;
+      const selected=photos[startIdx]?.src;
+      state.lbPhotos = usablePhotos(photos);
+      if (!state.lbPhotos.length) state.lbPhotos=[{src:NO_PHOTO,label:'Фото уточняется'}];
+      state.lbIdx = Math.max(0,state.lbPhotos.findIndex(ph=>ph.src===selected));
       state.lbZoom = 1;
       renderLightbox();
       document.getElementById('lightbox-modal').classList.remove('hidden');
@@ -1394,7 +1438,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       document.getElementById('lb-fill').style.backgroundImage = `url('${imgSrc(ph.src, 640)}')`;
       img.style.transform = `scale(${state.lbZoom})`;
       const isAiPh = Boolean(ph && (ph.isAi || ph.ai));
-      document.getElementById('lb-caption').textContent = `${state.lbIdx + 1} / ${state.lbPhotos.length}${isAiPh ? ' · AI-визуализация' : ''}`;
+      document.getElementById('lb-caption').textContent = state.lbPhotos.length>1 ? `${state.lbIdx + 1} / ${state.lbPhotos.length}${isAiPh ? ' · AI-визуализация' : ''}` : (isAiPh?'AI-визуализация':'');
       document.getElementById('lb-zoom-val').textContent = Math.round(state.lbZoom * 100) + '%';
       for (const id of ['lb-prev', 'lb-next']) document.getElementById(id).style.display = state.lbPhotos.length > 1 ? '' : 'none';
     }
@@ -1418,6 +1462,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       document.body.style.overflow = 'hidden';
       if (window.lucide) lucide.createIcons();
       setProductUrl(id);
+      const p=PRODUCTS.find(x=>x.id===id); if(p) loadLiveStock([p.baseId||p.id]);
     }
     // Keeps the open carpet in the address bar: a reload (or a shared link) opens the same carpet and size.
     function setProductUrl(id) {
@@ -1440,9 +1485,9 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         : allGallery.filter(g => !g.isAi && !g.ai && !/интерьер|ai-визуализац/i.test(g.label || '') && !/detail-[12]\.webp/i.test(g.src || ''))
       ).map(ph => ({ ...ph, isAi: false, ai: false, cls: ph.cls || 'scale-100 object-center' }));
       const interior = p.interiorPhotos?.find(photo => photo.interiorSize === sz.label);
-      const gallery = carpetGallery;
-      if (!gallery.length && allGallery.length) gallery.push({ ...allGallery[0], isAi: false, ai: false });
-      if (state.activePhotoIdx >= gallery.length) state.activePhotoIdx = 0;
+      const gallery = usablePhotos(carpetGallery);
+      if (!gallery.length) gallery.push({src:NO_PHOTO,label:'Фото уточняется'});
+      if (state.activePhotoIdx >= gallery.length) state.activePhotoIdx = Math.max(0,gallery.length-1);
       const curPh = gallery[state.activePhotoIdx] || gallery[0];
       document.getElementById('pm-breadcrumb').textContent = `${escapeHtml(p.country)} / ${escapeHtml(p.collection)} / ${escapeHtml(p.name)}`;
       document.getElementById('pm-sku-text').textContent = `Артикул ${escapeHtml(p.sku)}`;
@@ -1490,7 +1535,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
               <img src="${imgSrc(curPh.src,1080)}" data-orig="${curPh.src}" alt="${escapeHtml(p.name)}" class="relative w-full h-full object-contain transition duration-200">
               ${gallery.length > 1 ? `<button type="button" id="pm-prev-ph" aria-label="Предыдущее фото" class="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white text-lg leading-none flex items-center justify-center backdrop-blur-sm transition">‹</button>
               <button type="button" id="pm-next-ph" aria-label="Следующее фото" class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 text-white text-lg leading-none flex items-center justify-center backdrop-blur-sm transition">›</button>` : ''}
-              <span aria-hidden="true" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/35 text-white/90 flex items-center justify-center backdrop-blur-sm pointer-events-none"><i data-lucide="zoom-in" class="w-4 h-4"></i></span>
+              ${curPh.src!==NO_PHOTO?`<span aria-hidden="true" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-black/35 text-white/90 flex items-center justify-center backdrop-blur-sm pointer-events-none"><i data-lucide="zoom-in" class="w-4 h-4"></i></span>`:""}
               ${gallery.length > 1 ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/45 text-white/95 text-[11px] backdrop-blur-sm pointer-events-none">${state.activePhotoIdx + 1} / ${gallery.length}</span>` : ''}
             </div>
             <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 ${gallery.length > 1 ? '' : 'hidden'}">
@@ -1516,9 +1561,9 @@ html.ux-overlay .ai-fab:not(.open){display:none}
 
             <div class="bg-white rounded-2xl border border-ivory-200 p-4 mb-4">
               <div class="text-lg sm:text-xl font-semibold text-ink-900">${fmtPrice(sz.retailPrice)}${sz.perMeter?'<span class="text-sm font-normal text-ink-500"> за 1 м длины · рулон режется на нужную длину</span>':''}</div>
-              <div class="text-xs text-ink-500 mt-1 flex items-center gap-2 flex-wrap">${(() => { const lv = liveOf(p, sz.label); return stockLamp(lv ? (LIVE_LABEL[lv.status] || 'Наличие уточняется') : sz.stockStatus, { qty: lv ? lv.qty : sz.stockQty, full: true }); })()}${p.pricePerM2 ? '<span>· ' + fmtPrice(p.pricePerM2) + ' за м²</span>' : ''}</div>
+              <div class="text-xs text-ink-500 mt-1 flex items-center gap-2 flex-wrap">${(() => { const v = variantStock(p,sz); return stockLamp(v.label, { qty:v.qty, full:true }); })()}${p.pricePerM2 ? '<span>· ' + fmtPrice(p.pricePerM2) + ' за м²</span>' : ''}</div>
             </div>
-            ${(() => { const lv = liveOf(p, sz.label); return /Нет в наличии/.test(lv ? (LIVE_LABEL[lv.status] || '') : (sz.stockStatus||'')); })()?`<div id="pm-wait" class="mb-4 p-3.5 rounded-xl bg-ivory-100 border border-gold-400/50">
+            ${(() => { return /Нет в наличии/.test(variantStock(p,sz).label); })()?`<div id="pm-wait" class="mb-4 p-3.5 rounded-xl bg-ivory-100 border border-gold-400/50">
               <div class="text-sm font-semibold text-ink-900">Этого размера сейчас нет в наличии</div>
 
               <div class="text-xs text-ink-500 mt-0.5 mb-2.5">Уточните дату поступления и похожие размеры у консультанта.</div>
@@ -1529,7 +1574,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
               <div class="text-xs font-medium text-ink-700 mb-2">Доступные размеры:</div>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 ${sizeOrder(p).map(idx => [p.sizes[idx], idx]).map(([s, idx]) => `
-                  <button type="button" data-sz="${idx}" class="pm-sz-btn px-3 py-2 rounded-xl text-left border transition ${state.activeSizeIdx === idx ? 'bg-obsidian-900 text-gold-200 border-obsidian-900' : 'bg-white text-ink-700 border-ivory-300'}"><span class="block text-xs font-semibold">${escapeHtml(sizeName(s))}</span><span class="block text-[11px] opacity-75">${s.retailPrice ? fmtPrice(s.retailPrice) + unit(s) : 'цена по запросу'}</span>${inStock(s)?'':`<span class="block text-[10px] opacity-75">${escapeHtml(s.stockStatus||'')}</span>`}</button>
+                  <button type="button" data-sz="${idx}" class="pm-sz-btn px-3 py-2 rounded-xl text-left border transition ${state.activeSizeIdx === idx ? 'bg-obsidian-900 text-gold-200 border-obsidian-900' : 'bg-white text-ink-700 border-ivory-300'}"><span class="block text-xs font-semibold">${escapeHtml(sizeName(s))}</span><span class="block text-[11px] opacity-75">${s.retailPrice ? fmtPrice(s.retailPrice) + unit(s) : 'цена по запросу'}</span>${inStock(s,p)?'':`<span class="block text-[10px] opacity-75">${escapeHtml(variantStock(p,s).label)}</span>`}</button>
                 `).join('')}
               </div>
             </div>
@@ -1582,7 +1627,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       });
       document.getElementById('pm-prev-ph')?.addEventListener('click', e => { e.stopPropagation(); state.activePhotoIdx = (state.activePhotoIdx - 1 + gallery.length) % gallery.length; renderProductModal(); });
       document.getElementById('pm-next-ph')?.addEventListener('click', e => { e.stopPropagation(); state.activePhotoIdx = (state.activePhotoIdx + 1) % gallery.length; renderProductModal(); });
-      area.addEventListener('click', () => openLightbox(gallery, state.activePhotoIdx));
+      area.addEventListener('click', () => {if(gallery[0].src!==NO_PHOTO)openLightbox(gallery, state.activePhotoIdx);});
       document.getElementById('pm-interior')?.addEventListener('click', () => openLightbox([interior], 0));
       document.querySelectorAll('.pm-thumb').forEach(b => b.addEventListener('click', () => { state.activePhotoIdx = Number(b.dataset.phIdx); renderProductModal(); }));
       document.querySelectorAll('.pm-sz-btn').forEach(b => b.addEventListener('click', () => { state.activeSizeIdx = Number(b.dataset.sz); renderProductModal(); setProductUrl(state.activeProductId); }));
@@ -1680,11 +1725,11 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         const s = p.sizes[item.sizeIdx] || p.sizes[0];
         return `
           <div class="bg-white rounded-xl border border-ivory-200 p-3 flex gap-3">
-            <img src="${imgSrc(p.photos[0].src,640)}" data-orig="${p.photos[0].src}" alt="${escapeHtml(p.name)}" class="w-16 h-14 rounded-lg object-cover shrink-0">
+            <img src="${imgSrc(primaryPhoto(p),640)}" data-orig="${escapeHtml(primaryPhoto(p))}" alt="${escapeHtml(p.name)}" class="w-16 h-14 rounded-lg object-cover shrink-0">
             <div class="flex-1 min-w-0 text-xs">
               <div class="font-semibold text-ink-900 truncate">${escapeHtml(p.name)}</div>
               <div class="text-ink-500">Артикул ${escapeHtml(p.sku)} · ${escapeHtml(s.perMeter?sizeName(s)+' · ковровая дорожка, длина '+item.qty+' м':s.label)}</div>
-              <div class="text-ink-700 mt-1">${fmtPrice(s.retailPrice)}${unit(s)}</div>
+              <div class="text-ink-700 mt-1">${fmtPrice(s.retailPrice)}${unit(s)} · ${escapeHtml(variantStock(p,s).label)}</div>
               <div class="flex items-center justify-between mt-2">
                 <div class="inline-flex items-center border border-ivory-300 rounded-lg">
                   <button type="button" data-dec="${idx}" class="c-dec px-2 py-0.5">−</button>
@@ -1768,11 +1813,11 @@ html.ux-overlay .ai-fab:not(.open){display:none}
         return `
           <div class="flex gap-3 items-center py-2">
             <button type="button" data-co-gal="${p.id}" aria-label="Открыть фото" class="co-open-gal w-14 h-14 rounded-lg overflow-hidden shrink-0 bg-[#F3EFE6] border border-[#E5DBC8]">
-              <img src="${imgSrc(p.photos[0].src,320)}" data-orig="${p.photos[0].src}" alt="${escapeHtml(p.name)}" class="w-full h-full object-contain">
+              <img src="${imgSrc(primaryPhoto(p),320)}" data-orig="${escapeHtml(primaryPhoto(p))}" alt="${escapeHtml(p.name)}" class="w-full h-full object-contain">
             </button>
             <div class="flex-1 min-w-0 text-xs space-y-0.5">
               <div class="font-medium text-ink-900 truncate">${escapeHtml(p.name)}</div>
-              <div class="text-ink-500 truncate">${escapeHtml(s.perMeter?sizeName(s)+' · дорожка':s.label)} · ${item.qty} ${s.perMeter?'м':'шт.'}</div>
+              <div class="text-ink-500 truncate">${escapeHtml(s.perMeter?sizeName(s)+' · дорожка':s.label)} · ${item.qty} ${s.perMeter?'м':'шт.'} · ${escapeHtml(variantStock(p,s).label)}</div>
             </div>
             <div class="text-xs sm:text-sm font-semibold text-ink-900 whitespace-nowrap">${lineSum}</div>
           </div>`;
@@ -1851,7 +1896,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
       if (!q) { box.innerHTML = '<p class="text-xs text-gold-200/70">Например: «бежевый овал», «Иран 2x3», «ковровая дорожка», «ALVITA», артикул.</p>'; more.classList.add('hidden'); return; }
       const found = PRODUCTS.filter(p => matchesQuery(p, q)).sort((x, y) => (MIX.get(x.id) ?? 0) - (MIX.get(y.id) ?? 0));
       box.innerHTML = found.length ? found.slice(0, 8).map(p => `<button type="button" data-search-open="${p.id}" class="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-white/10 text-left">
-          <img src="${imgSrc(p.photos[0].src, 160)}" data-orig="${p.photos[0].src}" alt="" class="w-14 h-14 rounded-lg object-cover bg-ivory-100 shrink-0">
+          <img src="${imgSrc(p.photos[0].src, 160)}" data-orig="${escapeHtml(primaryPhoto(p))}" alt="" class="w-14 h-14 rounded-lg object-cover bg-ivory-100 shrink-0">
           <span class="min-w-0 flex-1"><span class="block text-sm text-gold-100 truncate">${escapeHtml(p.name)}</span><span class="block text-[11px] text-gold-200/70">${escapeHtml(p.country)} · ${escapeHtml(p.collection)} · ${escapeHtml(stockSummary(p))}</span></span>
           <span class="text-sm font-semibold text-gold-200 whitespace-nowrap">${p.minPrice ? 'от ' + fmtPrice(p.minPrice) : ''}</span></button>`).join('') : '<p class="text-sm text-gold-200/80">Ничего не найдено. Попробуйте коллекцию, цвет или размер.</p>';
       more.textContent = `Показать все (${found.length})`; more.classList.toggle('hidden', !found.length);
@@ -1919,7 +1964,7 @@ html.ux-overlay .ai-fab:not(.open){display:none}
             delete s.stockQty;
           }
         }
-        PRODUCTS.push(...MirazhPricing.prepare(catalog,pricing,specs).filter(p=>(stockSet[p.baseId]||{}).status!=='hidden').map(p=>{const o=stockSet[p.baseId];if(o){p.sizes=p.sizes.map(sz=>{const st=(o.sizes||{})[sz.label]||o.status;return st&&STOCK_TEXT[st]?{...sz,stockStatus:STOCK_TEXT[st]}:sz;});}return p;}));
+        PRODUCTS.push(...MirazhPricing.prepare(catalog,pricing,specs).filter(p=>(stockSet[p.baseId]||{}).status!=='hidden').map(p=>{const o=stockSet[p.baseId];if(o){p.sizes=p.sizes.map(sz=>{const st=(o.sizes||{})[sz.label]||o.status;return st&&STOCK_TEXT[st]?{...sz,stockStatus:STOCK_TEXT[st],ownerStock:true}:sz;});}return p;}));
 
         buildMix();
         try {restoreSelection(JSON.parse(localStorage.getItem('mirazh-selection-v1')||'{}'));}catch{}
