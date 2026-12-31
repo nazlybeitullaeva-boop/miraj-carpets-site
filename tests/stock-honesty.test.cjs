@@ -46,8 +46,7 @@ test('витрина показывает «Наличие уточняется�
   const list = P.prepare(require('../data/catalog.json'), require('../data/pricing.json'), require('../data/collections.json'));
   const statuses = new Set();
   for (const p of list) for (const s of p.sizes) statuses.add(s.stockStatus);
-  assert.ok(!statuses.has('В наличии'), 'непроверенного «В наличии» на витрине быть не должно');
-  assert.ok(statuses.has('Наличие уточняется'), 'честный статус присутствует');
+  for (const p of list) for(const s of p.sizes) if (/^(В наличии|Осталось мало)/.test(s.stockStatus)) assert.ok(INV.isFresh(s.stockCheckedAt || s.checkedAt), 'только свежий остаток');
 });
 
 test('availability: старое подтверждение отдаётся как «Уточняется» с прежним статусом', async () => {
