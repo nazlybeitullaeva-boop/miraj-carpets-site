@@ -164,7 +164,7 @@ module.exports=async(req,res)=>{
       const ids=(Array.isArray(body.ids)?body.ids:[]).filter(x=>/^[\p{L}\p{N}][\p{L}\p{N} ._:·,()\/-]{0,79}$/u.test(String(x))).slice(0,60).map(String);
       if(!ids.length)throw a.fail(400,'Не указаны товары');
       const inv=require('../lib/inventory.cjs');
-      try{const rows=await inv.availability(await db(),{ids});return res.json({variants:rows,source:'db'});}
+      try{const rows=await inv.availability(await db(),{productIds:ids});return res.json({variants:rows,source:'db'});}
       catch{// база недоступна — не выдаём это за «нет в наличии»
         return res.json({variants:[],source:'unavailable'});
       }
