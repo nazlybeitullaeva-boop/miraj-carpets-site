@@ -12,23 +12,7 @@
   "products": 1302,
   "collections": 103,
   "withoutCollection": 0,
-  "newCollections": [
-    {
-      "name": "CURVE",
-      "models": 3,
-      "photos": 3
-    },
-    {
-      "name": "MOSCOW",
-      "models": 7,
-      "photos": 7
-    },
-    {
-      "name": "SANDRA",
-      "models": 6,
-      "photos": 6
-    }
-  ],
+  "newCollections": [],
   "pricesIncluded": false,
-  "importDate": "2026-12-31"
+  "importDate": "2027-01-02"
 }
